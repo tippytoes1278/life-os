@@ -5,7 +5,7 @@ A personal productivity web app — PWA (works on mobile + desktop)
 ## Stack
 
 - **Frontend:** React (Vite)
-- **Backend:** Node.js + Express
+- **Backend:** Node.js + Express (runs as a Vercel function via frontend/api/index.js; `npm run dev` in backend/ for local)
 - **Database:** Supabase
 - **Styling:** Tailwind CSS
 
@@ -23,7 +23,14 @@ All modules use localStorage. Bottom nav wires all four together.
 1. ✅ Supabase — real persistence, all 4 tables live
 2. Cloudinary — photo uploads (fitness progress photos)
 3. ✅ Claude API — AI-generated weekly review via POST /api/review/generate
-4. Twilio — WhatsApp delivery of weekly review
+4. ✅ Twilio — WhatsApp delivery of weekly review
+
+## Hosting
+
+- Vercel (frontend + /api function), project root `frontend/`. Railway retired Dec 2026.
+- Secrets live in Vercel env vars: ANTHROPIC_API_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, TWILIO_*, USER_WHATSAPP_NUMBER
+- Daily cron hits /api/health to keep Supabase from pausing
+- All "today" logic uses IST: backend/src/lib/time.js, frontend/src/lib/date.js
 
 ## Rules
 
