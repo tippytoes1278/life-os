@@ -154,7 +154,11 @@ async function generate(req, res) {
   }
 }
 
-const SANDBOX_HELP = 'WhatsApp sandbox session expired. From your WhatsApp, send your Twilio "join <code>" message to +1 415 523 8886, then try again.'
+const SANDBOX_NUMBER = '+1 415 523 8886'
+const FAILURE_HELP = {
+  63015: `WhatsApp sandbox session expired (it lasts 3 days). Send your "join <code>" message to ${SANDBOX_NUMBER} on WhatsApp, then try again.`,
+  63016: `WhatsApp only allows this message within 24 hours of you messaging ${SANDBOX_NUMBER}. Send it any message (e.g. "hi"), then try again.`,
+}
 
 async function waitForDelivery(sid, accountSid, token) {
   const auth = 'Basic ' + Buffer.from(`${accountSid}:${token}`).toString('base64')
@@ -165,8 +169,8 @@ async function waitForDelivery(sid, accountSid, token) {
     const m = await r.json()
     if (m.status === 'delivered' || m.status === 'read') return { delivered: true }
     if (m.status === 'failed' || m.status === 'undelivered') {
-      const sandbox = [63015, 63016, 63032].includes(Number(m.error_code))
-      return { failed: true, reason: sandbox ? SANDBOX_HELP : `WhatsApp delivery failed (Twilio error ${m.error_code})` }
+      const help = FAILURE_HELP[Number(m.error_code)]
+      return { failed: true, reason: help || `WhatsApp delivery failed (Twilio error ${m.error_code})` }
     }
   }
   return { delivered: false }
