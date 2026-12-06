@@ -1,10 +1,9 @@
-const Anthropic = require('@anthropic-ai/sdk')
+const { createMessage } = require('../lib/ai')
 const { supabase } = require('../lib/supabase')
 
 if (!process.env.ANTHROPIC_API_KEY) {
   console.error('[reviewController] WARNING: ANTHROPIC_API_KEY is not set')
 }
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 function sevenDaysAgo() {
   const d = new Date(); d.setDate(d.getDate() - 7); return d.toISOString()
@@ -133,10 +132,14 @@ async function fetchWeekData() {
 async function generateReviewText() {
   const { mornings, evenings, habits, completions, fitness, weekLabel } = await fetchWeekData()
   const prompt  = buildPrompt(mornings, evenings, habits, completions, fitness, weekLabel)
-  const message = await anthropic.messages.create({
-    model:      'claude-haiku-4-5-20251001',
+  const message = await createMessage({
     max_tokens: 600,
-    system:     "You are a warm, insightful personal coach writing a weekly review based on someone's health and productivity data.",
+    system: [
+      'You are a direct, practical coach writing a weekly review from health and productivity data.',
+      'Be specific: cite actual numbers (mood/energy averages, workouts, habit completion, weight change).',
+      'Format: 3 short sections with these bold headers: *Wins*, *Gaps*, *Next week* (max 3 bullet actions).',
+      'Plain text with *bold* only (it is also sent on WhatsApp). Hard limit: 1,100 characters. No therapy-speak or filler.',
+    ].join(' '),
     messages:   [{ role: 'user', content: prompt }],
   })
   return message.content[0].text
@@ -151,6 +154,24 @@ async function generate(req, res) {
   }
 }
 
+const SANDBOX_HELP = 'WhatsApp sandbox session expired. From your WhatsApp, send your Twilio "join <code>" message to +1 415 523 8886, then try again.'
+
+async function waitForDelivery(sid, accountSid, token) {
+  const auth = 'Basic ' + Buffer.from(`${accountSid}:${token}`).toString('base64')
+  for (let i = 0; i < 8; i++) {
+    await new Promise((r) => setTimeout(r, 1000))
+    const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages/${sid}.json`, { headers: { Authorization: auth } })
+    if (!r.ok) continue
+    const m = await r.json()
+    if (m.status === 'delivered' || m.status === 'read') return { delivered: true }
+    if (m.status === 'failed' || m.status === 'undelivered') {
+      const sandbox = [63015, 63016, 63032].includes(Number(m.error_code))
+      return { failed: true, reason: sandbox ? SANDBOX_HELP : `WhatsApp delivery failed (Twilio error ${m.error_code})` }
+    }
+  }
+  return { delivered: false }
+}
+
 async function sendWhatsApp(req, res) {
   const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM, USER_WHATSAPP_NUMBER } = process.env
 
@@ -163,7 +184,7 @@ async function sendWhatsApp(req, res) {
     const body   = new URLSearchParams({
       From: TWILIO_WHATSAPP_FROM,
       To:   USER_WHATSAPP_NUMBER,
-      Body: `🏋️ *Weekly Life OS Review*\n\n${review}`,
+      Body: `🏋️ *Weekly Life OS Review*\n\n${review}`.slice(0, 1590), // Twilio WhatsApp cap: 1600 chars
     })
     const twilio = await fetch(
       `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`,
@@ -176,11 +197,13 @@ async function sendWhatsApp(req, res) {
         body: body.toString(),
       }
     )
-    if (!twilio.ok) {
-      const err = await twilio.json()
-      return res.status(502).json({ error: err.message || 'Twilio error' })
-    }
-    res.json({ success: true, message: 'Review sent to WhatsApp!' })
+    const msg = await twilio.json()
+    if (!twilio.ok) return res.status(502).json({ error: msg.message || 'Twilio error' })
+
+    // Twilio accepts first and delivers later, so check what actually happened
+    const status = await waitForDelivery(msg.sid, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+    if (status.failed) return res.status(502).json({ error: status.reason })
+    res.json({ success: true, message: status.delivered ? 'Review delivered on WhatsApp!' : 'Review sent — should arrive shortly' })
   } catch (err) {
     res.status(500).json({ error: err.message })
   }

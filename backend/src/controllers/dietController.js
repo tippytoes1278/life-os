@@ -1,4 +1,4 @@
-const Anthropic = require('@anthropic-ai/sdk')
+const { createMessage } = require('../lib/ai')
 const { supabase } = require('../lib/supabase')
 const { istDateStr, istDayRange } = require('../lib/time')
 
@@ -45,23 +45,25 @@ async function remove(req, res) {
   res.status(204).send()
 }
 
+const SCAN_PROMPT = (hint) => `You are a nutrition assistant for a user in Agra, India who eats vegetarian food plus eggs.
+Most meals are Indian home cooking, street food or sweets (e.g. dal, roti, paneer, poha, chole, idli, gulab jamun, jalebi, samosa).
+Identify the food in this photo, judge the portion size from the plate/bowl, and estimate macros for the portion shown.
+Look closely before deciding: syrup-soaked brown balls are gulab jamun, not chips; flat golden discs may be puri, not crackers.${hint ? `\nThe user says this is: "${hint}". Trust that name and estimate macros for it.` : ''}
+Respond ONLY with one JSON object, no markdown:
+{"meal_name":"...","portion":"e.g. 2 pieces / 1 bowl","calories":0,"protein_g":0,"carbs_g":0,"fat_g":0}`
+
 async function scanPhoto(req, res) {
-  const { image, media_type = 'image/jpeg' } = req.body
+  const { image, media_type = 'image/jpeg', hint } = req.body
   if (!image) return res.status(400).json({ error: 'No image provided' })
 
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
   try {
-    const message = await client.messages.create({
-      model:      'claude-haiku-4-5-20251001',
-      max_tokens: 300,
+    const message = await createMessage({
+      max_tokens: 400,
       messages: [{
         role: 'user',
         content: [
           { type: 'image', source: { type: 'base64', media_type, data: image } },
-          {
-            type: 'text',
-            text: 'Analyze this food photo. Identify the meal and estimate all macros. Respond ONLY with a single JSON object, no markdown or extra text: {"meal_name":"...","calories":0,"protein_g":0,"carbs_g":0,"fat_g":0}',
-          },
+          { type: 'text', text: SCAN_PROMPT(typeof hint === 'string' ? hint.trim().slice(0, 80) : '') },
         ],
       }],
     })

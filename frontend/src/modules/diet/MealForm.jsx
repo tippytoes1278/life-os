@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { useDraftPersistence } from '../../hooks/useDraftPersistence'
+import { useMealScan } from '../../hooks/useMealScan'
 
 import { API_URL } from '../../lib/api'
 
@@ -34,7 +35,7 @@ export default function MealForm({ onAdd, onClose }) {
   const [calories, setCalories] = useState(draft.calories)
   const [carbs, setCarbs]       = useState(draft.carbs)
   const [fat, setFat]           = useState(draft.fat)
-  const [scanning, setScanning] = useState(false)
+  const { scan, scanning, error: scanError } = useMealScan()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError]       = useState('')
   const fileRef = useRef(null)
@@ -45,34 +46,16 @@ export default function MealForm({ onAdd, onClose }) {
 
   async function handleScan(e) {
     const file = e.target.files?.[0]
+    if (fileRef.current) fileRef.current.value = ''
     if (!file) return
-    setScanning(true); setError('')
-    const reader = new FileReader()
-    reader.onload = async (ev) => {
-      try {
-        const [meta, base64] = ev.target.result.split(',')
-        const media_type = meta.match(/data:(.*);base64/)?.[1] || 'image/jpeg'
-        const res = await fetch(`${API_URL}/api/diet/scan-photo`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: base64, media_type }),
-        })
-        if (!res.ok) throw new Error(`Scan error ${res.status}`)
-        const result = await res.json()
-        if (result.error) throw new Error(result.error)
-        setName(result.meal_name    || '')
-        setProtein(String(result.protein_g  ?? ''))
-        setCalories(String(result.calories  ?? ''))
-        setCarbs(String(result.carbs_g      ?? ''))
-        setFat(String(result.fat_g          ?? ''))
-      } catch (err) {
-        setError(err.message || 'Scan failed')
-      } finally {
-        setScanning(false)
-        if (fileRef.current) fileRef.current.value = ''
-      }
-    }
-    reader.readAsDataURL(file)
+    setError('')
+    const result = await scan(file, name)
+    if (!result) return
+    setName(result.meal_name || name)
+    setProtein(String(result.protein_g ?? ''))
+    setCalories(String(result.calories ?? ''))
+    setCarbs(String(result.carbs_g ?? ''))
+    setFat(String(result.fat_g ?? ''))
   }
 
   async function handleSubmit(e) {
@@ -137,7 +120,8 @@ export default function MealForm({ onAdd, onClose }) {
           className="hidden" onChange={handleScan} />
       </div>
 
-      {error && <p className="text-xs text-red-400 mb-2">{error}</p>}
+      {(error || scanError) && <p className="text-xs text-red-400 mb-2">{error || scanError}</p>}
+      <p className="text-[11px] text-zinc-500 mb-2">Tip: type the dish name first, then scan, for more accurate macros.</p>
 
       {/* Meal name */}
       <input type="text" value={name} onChange={(e) => setName(e.target.value)}
