@@ -1,0 +1,32 @@
+require('dotenv').config()
+const express = require('express')
+const cors = require('cors')
+
+const checkinRoutes = require('./routes/checkin')
+const habitsRoutes  = require('./routes/habits')
+const fitnessRoutes = require('./routes/fitness')
+const reviewRoutes  = require('./routes/review')
+const dietRoutes    = require('./routes/diet')
+
+const app = express()
+app.use(cors())
+app.use(express.json({ limit: '10mb' }))
+
+app.use('/api/checkins', checkinRoutes)
+app.use('/api/habits',   habitsRoutes)
+app.use('/api/fitness',  fitnessRoutes)
+app.use('/api/review',   reviewRoutes)
+app.use('/api/diet',     dietRoutes)
+
+const { supabase } = require('./lib/supabase')
+const { istDateStr } = require('./lib/time')
+
+// Health check: confirms the server is up and the database answers
+async function health(req, res) {
+  const { error } = await supabase.from('habits').select('id', { head: true, count: 'exact' })
+  res.status(error ? 503 : 200).json({ ok: !error, db: error ? error.message : 'ok', today: istDateStr() })
+}
+app.get('/health', health)
+app.get('/api/health', health) // also hit daily by the Vercel cron to keep Supabase awake
+
+module.exports = app

@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import WeekSummary from '../modules/weekly-review/WeeklyReview'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+import { API_URL } from '../lib/api'
 
 function getWeekBounds() {
   const today = new Date()

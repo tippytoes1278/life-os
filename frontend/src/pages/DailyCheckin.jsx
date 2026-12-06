@@ -3,7 +3,7 @@ import MorningForm from '../modules/daily-checkin/MorningForm'
 import EveningForm from '../modules/daily-checkin/EveningForm'
 import CheckinHistory from '../modules/daily-checkin/CheckinHistory'
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+import { API_URL as API } from '../lib/api'
 
 export default function DailyCheckin() {
   const [tab, setTab]               = useState('morning')

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useDraftPersistence } from '../../hooks/useDraftPersistence'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+import { API_URL } from '../../lib/api'
 
 const CATEGORIES = ['Breakfast', 'Pre-Workout', 'Post-Workout', 'Lunch', 'Snack', 'Dinner']
 

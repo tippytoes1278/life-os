@@ -4,7 +4,7 @@ import DailyProtein from '../modules/diet/DailyProtein'
 import MealsByCategory from '../modules/diet/MealsByCategory'
 import MealForm from '../modules/diet/MealForm'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+import { API_URL } from '../lib/api'
 
 const LIGHT_TYPES = new Set(['Cardio', 'Rest'])
 
