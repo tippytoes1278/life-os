@@ -1,6 +1,6 @@
-function todayStr() {
-  return new Date().toISOString().split('T')[0]
-}
+import { localDateStr } from '../../lib/date'
+
+const todayStr = () => localDateStr()
 
 function computeStreak(completedDates) {
   const today = todayStr()
@@ -8,7 +8,7 @@ function computeStreak(completedDates) {
   const d = new Date()
   if (!set.has(today)) d.setDate(d.getDate() - 1)
   let streak = 0
-  while (set.has(d.toISOString().split('T')[0])) {
+  while (set.has(localDateStr(d))) {
     streak++
     d.setDate(d.getDate() - 1)
   }

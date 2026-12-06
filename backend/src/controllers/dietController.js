@@ -1,11 +1,11 @@
 const Anthropic = require('@anthropic-ai/sdk')
 const { supabase } = require('../lib/supabase')
+const { istDateStr, istDayRange } = require('../lib/time')
 
 async function list(req, res) {
-  // Default to today in UTC; optionally pass ?date=YYYY-MM-DD
-  const date  = req.query.date || new Date().toISOString().split('T')[0]
-  const start = `${date}T00:00:00.000Z`
-  const end   = `${date}T23:59:59.999Z`
+  // Default to today in IST; optionally pass ?date=YYYY-MM-DD
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : istDateStr()
+  const { start, end } = istDayRange(date)
 
   const { data, error } = await supabase
     .from('diet_logs')

@@ -1,3 +1,4 @@
+import { localDateStr } from '../lib/date'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import HabitList from '../modules/habit-tracker/HabitList'
@@ -35,7 +36,7 @@ export default function HabitTracker() {
   }
 
   function toggleToday(id) {
-    const today = new Date().toISOString().split('T')[0]
+    const today = localDateStr()
     const habit = habits.find((h) => h.id === id)
     const done  = habit.completedDates.includes(today)
     setHabits((prev) => prev.map((h) => h.id !== id ? h : {

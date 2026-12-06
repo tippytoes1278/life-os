@@ -1,6 +1,8 @@
 import { useState, useCallback } from 'react'
 
-const todayStr = () => new Date().toISOString().split('T')[0]
+import { localDateStr } from '../lib/date'
+
+const todayStr = () => localDateStr()
 
 /**
  * useDraftPersistence(key, initialState)

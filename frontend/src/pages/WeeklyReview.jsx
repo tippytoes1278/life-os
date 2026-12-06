@@ -1,3 +1,4 @@
+import { localDateStr } from '../lib/date'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import WeekSummary from '../modules/weekly-review/WeeklyReview'
@@ -20,7 +21,7 @@ function weekDateStrings(monday) {
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(monday)
     d.setDate(monday.getDate() + i)
-    return d.toISOString().split('T')[0]
+    return localDateStr(d)
   })
 }
 

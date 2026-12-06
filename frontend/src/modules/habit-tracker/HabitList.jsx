@@ -1,3 +1,4 @@
+import { localDateStr } from '../../lib/date'
 import HabitRow from './HabitRow'
 
 export default function HabitList({ habits, onToggle, onDelete }) {
@@ -11,7 +12,7 @@ export default function HabitList({ habits, onToggle, onDelete }) {
     )
   }
 
-  const today     = new Date().toISOString().split('T')[0]
+  const today     = localDateStr()
   const doneCount = habits.filter((h) => h.completedDates.includes(today)).length
 
   return (

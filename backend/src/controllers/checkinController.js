@@ -1,11 +1,8 @@
 // checkin controller: morning + evening log_types
 const { supabase } = require('../lib/supabase')
+const { istDayRange } = require('../lib/time')
 
-function todayRange() {
-  const start = new Date(); start.setHours(0, 0, 0, 0)
-  const end   = new Date(); end.setHours(23, 59, 59, 999)
-  return { start: start.toISOString(), end: end.toISOString() }
-}
+const todayRange = () => istDayRange()
 
 async function list(req, res) {
   const { data, error } = await supabase
