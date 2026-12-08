@@ -23,3 +23,9 @@
 
 /* Thread being sewn along a ring (FormRings) */
 @keyframes sew { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: var(--to); } }
+
+/* Check-in rituals (Ritual.jsx) */
+@keyframes win-on  { from { fill: #2C2540; } to { fill: #F2B53A; } }
+@keyframes win-off { from { fill: #F2B53A; } to { fill: #2C2540; } }
+@keyframes ritual-rise { from { transform: translateY(60px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ritual-set  { from { transform: translateY(-20px); opacity: 0; } to { transform: none; opacity: 1; } }

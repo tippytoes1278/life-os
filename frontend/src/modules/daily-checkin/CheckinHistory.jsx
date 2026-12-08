@@ -19,7 +19,7 @@ function DayCard({ morning, evening }) {
   return (
     <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-4 mb-3">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wide">{dateStr}</span>
+        <span className="text-xs font-semibold text-zinc-500">{dateStr}</span>
         <div className="flex items-center gap-2">
           {morning?.weight_kg && <span className="text-xs font-semibold text-violet-400 tabular-nums">{morning.weight_kg} kg</span>}
           {morning && !isLegacy && <span className="text-lg">{MOOD_E[morning.mood]}{ENERGY_E[morning.energy]}</span>}
@@ -40,7 +40,7 @@ function DayCard({ morning, evening }) {
       {/* New format: morning */}
       {morning && !isLegacy && morning.todos?.filter(Boolean).length > 0 && (
         <div className="mb-2">
-          <p className="text-xs text-zinc-600 uppercase tracking-widest mb-1">🌅 To-dos</p>
+          <p className="text-xs text-zinc-600  mb-1">🌅 To-dos</p>
           {morning.todos.filter(Boolean).map((t, i) => {
             const done = evening?.todos?.includes(t)
             return (
@@ -55,7 +55,7 @@ function DayCard({ morning, evening }) {
       {/* New format: evening wins */}
       {evening && !isLegacy && evening.wins?.filter(Boolean).length > 0 && (
         <div className="mt-2 pt-2 border-t border-zinc-800">
-          <p className="text-xs text-zinc-600 uppercase tracking-widest mb-1">🌙 Wins</p>
+          <p className="text-xs text-zinc-600  mb-1">🌙 Wins</p>
           {evening.wins.filter(Boolean).map((w, i) => (
             <p key={i} className="flex gap-2 text-sm text-zinc-300"><span className="text-violet-500">✓</span>{w}</p>
           ))}
@@ -93,11 +93,11 @@ export default function CheckinHistory({ entries = [] }) {
     <div className="px-4 pb-4">
       {hasWeight && (
         <>
-          <p className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mb-2 px-1">Weight</p>
+          <p className="text-lg font-bold text-zinc-50 mb-2 px-1">Weight</p>
           <WeightGraph entries={mornings} />
         </>
       )}
-      <p className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mb-3 px-1">History</p>
+      <p className="text-2xl font-extrabold text-zinc-50 mb-3 px-1">History</p>
       {days.map((day, i) => <DayCard key={i} morning={day.morning} evening={day.evening} />)}
     </div>
   )

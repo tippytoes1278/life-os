@@ -33,7 +33,7 @@ export default function WeightGraph({ entries }) {
   return (
     <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-4 mb-3">
       <div className="flex items-center justify-between mb-2">
-        <p className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">Weight Trend</p>
+        <p className="text-lg font-bold text-zinc-50">Weight trend</p>
         <div className="text-right">
           <span className="text-sm font-bold text-violet-400 tabular-nums">{latest} kg</span>
           {delta !== 0 && (

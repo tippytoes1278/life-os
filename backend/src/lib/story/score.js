@@ -16,7 +16,7 @@ function scoreDay({ checkins = [], workouts = [], meals = [] }) {
 
   const gym = (trained ? 2 : 0) + (protein >= 120 || meals.length >= 3 ? 1 : 0)
   const lifestyle = (morning ? 1 : 0) + (evening ? 1 : 0) + (evening && istTime(evening.logged_at) <= SHUTDOWN ? 1 : 0)
-  const business = (morning?.todos?.length ? 1 : 0) + (evening?.wins?.length ? 1 : 0) + ((evening?.day_rating || 0) >= 4 ? 1 : 0)
+  const business = (morning?.todos?.length ? 1 : 0) + (evening?.wins?.length ? 1 : 0) + ((evening?.day_rating || 0) >= 7 ? 1 : 0)
   return {
     gym, business, lifestyle,
     trained, protein: Math.round(protein), meals: meals.length,

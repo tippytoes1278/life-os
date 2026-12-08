@@ -21,7 +21,7 @@ export default function App() {
     <div className="min-h-screen pb-28">
       <main key={tab} className="animate-page-in">
         {tab === 'story' && <Story onNavigate={go} />}
-        {tab === 'today' && <Today />}
+        {tab === 'today' && <Today onNavigate={go} />}
         {tab === 'train' && <FitnessLog />}
         {tab === 'fuel'  && <Diet />}
         {tab === 'you'   && <You />}

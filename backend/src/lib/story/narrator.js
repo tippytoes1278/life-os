@@ -30,7 +30,7 @@ function describe(s) {
   if (!s) return 'No data at all yesterday (he did not show up).'
   return [
     `Gym ${s.gym}/3 — trained: ${s.trained ? 'yes' : 'no'}, meals logged: ${s.meals}, protein: ${s.protein}g`,
-    `Business ${s.business}/3 — priorities: ${s.priorities.join('; ') || 'none set'}, wins: ${s.wins.join('; ') || 'none logged'}, day rating: ${s.day_rating ?? 'n/a'}`,
+    `Business ${s.business}/3 — priorities: ${s.priorities.join('; ') || 'none set'}, wins: ${s.wins.join('; ') || 'none logged'}, day rating: ${s.day_rating ?? 'n/a'}/10`,
     `Lifestyle ${s.lifestyle}/3 — morning check-in: ${s.morning ? 'yes' : 'no'}, evening shutdown: ${s.evening ? `yes at ${s.evening_at}` : 'no'}, on time (≤21:45): ${s.shutdownOnTime ? 'yes' : 'no'}`,
     `Energy ${s.energy ?? 'n/a'}/5, mood ${s.mood ?? 'n/a'}/5`,
   ].join('\n')

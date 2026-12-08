@@ -3,7 +3,7 @@ import { TRACKS } from './FormRings'
 
 const MOVES = {
   gym:       [['trained', 'Train (walks count)'], ['fed', 'Eat 3+ meals or 120g protein']],
-  business:  [['priorities', 'Set priorities at morning check-in'], ['wins', 'Log a win tonight'], ['rated', 'Rate the day 4 or 5']],
+  business:  [['priorities', 'Set priorities at morning check-in'], ['wins', 'Log a win tonight'], ['rated', 'Rate the day 7+ out of 10']],
   lifestyle: [['morning', 'Morning check-in'], ['evening', 'Evening check-in'], ['shutdownOnTime', 'Phone down by 9:45pm']],
 }
 
@@ -12,7 +12,7 @@ function done(id, key, s) {
   if (key === 'fed') return s.meals >= 3 || s.protein >= 120
   if (key === 'priorities') return s.priorities?.length > 0
   if (key === 'wins') return s.wins?.length > 0
-  if (key === 'rated') return (s.day_rating || 0) >= 4
+  if (key === 'rated') return (s.day_rating || 0) >= 7
   return !!s[key]
 }
 
@@ -26,7 +26,7 @@ export default function TrackSheet({ id, track, today, onClose }) {
   }, [onClose])
   if (!meta) return null
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`${meta.label} track`}>
+    <div className="fixed inset-0 !m-0 z-50" role="dialog" aria-modal="true" aria-label={`${meta.label} track`}>
       <button aria-label="Close" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto rounded-t-[28px] bg-zinc-900 border-t border-white/10 p-6 pb-10 animate-sheet-up">
         <div className="w-10 h-1 rounded-full bg-zinc-700 mx-auto mb-5" />

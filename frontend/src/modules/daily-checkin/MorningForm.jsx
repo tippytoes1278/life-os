@@ -1,115 +1,83 @@
 import { useState, useEffect } from 'react'
 import { useDraftPersistence } from '../../hooks/useDraftPersistence'
+import ScaleDial from './ScaleDial'
+import WeightStepper from './WeightStepper'
 
 const MOOD_E   = ['😞', '😕', '😐', '🙂', '😄']
+const MOOD_W   = ['Rough', 'Low', 'Okay', 'Good', 'Great']
 const ENERGY_E = ['🪫', '😴', '⚡', '🔥', '🚀']
-const sel = 'border-violet-500 bg-violet-500/10 scale-105'
-const unsel = 'border-zinc-700 bg-zinc-800 hover:border-zinc-600'
-const inputCls = 'w-full bg-zinc-800 border-2 border-zinc-700 text-zinc-100 placeholder:text-zinc-600 px-4 py-3 rounded-xl text-sm focus:outline-none focus:border-violet-500 transition-colors'
-const label = 'text-xs font-semibold text-zinc-400 uppercase tracking-widest block mb-2'
+const ENERGY_W = ['Empty', 'Tired', 'Steady', 'Strong', 'Flying']
 
-function ScalePicker({ title, emojis, value, onChange }) {
+function Priorities({ todos, onChange }) {
   return (
-    <div className="mb-5">
-      <p className={label}>{title}</p>
-      <div className="flex gap-2">
-        {emojis.map((emoji, i) => {
-          const score = i + 1
-          return (
-            <button key={score} type="button" onClick={() => onChange(score)}
-              className={`flex-1 flex flex-col items-center py-3 rounded-xl border-2 transition-all duration-150 ${value === score ? sel : unsel}`}>
-              <span className="text-2xl">{emoji}</span>
-              <span className={`text-xs mt-1 font-semibold ${value === score ? 'text-violet-400' : 'text-zinc-600'}`}>{score}</span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-function TodosInput({ todos, onChange }) {
-  return (
-    <div className="mb-5">
-      <p className={label}>Today's To-Dos</p>
+    <fieldset className="space-y-3">
+      <legend className="text-lg font-bold text-zinc-50">Three moves that matter today</legend>
       <div className="space-y-2">
         {todos.map((todo, i) => (
-          <div key={i} className="flex gap-2">
-            <input type="text" value={todo} placeholder={`To-do ${i + 1}…`}
+          <label key={i} className="flex items-center gap-3 rounded-2xl bg-zinc-900 border border-white/5 focus-within:border-business/60 pl-4 transition-colors">
+            <span className="w-5 h-5 shrink-0 rounded-full border-[1.5px] border-dashed border-business/70" aria-hidden="true" />
+            <input type="text" value={todo} placeholder={['The one that moves the business', 'Second', 'Third (optional)'][i] || 'Another'}
               onChange={(e) => { const t = [...todos]; t[i] = e.target.value; onChange(t) }}
-              className="flex-1 bg-zinc-800 border-2 border-zinc-700 text-zinc-100 placeholder:text-zinc-600 px-4 py-2.5 rounded-xl text-sm focus:outline-none focus:border-violet-500 transition-colors" />
-            {todos.length > 1 && (
-              <button type="button" onClick={() => onChange(todos.filter((_, j) => j !== i))}
-                className="text-zinc-600 hover:text-red-500 px-2 transition-colors text-lg leading-none">×</button>
-            )}
-          </div>
+              className="flex-1 bg-transparent py-4 pr-4 text-base text-zinc-50 placeholder:text-zinc-500 focus:outline-none" />
+          </label>
         ))}
       </div>
-      <button type="button" onClick={() => onChange([...todos, ''])}
-        className="mt-2 text-xs font-semibold text-violet-400 hover:text-violet-300 transition-colors">
-        + Add to-do
-      </button>
-    </div>
+    </fieldset>
   )
 }
 
-export default function MorningForm({ onSubmit, alreadyDone }) {
-  const { draft, save, clear } = useDraftPersistence('draft_morning_checkin', {
-    mood: null, energy: null, todos: ['', '', ''], weight: '',
-  })
+export function MorningSummary({ entry }) {
+  return (
+    <section className="rounded-[26px] bg-zinc-900/70 border border-white/5 p-5 space-y-4">
+      <div className="flex items-center gap-3">
+        <span className="text-3xl">{MOOD_E[entry.mood - 1]}</span><span className="text-3xl">{ENERGY_E[entry.energy - 1]}</span>
+        <p className="text-sm text-zinc-300">{MOOD_W[entry.mood - 1]} mood, {ENERGY_W[entry.energy - 1].toLowerCase()} energy{entry.weight_kg ? `, ${entry.weight_kg} kg` : ''}</p>
+      </div>
+      {entry.todos?.filter(Boolean).length > 0 && (
+        <ul className="space-y-2">
+          {entry.todos.filter(Boolean).map((t, i) => (
+            <li key={i} className="flex gap-3 text-zinc-100"><span className="mt-1 w-4 h-4 shrink-0 rounded-full border-[1.5px] border-dashed border-business/70" />{t}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
 
+export default function MorningForm({ onSubmit, alreadyDone, lastWeight }) {
+  const { draft, save, clear } = useDraftPersistence('draft_morning_checkin', { mood: null, energy: null, todos: ['', '', ''], weight: '' })
   const [mood, setMood]     = useState(draft.mood)
   const [energy, setEnergy] = useState(draft.energy)
   const [todos, setTodos]   = useState(draft.todos)
   const [weight, setWeight] = useState(draft.weight)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (alreadyDone) return
-    save({ mood, energy, todos, weight })
+    if (!alreadyDone) save({ mood, energy, todos, weight })
   }, [mood, energy, todos, weight, alreadyDone]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (alreadyDone) {
-    return (
-      <div className="px-5 py-6 text-center">
-        <span className="text-4xl">🌅</span>
-        <p className="text-base font-bold text-zinc-100 mt-3">Morning logged!</p>
-        <div className="flex justify-center gap-4 mt-2">
-          <span className="text-2xl">{MOOD_E[alreadyDone.mood - 1]}</span>
-          <span className="text-2xl">{ENERGY_E[alreadyDone.energy - 1]}</span>
-          {alreadyDone.weight_kg && <span className="text-sm text-violet-400 font-semibold self-center">{alreadyDone.weight_kg} kg</span>}
-        </div>
-        {alreadyDone.todos?.filter(Boolean).length > 0 && (
-          <ul className="mt-3 text-sm text-zinc-400 space-y-1 text-left max-w-xs mx-auto">
-            {alreadyDone.todos.filter(Boolean).map((t, i) => <li key={i} className="flex gap-2"><span className="text-violet-500">○</span>{t}</li>)}
-          </ul>
-        )}
-      </div>
-    )
-  }
+  if (alreadyDone) return <MorningSummary entry={alreadyDone} />
 
   const isValid = mood !== null && energy !== null
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
-    if (!isValid) return
-    clear()
-    onSubmit({ mood, energy, todos: todos.filter((t) => t.trim()), weight_kg: weight || null })
+    if (!isValid || saving) return
+    setSaving(true)
+    const ok = await onSubmit({ mood, energy, todos: todos.filter((t) => t.trim()), weight_kg: weight || null })
+    if (ok !== false) clear()
+    setSaving(false)
   }
 
   return (
-    <form onSubmit={handleSubmit} className="px-5 pt-5 pb-6">
-      <ScalePicker title="Mood" emojis={MOOD_E} value={mood} onChange={setMood} />
-      <ScalePicker title="Energy" emojis={ENERGY_E} value={energy} onChange={setEnergy} />
-      <TodosInput todos={todos} onChange={setTodos} />
-      <div className="mb-6">
-        <p className={label}>Body Weight <span className="normal-case font-normal text-zinc-600">kg — optional</span></p>
-        <input type="number" min="20" max="300" step="0.1" value={weight}
-          onChange={(e) => setWeight(e.target.value)} placeholder="e.g. 75.5" className={inputCls} />
-      </div>
-      <button type="submit" disabled={!isValid}
-        className={`w-full py-4 rounded-2xl font-semibold text-base transition-all duration-150 ${
-          isValid ? 'bg-violet-600 text-white hover:bg-violet-500 active:scale-95' : 'bg-zinc-800 text-zinc-600 cursor-not-allowed'
-        }`}>
-        Save Morning Check-in
+    <form onSubmit={handleSubmit} className="space-y-8">
+      <ScaleDial title="Mood" hint="How do you feel?" faces={MOOD_E} words={MOOD_W} value={mood} onChange={setMood} color="#34C9A0" />
+      <ScaleDial title="Energy" hint="How's the tank?" faces={ENERGY_E} words={ENERGY_W} value={energy} onChange={setEnergy} color="#4F7BFF" />
+      <Priorities todos={todos} onChange={setTodos} />
+      <WeightStepper value={weight} onChange={setWeight} last={lastWeight} />
+      <button type="submit" disabled={!isValid || saving}
+        className={`w-full h-16 rounded-2xl text-lg font-extrabold transition-all duration-200 ${
+          isValid ? 'bg-business text-zinc-950 active:scale-[.97] shadow-[0_10px_30px_-10px_#F2B53A]' : 'bg-zinc-900 text-zinc-500'}`}>
+        {saving ? 'Opening up…' : isValid ? 'Open the workshop' : 'Pick mood and energy to start'}
       </button>
     </form>
   )

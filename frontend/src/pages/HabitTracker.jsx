@@ -55,15 +55,11 @@ export default function HabitTracker() {
     await supabase.from('habits').delete().eq('id', id)
   }
 
-  const today = new Date().toLocaleDateString('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric',
-  })
 
   return (
-    <div className="min-h-screen bg-zinc-950 max-w-md mx-auto">
-      <div className="px-5 pt-14 pb-6">
-        <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest mb-1">Habit Tracker</p>
-        <h1 className="text-3xl font-bold text-zinc-50 tracking-tight">{today}</h1>
+    <div className="max-w-md mx-auto">
+      <div className="px-5 pt-10 pb-4">
+        <h2 className="text-2xl font-extrabold text-zinc-50">Habits</h2>
       </div>
 
       <form onSubmit={addHabit} className="mx-4 mb-4 flex gap-2">
