@@ -5,8 +5,10 @@ import FitnessLog    from './pages/FitnessLog'
 import Diet          from './pages/Diet'
 import WeeklyReview  from './pages/WeeklyReview'
 import Progress      from './pages/Progress'
+import Story         from './pages/Story'
 
 const TABS = [
+  { id: 'story',    label: 'Story',    icon: '📖', activeColor: 'text-violet-300' },
   { id: 'checkin',  label: 'Check-in', icon: '📋', activeColor: 'text-violet-400' },
   { id: 'habits',   label: 'Habits',   icon: '✅', activeColor: 'text-emerald-400' },
   { id: 'fitness',  label: 'Fitness',  icon: '💪', activeColor: 'text-blue-400'   },
@@ -16,11 +18,12 @@ const TABS = [
 ]
 
 export default function App() {
-  const [tab, setTab] = useState('checkin')
+  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'story')
   const activeColor = TABS.find((t) => t.id === tab)?.activeColor ?? 'text-zinc-100'
 
   return (
     <div className="pb-20 bg-zinc-950 min-h-screen">
+      {tab === 'story'    && <Story onNavigate={setTab} />}
       {tab === 'checkin'  && <DailyCheckin />}
       {tab === 'habits'   && <HabitTracker />}
       {tab === 'fitness'  && <FitnessLog />}

@@ -44,6 +44,9 @@ export default defineConfig({
       },
 
       workbox: {
+        // Push handlers for the morning chapter and evening shutdown
+        importScripts: ['push-sw.js'],
+
         // Precache everything Vite emits (including hashed JS/CSS chunks)
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
 

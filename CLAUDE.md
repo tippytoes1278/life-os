@@ -29,7 +29,16 @@ All modules use localStorage. Bottom nav wires all four together.
 
 - Vercel (frontend + /api function), project root `frontend/`. Railway retired Dec 2026.
 - Secrets live in Vercel env vars: ANTHROPIC_API_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, TWILIO_*, USER_WHATSAPP_NUMBER
-- Daily cron hits /api/health to keep Supabase from pausing
+- Crons (UTC): /api/cron/morning 23:30 (≈5am IST: writes the day's story chapter, push + WhatsApp; keeps Supabase awake), /api/cron/evening 15:30 (≈9pm IST shutdown nudge)
+- Web push is zero-dependency (backend/src/lib/push.js, empty push → SW fetches /api/story/notification). Needs VAPID_PRIVATE_KEY env var.
+
+## Life OS 2.0 — The Story
+
+- Avatar "Jack" with three tracks (Gym, Business, Lifestyle). Daily process points 0–3 per track: backend/src/lib/story/score.js
+- Level = all-time points (never drops). Form = last 14 days weighted (rises and falls). No streaks anywhere — by design.
+- One chapter per IST day, written by Claude from yesterday's real data: backend/src/lib/story/narrator.js (story bible lives there)
+- Chapter unlocks if last night's evening check-in was ≤ 21:45 IST, or after today's morning check-in (always a way back in)
+- Plan doc: "Life OS 2.0 — Built for Ayush" (Claude Docs). Next sprints: modes (Normal/Sprint/Storm), WhatsApp logging, the Plate + decision journal, CEO dashboard
 - All "today" logic uses IST: backend/src/lib/time.js, frontend/src/lib/date.js
 
 ## Rules

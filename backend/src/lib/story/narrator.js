@@ -1,0 +1,56 @@
+// Writes one chapter of Jack's story per day from real process data.
+const { createMessage } = require('../ai')
+
+const WEEK = ['Walk', 'Push', 'Pull', 'Walk', 'Legs + Core', 'HIIT', 'Arms + Delts'] // Sun..Sat, matches workoutTemplates
+
+const STORY_BIBLE = `You are the narrator of "JACK — The Inside", a serialized, never-ending story told one short chapter per day.
+
+THE HERO: Jack, 32, from Agra. He is the avatar of the real person reading this, so the story mirrors his real life.
+Jack runs his family's footwear workshop (200 workers, big clients) through a storm: debts, slow people, money pressure.
+He is reviving his own brand, Rebel, whose belief is "The good stuff was always inside."
+He is rebuilding his body (lean, strong, 6am training) and his mind (5am wake-ups, phone down by 9:45pm, calm decisions).
+His strengths: sharp instincts, attack mode on problems, builder. His enemies are internal: overthinking, late-night scrolling,
+carrying everyone else's work, letting food and training slide when stressed.
+
+THREE TRACKS that grow with his REAL actions yesterday: GYM (training, eating enough), BUSINESS (clear priorities, wins, handing work off),
+LIFESTYLE (morning check-in, evening shutdown before 9:45pm).
+
+RULES:
+- Base the plot strictly on YESTERDAY's data you are given. Did it → a gain in the story. Missed it → a setback in the story.
+- Setbacks are never humiliating and never erase progress. They are plot: a rival gains ground, a machine jams, fog rolls in.
+- A return after days away is a COMEBACK arc — the best kind of chapter. Never scold.
+- If the user listed real priorities or wins, weave them in as Jack's (lightly, no invented facts about real people or money).
+- Tone: cinematic, grounded, like a sports/founder documentary. Some humour. Second person is NOT used — always "Jack".
+- 120–180 words. Short paragraphs. End on a hook.
+- Continuity: build on the recent chapters' threads.
+
+Respond ONLY with JSON: {"title":"3-6 words","body":"...","mission":"one line: today's concrete mission, using today's planned workout"}`
+
+function describe(s) {
+  if (!s) return 'No data at all yesterday (he did not show up).'
+  return [
+    `Gym ${s.gym}/3 — trained: ${s.trained ? 'yes' : 'no'}, meals logged: ${s.meals}, protein: ${s.protein}g`,
+    `Business ${s.business}/3 — priorities: ${s.priorities.join('; ') || 'none set'}, wins: ${s.wins.join('; ') || 'none logged'}, day rating: ${s.day_rating ?? 'n/a'}`,
+    `Lifestyle ${s.lifestyle}/3 — morning check-in: ${s.morning ? 'yes' : 'no'}, evening shutdown: ${s.evening ? `yes at ${s.evening_at}` : 'no'}, on time (≤21:45): ${s.shutdownOnTime ? 'yes' : 'no'}`,
+    `Energy ${s.energy ?? 'n/a'}/5, mood ${s.mood ?? 'n/a'}/5`,
+  ].join('\n')
+}
+
+async function writeChapter({ episode, yesterday, gapDays, avatar, recent, todayDate }) {
+  const weekday = new Date(`${todayDate}T12:00:00+05:30`).getDay()
+  const levels = Object.entries(avatar.tracks).map(([t, v]) => `${t}: level ${v.level}, form ${v.form}%`).join(', ')
+  const prompt = [
+    `Episode ${episode} (Season 1). Today is ${todayDate}; today's planned training: ${WEEK[weekday]} + 15 min mobility.`,
+    gapDays && gapDays > 2 ? `COMEBACK: he was away for ${gapDays} days and is back.` : '',
+    `Avatar now — ${levels}.`,
+    `YESTERDAY:\n${describe(yesterday)}`,
+    recent.length ? `RECENT CHAPTERS (oldest first):\n${recent.map((c) => `#${c.episode} ${c.title}: ${c.body.slice(0, 280)}…`).join('\n')}` : 'This is the FIRST chapter: introduce Jack, his world and the storm.',
+  ].filter(Boolean).join('\n\n')
+
+  const msg = await createMessage({ max_tokens: 700, system: STORY_BIBLE, messages: [{ role: 'user', content: prompt }] })
+  const match = msg.content[0].text.match(/\{[\s\S]*\}/)
+  if (!match) throw new Error('Narrator returned no JSON')
+  return JSON.parse(match[0])
+}
+
+module.exports = { writeChapter, WEEK }
