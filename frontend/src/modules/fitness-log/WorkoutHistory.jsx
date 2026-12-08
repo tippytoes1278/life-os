@@ -1,6 +1,7 @@
 import ExerciseSparkline from './ExerciseSparkline'
 
 const TYPE_EMOJI = { Push: '💪', Pull: '🏋️', Legs: '🦵', Cardio: '🏃', Rest: '😴' }
+const label = (e) => (e.notes && e.notes.length < 20 ? e.notes : e.type)
 const TYPE_BADGE = {
   Push:   'bg-blue-500/15 text-blue-300',
   Pull:   'bg-purple-500/15 text-purple-300',
@@ -10,19 +11,19 @@ const TYPE_BADGE = {
 }
 
 function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  return new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
 function WorkoutCard({ entry, exerciseHistory }) {
   const exercises = entry.workout_exercises || []
   return (
-    <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-4">
+    <div className="bg-zinc-900/70 rounded-[22px] border border-white/5 p-4">
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
           <span className="text-2xl">{TYPE_EMOJI[entry.type]}</span>
           <div>
             <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${TYPE_BADGE[entry.type]}`}>
-              {entry.type}
+              {label(entry)}
             </span>
             <p className="text-xs text-zinc-500 mt-1">{formatDate(entry.date)}</p>
           </div>
@@ -65,11 +66,11 @@ function WorkoutCard({ entry, exerciseHistory }) {
 
 export default function WorkoutHistory({ entries = [], exerciseHistory = {} }) {
   if (!entries.length) {
-    return <div className="text-center py-10 text-zinc-600 text-sm">No workouts logged yet.</div>
+    return <p className="text-sm text-zinc-400">No sessions yet. Your first one starts the Gym track.</p>
   }
   return (
-    <div className="px-4 pb-4">
-      <p className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mb-3 px-1">Past Workouts</p>
+    <div className="pb-4">
+      <h2 className="text-lg font-bold text-zinc-50 mb-3">Recent sessions</h2>
       <div className="space-y-3">
         {entries.map((entry, i) => (
           <WorkoutCard key={i} entry={entry} exerciseHistory={exerciseHistory} />

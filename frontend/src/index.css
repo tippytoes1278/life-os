@@ -29,3 +29,6 @@
 @keyframes win-off { from { fill: #F2B53A; } to { fill: #2C2540; } }
 @keyframes ritual-rise { from { transform: translateY(60px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes ritual-set  { from { transform: translateY(-20px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Focus mode (workout session): no dock */
+body[data-focus] nav[aria-label='Main'] { display: none; }

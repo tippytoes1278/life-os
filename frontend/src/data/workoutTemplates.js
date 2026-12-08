@@ -74,3 +74,16 @@ export const EXERCISES_BY_TYPE = {
 export function getTodayTemplate() {
   return WEEK[new Date().getDay()]
 }
+
+// Every plan you can pick on the Train tab (kind: 'lift' opens session mode, 'cardio'/'rest' are quick logs)
+export const PLANS = [
+  { id: 'push', ...WEEK[1], kind: 'lift' },
+  { id: 'pull', ...WEEK[2], kind: 'lift' },
+  { id: 'legs', ...WEEK[4], kind: 'lift' },
+  { id: 'arms', ...WEEK[6], kind: 'lift' },
+  { id: 'walk', ...WEEK[0], kind: 'cardio' },
+  { id: 'hiit', ...WEEK[5], kind: 'cardio' },
+  { id: 'rest', label: 'Rest', type: 'Rest', duration: '', notes: '', exercises: [], kind: 'rest' },
+]
+
+export const todayPlanId = () => ['walk', 'push', 'pull', 'walk', 'legs', 'hiit', 'arms'][new Date().getDay()]

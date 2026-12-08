@@ -1,165 +1,95 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
-import WorkoutForm from '../modules/fitness-log/WorkoutForm'
-import WorkoutHistory from '../modules/fitness-log/WorkoutHistory'
-import { getTodayTemplate } from '../data/workoutTemplates'
-import { bestFromForm } from '../modules/fitness-log/ExerciseList'
-
 import { API_URL } from '../lib/api'
+import { localDateStr } from '../lib/date'
+import { PLANS, todayPlanId } from '../data/workoutTemplates'
+import { saveWorkout } from '../modules/fitness-log/saveWorkout'
+import WeekStrip from '../modules/fitness-log/WeekStrip'
+import TodayPlan from '../modules/fitness-log/TodayPlan'
+import Session from '../modules/fitness-log/Session'
+import SessionDone from '../modules/fitness-log/SessionDone'
+import WorkoutHistory from '../modules/fitness-log/WorkoutHistory'
 
-function toEntryShape(row) {
-  return {
-    ...row,
-    duration:          row.duration_minutes,
-    weight:            row.body_weight_kg,
-    date:              row.logged_at,
-    workout_exercises: (row.workout_exercises || []).sort((a, b) => a.order_index - b.order_index),
-  }
+const shape = (row) => ({ ...row, duration: row.duration_minutes, weight: row.body_weight_kg, date: row.logged_at,
+  workout_exercises: (row.workout_exercises || []).sort((a, b) => a.order_index - b.order_index) })
+
+// { exerciseName: { setNumber: { weight_kg, reps } } } from the most recent sets
+function lastSessionMap(rows) {
+  const m = {}
+  rows.forEach((r) => { (m[r.exercise_name] ||= {}); m[r.exercise_name][r.set_number] ||= { weight_kg: r.weight_kg, reps: r.reps } })
+  return m
 }
 
-// Build lastSession map: { exerciseName: { setNumber: { weight_kg, reps } } }
-function buildLastSession(rows) {
-  const session = {}
-  for (const row of rows) {
-    if (!session[row.exercise_name]) session[row.exercise_name] = {}
-    if (!session[row.exercise_name][row.set_number]) {
-      session[row.exercise_name][row.set_number] = { weight_kg: row.weight_kg, reps: row.reps }
-    }
-  }
-  return session
+function pausedSession() {
+  try {
+    const d = JSON.parse(localStorage.getItem('draft_session') || 'null')
+    return d && d._date === localDateStr() ? PLANS.find((p) => p.id === d.planId) || null : null
+  } catch { return null }
 }
 
 export default function FitnessLog() {
-  const [entries, setEntries]               = useState([])
-  const [loading, setLoading]               = useState(true)
-  const [lastSession, setLastSession]       = useState({})
-  const [exerciseHistory, setExerciseHistory] = useState({})
-  const [newPBs, setNewPBs]                 = useState([])
-  const pbTimerRef                          = useRef(null)
-  const template = getTodayTemplate()
+  const [entries, setEntries]   = useState([])
+  const [loading, setLoading]   = useState(true)
+  const [last, setLast]         = useState({})
+  const [history, setHistory]   = useState({})
+  const [planId, setPlanId]     = useState(todayPlanId)
+  const [active, setActive]     = useState(null)
+  const [paused, setPaused]     = useState(pausedSession)
+  const [result, setResult]     = useState(null)
+  const [error, setError]       = useState('')
 
   useEffect(() => {
-    const exerciseNames = template.exercises.map((e) => e.name)
+    const names = [...new Set(PLANS.flatMap((p) => p.exercises.map((e) => e.name)))]
     Promise.all([
-      supabase.from('fitness_logs').select('*, workout_exercises(*)').order('logged_at', { ascending: false }),
-      exerciseNames.length
-        ? supabase.from('workout_sets')
-            .select('exercise_name, set_number, weight_kg, reps, created_at')
-            .in('exercise_name', exerciseNames)
-            .order('created_at', { ascending: false })
-            .limit(500)
-        : Promise.resolve({ data: [] }),
-      fetch(`${API_URL}/api/fitness/history`).then((r) => r.ok ? r.json() : {}),
-    ]).then(([logsRes, setsRes, historyData]) => {
-      setEntries((logsRes.data || []).map(toEntryShape))
-      setLastSession(buildLastSession(setsRes.data || []))
-      setExerciseHistory(historyData && typeof historyData === 'object' ? historyData : {})
-      setLoading(false)
-    })
+      supabase.from('fitness_logs').select('*, workout_exercises(*)').order('logged_at', { ascending: false }).limit(60),
+      supabase.from('workout_sets').select('exercise_name, set_number, weight_kg, reps, created_at').in('exercise_name', names).order('created_at', { ascending: false }).limit(800),
+      fetch(`${API_URL}/api/fitness/history`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+    ]).then(([logs, sets, hist]) => {
+      setEntries((logs.data || []).map(shape)); setLast(lastSessionMap(sets.data || [])); setHistory(hist || {})
+    }).finally(() => setLoading(false))
   }, [])
 
-  async function handleSubmit(entry) {
-    const { data, error } = await supabase
-      .from('fitness_logs')
-      .insert({ type: entry.type, duration_minutes: entry.duration ?? null,
-        body_weight_kg: entry.weight ?? null, notes: entry.notes ?? null })
-      .select().single()
-    if (error) return
-
-    const validExercises = (entry.exercises || []).filter((ex) => ex.name.trim())
-
-    // workout_exercises — backward-compat history display (max weight per exercise)
-    if (validExercises.length) {
-      await supabase.from('workout_exercises').insert(
-        validExercises.map((ex, i) => {
-          const weights = ex.sets.map((s) => Number(s.weight_kg) || 0).filter(Boolean)
-          return {
-            fitness_log_id: data.id,
-            name:       ex.name.trim(),
-            sets:       ex.sets.length,
-            reps:       ex.sets[0]?.reps ? Number(ex.sets[0].reps) : null,
-            weight_kg:  weights.length ? Math.max(...weights) : null,
-            order_index: i,
-          }
-        })
-      )
-    }
-
-    // workout_sets — per-set storage for last-session hints
-    const setsToInsert = validExercises.flatMap((ex) =>
-      ex.sets
-        .map((s, idx) => ({
-          fitness_log_id: data.id,
-          exercise_name:  ex.name.trim(),
-          set_number:     idx + 1,
-          weight_kg:      s.weight_kg ? Number(s.weight_kg) : null,
-          reps:           s.reps ? Number(s.reps) : null,
-        }))
-        .filter((s) => s.weight_kg || s.reps)
-    )
-    if (setsToInsert.length) await supabase.from('workout_sets').insert(setsToInsert)
-
-    setEntries((prev) => [toEntryShape({ ...data, workout_exercises: [] }), ...prev])
-
-    // Detect new PBs
-    const pbs = []
-    for (const ex of validExercises) {
-      const hist = exerciseHistory[ex.name]
-      const pbWeight = hist?.pbWeight
-      const pbReps   = hist?.pbReps
-      const curBest  = bestFromForm(ex.sets)
-      if (!curBest) continue
-      const w = Number(curBest.weight_kg) || 0
-      const r = Number(curBest.reps)      || 0
-      const isNewPBWeight = w > 0 && pbWeight && w > (Number(pbWeight.weight_kg) || 0)
-      const isNewPBReps   = r > 0 && pbReps   && r > (Number(pbReps.reps)       || 0)
-      const isFirstEver   = !pbWeight && !pbReps && (w > 0 || r > 0)
-      if (isNewPBWeight || isNewPBReps || isFirstEver) pbs.push(ex.name)
-    }
-    if (pbs.length) {
-      setNewPBs(pbs)
-      clearTimeout(pbTimerRef.current)
-      pbTimerRef.current = setTimeout(() => setNewPBs([]), 6000)
+  async function record(entry, label) {
+    setError('')
+    try {
+      const r = await saveWorkout(entry, history)
+      setEntries((prev) => [shape(r.row), ...prev])
+      setActive(null); setPaused(null)
+      setResult({ label, minutes: entry.duration ?? 0, sets: r.sets, volume: r.volume, pbs: r.pbs })
+      navigator.vibrate?.([20, 60, 20, 60, 40])
+      return true
+    } catch {
+      setError("That session didn't save. It's kept on this phone; tap Finish again in a moment.")
+      return false
     }
   }
 
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+  function start(plan) {
+    if (plan.kind !== 'lift') return record({ type: plan.type, duration: plan.duration ? Number(plan.duration) : null, notes: plan.label, exercises: [] }, plan.label)
+    if (paused && paused.id !== plan.id) localStorage.removeItem('draft_session')
+    setActive(plan)
+  }
 
+  if (active) {
+    return <Session plan={active} lastSession={last} exerciseHistory={history}
+      onFinish={(e) => record(e, active.label)} onExit={() => { setPaused(active); setActive(null) }} />
+  }
+
+  const doneToday = entries.some((e) => e.type !== 'Rest' && localDateStr(new Date(e.date)) === localDateStr())
   return (
-    <div className="min-h-screen bg-zinc-950 max-w-md mx-auto">
-      <div className="px-5 pt-14 pb-4">
-        <p className="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">Fitness Log</p>
-        <h1 className="text-3xl font-bold text-zinc-50 tracking-tight">{today}</h1>
-        <p className="text-sm text-blue-300 mt-1.5 font-medium">Today: {template.label} Day</p>
-      </div>
-
-      {newPBs.length > 0 && (
-        <div className="mx-4 mb-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl px-4 py-3">
-          <p className="text-sm font-bold text-amber-400">🏆 New Personal Best{newPBs.length > 1 ? 's' : ''}!</p>
-          {newPBs.map((name) => (
-            <p key={name} className="text-xs text-amber-300/80 mt-0.5">{name}</p>
-          ))}
-        </div>
+    <div className="max-w-md mx-auto px-5 pt-8 space-y-8">
+      <h1 className="text-[34px] leading-tight font-extrabold text-zinc-50">Train</h1>
+      {error && <p role="alert" className="rounded-2xl bg-red-500/10 text-red-300 text-sm px-4 py-3">{error}</p>}
+      {paused && (
+        <button onClick={() => setActive(paused)} className="w-full flex items-center justify-between rounded-2xl bg-gym/15 border border-gym/40 px-5 py-4">
+          <span className="text-left"><span className="block font-bold text-zinc-50">{paused.label} is paused</span><span className="text-sm text-zinc-400">Your sets are saved on this phone</span></span>
+          <span className="font-bold text-gym">Resume</span>
+        </button>
       )}
-
-      <div className="mx-4 bg-zinc-900 rounded-2xl border border-zinc-800 overflow-hidden mb-4">
-        <WorkoutForm
-          onSubmit={handleSubmit}
-          defaultType={template.type}
-          defaultExercises={template.exercises}
-          defaultDuration={template.duration}
-          defaultNotes={template.notes}
-          lastSession={lastSession}
-          exerciseHistory={exerciseHistory}
-        />
-      </div>
-
-      <div className="pb-6">
-        {loading
-          ? <p className="text-center text-sm text-zinc-600 py-10">Loading…</p>
-          : <WorkoutHistory entries={entries} exerciseHistory={exerciseHistory} />
-        }
-      </div>
+      <TodayPlan planId={planId} onPick={setPlanId} onStart={start} doneToday={doneToday} />
+      <WeekStrip entries={entries} />
+      {loading ? <div className="h-40 rounded-[26px] bg-zinc-900/60 animate-pulse" /> : <WorkoutHistory entries={entries} exerciseHistory={history} />}
+      {result && <SessionDone result={result} onClose={() => setResult(null)} />}
     </div>
   )
 }
