@@ -1,115 +1,111 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import DailyProtein from '../modules/diet/DailyProtein'
-import MealsByCategory from '../modules/diet/MealsByCategory'
+import { API_URL } from '../lib/api'
+import { MEAL_PLAN } from '../data/mealTemplates'
+import { todayTargets, categoryNow } from '../data/nutritionTargets'
+import FuelHero from '../modules/diet/FuelHero'
+import QuickAdd from '../modules/diet/QuickAdd'
+import MealTimeline from '../modules/diet/MealTimeline'
 import MealForm from '../modules/diet/MealForm'
 
-import { API_URL } from '../lib/api'
+const sum = (meals, k) => meals.reduce((s, m) => s + Number(m[k] || 0), 0)
 
-const LIGHT_TYPES = new Set(['Cardio', 'Rest'])
-
-const TARGETS = {
-  training: { calories: 2400, protein: 150, carbs: 250, fat: 70 },
-  light:    { calories: 2000, protein: 150, carbs: 250, fat: 70 },
-}
-
-function todayBounds() {
-  const start = new Date(); start.setHours(0, 0, 0, 0)
-  const end   = new Date(start); end.setDate(end.getDate() + 1)
-  return { start: start.toISOString(), end: end.toISOString() }
-}
-
-function sum(meals, field) {
-  return meals.reduce((s, m) => s + Number(m[field] || 0), 0)
+// Most-logged meals of the last 60 days; the written meal plan fills in until there's history
+function usualMeals(rows) {
+  const byName = {}
+  rows.forEach((r) => { const k = r.meal_name.trim(); (byName[k] ||= { ...r, n: 0 }).n++ })
+  const learned = Object.values(byName).sort((a, b) => b.n - a.n).slice(0, 8)
+  const plan = MEAL_PLAN.map((p) => ({ meal_name: p.name, protein_g: p.protein, calories: p.calories, carbs_g: 0, fat_g: 0 }))
+  return learned.length >= 4 ? learned : [...learned, ...plan.filter((p) => !byName[p.meal_name])].slice(0, 8)
 }
 
 export default function Diet() {
-  const [meals, setMeals]       = useState([])
-  const [loading, setLoading]   = useState(true)
-  const [isLight, setIsLight]   = useState(false)
-  const [showForm, setShowForm] = useState(false)
+  const [meals, setMeals]   = useState([])
+  const [usual, setUsual]   = useState([])
+  const [loading, setLoad]  = useState(true)
+  const [sheet, setSheet]   = useState(null) // null | 'type' | 'camera'
+  const [toast, setToast]   = useState(null)
+  const [busy, setBusy]     = useState(false)
+  const toastTimer = useRef(null)
+  const targets = todayTargets()
 
   useEffect(() => {
-    const { start, end } = todayBounds()
+    const since = new Date(Date.now() - 60 * 864e5).toISOString()
     Promise.all([
-      fetch(`${API_URL}/api/diet`).then((r) => r.json()),
-      supabase.from('fitness_logs').select('type').gte('logged_at', start).lt('logged_at', end).limit(1).maybeSingle(),
-    ]).then(([dietData, { data: wod }]) => {
-      setMeals(Array.isArray(dietData) ? dietData : [])
-      setIsLight(wod && LIGHT_TYPES.has(wod.type))
-      setLoading(false)
-    })
+      fetch(`${API_URL}/api/diet`).then((r) => r.json()).catch(() => []),
+      supabase.from('diet_logs').select('meal_name,protein_g,calories,carbs_g,fat_g').gte('logged_at', since).limit(500),
+    ]).then(([today, hist]) => { setMeals(Array.isArray(today) ? today : []); setUsual(usualMeals(hist.data || [])) })
+      .finally(() => setLoad(false))
   }, [])
 
-  function handleAdd(meal) {
-    // MealForm has already POSTed and returns the persisted row
-    setMeals((prev) => [...prev, meal])
-    setShowForm(false)
+  function flash(t) { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(null), 5000) }
+
+  async function add(meal) {
+    const res = await fetch(`${API_URL}/api/diet`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meal) }).catch(() => null)
+    const row = res?.ok ? await res.json() : null
+    if (!row || row.error) return false
+    setMeals((p) => [...p, row]); setSheet(null)
+    navigator.vibrate?.([8, 30, 12])
+    flash({ text: `+${Math.round(row.protein_g)}g protein · ${row.meal_name}`, undo: row })
+    return true
   }
 
-  async function handleDelete(id) {
-    setMeals((prev) => prev.filter((m) => m.id !== id))
-    await fetch(`${API_URL}/api/diet/${id}`, { method: 'DELETE' })
+  async function quick(m) {
+    setBusy(true)
+    const ok = await add({ meal_name: m.meal_name, category: categoryNow(), protein_g: Number(m.protein_g) || 0, calories: m.calories ?? null, carbs_g: Number(m.carbs_g) || 0, fat_g: Number(m.fat_g) || 0 })
+    if (!ok) flash({ text: "Couldn't log that. Check your connection and try again." })
+    setBusy(false)
   }
 
-  const targets = isLight ? TARGETS.light : TARGETS.training
-  const totals  = {
-    calories: sum(meals, 'calories'),
-    protein:  sum(meals, 'protein_g'),
-    carbs:    sum(meals, 'carbs_g'),
-    fat:      sum(meals, 'fat_g'),
+  async function remove(m, silent) {
+    setMeals((p) => p.filter((x) => x.id !== m.id))
+    await fetch(`${API_URL}/api/diet/${m.id}`, { method: 'DELETE' }).catch(() => {})
+    if (!silent) flash({ text: `Removed ${m.meal_name}` })
   }
 
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+  const totals = { calories: sum(meals, 'calories'), protein: sum(meals, 'protein_g'), carbs: sum(meals, 'carbs_g'), fat: sum(meals, 'fat_g') }
+  const lowFuel = new Date().getHours() >= 14 && (meals.length < 2 || totals.protein < targets.protein * 0.35)
 
   return (
-    <div className="min-h-screen bg-zinc-950 max-w-md mx-auto pb-32">
-      {/* Header */}
-      <div className="px-5 pt-14 pb-4">
-        <p className="text-xs font-semibold text-green-400 uppercase tracking-widest mb-1">Diet</p>
-        <h1 className="text-3xl font-bold text-zinc-50 tracking-tight">{today}</h1>
-        <p className="text-sm mt-1.5 font-medium text-zinc-400">
-          {isLight ? '🚶 Light day — 2,000 kcal target' : '💪 Training day — 2,400 kcal target'}
+    <div className="max-w-md mx-auto px-5 pt-8 space-y-8">
+      <header className="flex items-end justify-between">
+        <h1 className="text-[34px] leading-tight font-extrabold text-zinc-50">Fuel</h1>
+        <p className="text-sm text-zinc-400 pb-1.5">{targets.label} · {targets.calories} kcal</p>
+      </header>
+
+      {loading ? <div className="h-96 rounded-[28px] bg-zinc-900/60 animate-pulse" /> : <FuelHero totals={totals} targets={targets} />}
+
+      {!loading && lowFuel && (
+        <p className="rounded-2xl bg-business/10 text-business text-sm font-medium px-4 py-3">
+          Running low for this time of day. Under-eating is what drains your energy, so get a protein meal in now, even a small one.
         </p>
-      </div>
-
-      {loading
-        ? <p className="text-center text-sm text-zinc-600 py-6">Loading…</p>
-        : (
-          <>
-            <DailyProtein
-              calorieTotal={totals.calories} calorieTarget={targets.calories}
-              proteinTotal={totals.protein}  proteinTarget={targets.protein}
-              carbsTotal={totals.carbs}      carbsTarget={targets.carbs}
-              fatTotal={totals.fat}          fatTarget={targets.fat}
-            />
-            <MealsByCategory meals={meals} onDelete={handleDelete} />
-          </>
-        )
-      }
-
-      {/* Log Meal FAB */}
-      {!showForm && (
-        <button
-          onClick={() => setShowForm(true)}
-          className="fixed bottom-24 right-5 z-30 flex items-center gap-2 bg-green-600 hover:bg-green-500 active:scale-95 text-white font-semibold text-sm px-5 py-3 rounded-2xl shadow-lg shadow-green-900/40 transition-all duration-150"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          Log Meal
-        </button>
       )}
 
-      {/* Bottom sheet form */}
-      {showForm && (
-        <>
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50" onClick={() => setShowForm(false)} />
-          <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-zinc-900 border-t border-zinc-800 rounded-t-3xl z-50 pb-safe animate-sheet-up">
-            <div className="w-10 h-1 bg-zinc-700 rounded-full mx-auto mt-3 mb-1" />
-            <MealForm onAdd={handleAdd} onClose={() => setShowForm(false)} />
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        <button onClick={() => setSheet('camera')} className="h-14 rounded-2xl bg-gym text-white font-extrabold text-lg active:scale-[.98] transition">📸 Snap a meal</button>
+        <button onClick={() => setSheet('type')} className="h-14 px-5 rounded-2xl bg-zinc-900 border border-white/5 font-bold text-zinc-200">Type it</button>
+      </div>
+
+      <QuickAdd meals={usual} onPick={quick} busy={busy} />
+      {!loading && <MealTimeline meals={meals} onDelete={(m) => remove(m)} />}
+
+      {sheet && (
+        <div className="fixed inset-0 !m-0 z-50" role="dialog" aria-modal="true" aria-label="Log a meal">
+          <button aria-label="Close" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSheet(null)} />
+          <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto max-h-[92dvh] overflow-y-auto rounded-t-[28px] bg-zinc-900 border-t border-white/10 animate-sheet-up">
+            <div className="w-10 h-1 rounded-full bg-zinc-700 mx-auto mt-3 mb-2" />
+            <MealForm onSave={add} onClose={() => setSheet(null)} startWithCamera={sheet === 'camera'} />
           </div>
-        </>
+        </div>
+      )}
+
+      {toast && (
+        <div className="fixed bottom-24 inset-x-0 !m-0 z-40 flex justify-center px-4 animate-sheet-up" role="status">
+          <div className="flex items-center gap-3 rounded-full bg-zinc-50 text-zinc-950 pl-5 pr-2 py-2 shadow-2xl max-w-full">
+            <span className="text-sm font-semibold truncate">{toast.text}</span>
+            {toast.undo && <button onClick={() => { remove(toast.undo, true); setToast(null) }} className="h-9 px-4 rounded-full bg-zinc-950 text-zinc-50 text-sm font-bold shrink-0">Undo</button>}
+          </div>
+        </div>
       )}
     </div>
   )

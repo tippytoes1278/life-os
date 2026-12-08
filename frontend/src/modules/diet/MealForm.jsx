@@ -1,156 +1,95 @@
 import { useState, useRef, useEffect } from 'react'
 import { useDraftPersistence } from '../../hooks/useDraftPersistence'
 import { useMealScan } from '../../hooks/useMealScan'
+import { CATEGORIES, categoryNow } from '../../data/nutritionTargets'
 
-import { API_URL } from '../../lib/api'
+const field = 'w-full rounded-2xl bg-zinc-950/60 border border-white/5 focus:border-gym/60 px-4 py-3.5 text-base text-zinc-50 placeholder:text-zinc-500 focus:outline-none transition-colors'
 
-const CATEGORIES = ['Breakfast', 'Pre-Workout', 'Post-Workout', 'Lunch', 'Snack', 'Dinner']
-
-const inputCls = 'bg-zinc-800 border-2 border-zinc-700 text-zinc-100 placeholder:text-zinc-600 rounded-xl text-sm focus:outline-none focus:border-green-500 transition-colors'
-
-function MacroInput({ value, onChange, placeholder, max, unit }) {
+function Macro({ label, unit, value, onChange, strong }) {
   return (
-    <div className="relative flex-1">
-      <input
-        type="number" min="0" max={max} step="0.5" value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className={`w-full px-3 ${unit.length > 2 ? 'pr-10' : 'pr-7'} py-3 text-center ${inputCls}`}
-      />
-      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-500 pointer-events-none">
-        {unit}
+    <label className={`rounded-2xl px-3 py-2.5 ${strong ? 'bg-gym/15 ring-1 ring-gym/40' : 'bg-zinc-950/60'}`}>
+      <span className="block text-xs text-zinc-400">{label}</span>
+      <span className="flex items-baseline gap-1">
+        <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="0"
+          className="w-full bg-transparent text-2xl font-extrabold tabular-nums text-zinc-50 placeholder:text-zinc-600 focus:outline-none" />
+        <span className="text-xs text-zinc-500">{unit}</span>
       </span>
-    </div>
+    </label>
   )
 }
 
-export default function MealForm({ onAdd, onClose }) {
-  const { draft, save, clear } = useDraftPersistence('draft_meal', {
-    name: '', category: CATEGORIES[0], protein: '', calories: '', carbs: '', fat: '',
-  })
-
-  const [name, setName]         = useState(draft.name)
-  const [category, setCategory] = useState(draft.category || CATEGORIES[0])
-  const [protein, setProtein]   = useState(draft.protein)
-  const [calories, setCalories] = useState(draft.calories)
-  const [carbs, setCarbs]       = useState(draft.carbs)
-  const [fat, setFat]           = useState(draft.fat)
+// Snap or type a meal. A name typed before scanning is used as a hint for the AI.
+export default function MealForm({ onSave, onClose, startWithCamera }) {
+  const { draft, save, clear } = useDraftPersistence('draft_meal', { name: '', category: categoryNow(), protein: '', calories: '', carbs: '', fat: '' })
+  const [m, setM] = useState(draft)
+  const [photo, setPhoto] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   const { scan, scanning, error: scanError } = useMealScan()
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError]       = useState('')
   const fileRef = useRef(null)
+  const set = (k) => (v) => setM((x) => ({ ...x, [k]: v }))
 
-  useEffect(() => {
-    save({ name, category, protein, calories, carbs, fat })
-  }, [name, category, protein, calories, carbs, fat]) // eslint-disable-line
+  useEffect(() => { save(m) }, [m]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (startWithCamera) fileRef.current?.click() }, [startWithCamera])
+  const chipsRef = useRef(null)
+  useEffect(() => { chipsRef.current?.querySelector('[aria-checked=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }) }, [])
 
-  async function handleScan(e) {
+  async function onFile(e) {
     const file = e.target.files?.[0]
-    if (fileRef.current) fileRef.current.value = ''
+    e.target.value = ''
     if (!file) return
-    setError('')
-    const result = await scan(file, name)
-    if (!result) return
-    setName(result.meal_name || name)
-    setProtein(String(result.protein_g ?? ''))
-    setCalories(String(result.calories ?? ''))
-    setCarbs(String(result.carbs_g ?? ''))
-    setFat(String(result.fat_g ?? ''))
+    setPhoto(URL.createObjectURL(file))
+    const r = await scan(file, m.name)
+    if (r) setM((x) => ({ ...x, name: r.portion ? `${r.meal_name} (${r.portion})` : r.meal_name || x.name,
+      protein: String(r.protein_g ?? ''), calories: String(r.calories ?? ''), carbs: String(r.carbs_g ?? ''), fat: String(r.fat_g ?? '') }))
   }
 
-  async function handleSubmit(e) {
+  async function submit(e) {
     e.preventDefault()
-    const p = Number(protein)
-    if (!name.trim() || !p || p <= 0) return
-    setSubmitting(true); setError('')
-    try {
-      const res = await fetch(`${API_URL}/api/diet`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          meal_name: name.trim(),
-          category,
-          protein_g: p,
-          calories:  calories !== '' ? Number(calories) : null,
-          carbs_g:   carbs    !== '' ? Number(carbs)    : null,
-          fat_g:     fat      !== '' ? Number(fat)      : null,
-        }),
-      })
-      if (!res.ok) throw new Error(`Error ${res.status}`)
-      const data = await res.json()
-      if (data.error) throw new Error(data.error)
-      clear()
-      onAdd(data)
-      // onAdd also calls setShowForm(false) in parent, but onClose clears form state
-    } catch (err) {
-      setError(err.message || 'Failed to save meal')
-    } finally {
-      setSubmitting(false)
-    }
+    if (!m.name.trim() || saving) return
+    setSaving(true); setError('')
+    const ok = await onSave({ meal_name: m.name.trim(), category: m.category, protein_g: Number(m.protein) || 0,
+      calories: m.calories !== '' ? Number(m.calories) : null, carbs_g: Number(m.carbs) || 0, fat_g: Number(m.fat) || 0 })
+    setSaving(false)
+    if (ok) clear(); else setError("That meal didn't save. Check your connection and tap Save again.")
   }
-
-  const isValid = name.trim() && Number(protein) > 0
 
   return (
-    <form onSubmit={handleSubmit} className="px-4 py-4">
-      {/* Header row */}
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold text-zinc-300">Log a Meal</p>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={scanning || submitting}
-            className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors ${
-              scanning ? 'text-zinc-600 bg-zinc-800 cursor-wait' : 'text-green-400 bg-zinc-800 hover:bg-zinc-700'
-            }`}>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
-            </svg>
-            {scanning ? 'Scanning…' : 'Scan Photo'}
-          </button>
-          {onClose && (
-            <button type="button" onClick={onClose}
-              className="text-zinc-500 hover:text-zinc-300 transition-colors p-1">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          )}
-        </div>
-        <input ref={fileRef} type="file" accept="image/*" capture="environment"
-          className="hidden" onChange={handleScan} />
+    <form onSubmit={submit} className="px-5 pt-2 pb-8 space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-extrabold text-zinc-50">Log a meal</h2>
+        <button type="button" onClick={onClose} className="h-10 px-3 rounded-full text-sm font-semibold text-zinc-400 hover:bg-zinc-800">Close</button>
       </div>
 
-      {(error || scanError) && <p className="text-xs text-red-400 mb-2">{error || scanError}</p>}
-      <p className="text-[11px] text-zinc-500 mb-2">Tip: type the dish name first, then scan, for more accurate macros.</p>
+      <button type="button" onClick={() => fileRef.current?.click()} disabled={scanning}
+        className="relative w-full h-36 rounded-[22px] overflow-hidden border-2 border-dashed border-gym/40 bg-gym/5 grid place-items-center">
+        {photo && <img src={photo} alt="" className="absolute inset-0 w-full h-full object-cover opacity-60" />}
+        <span className="relative text-center">
+          <span className="block text-3xl">{scanning ? '🔍' : '📸'}</span>
+          <span className="block mt-1 font-bold text-zinc-50">{scanning ? 'Reading your plate…' : photo ? 'Scan another photo' : 'Snap your plate'}</span>
+          {!photo && <span className="block text-xs text-zinc-400">Type the dish name first for better accuracy</span>}
+        </span>
+      </button>
+      <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} />
 
-      {/* Meal name */}
-      <input type="text" value={name} onChange={(e) => setName(e.target.value)}
-        placeholder="Meal name…" className={`w-full px-4 py-3 mb-2 ${inputCls}`} />
+      {(error || scanError) && <p role="alert" className="text-sm text-red-300">{error || scanError}</p>}
 
-      {/* Category */}
-      <select value={category} onChange={(e) => setCategory(e.target.value)}
-        className={`w-full px-4 py-3 mb-2 ${inputCls} appearance-none`}>
-        {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-      </select>
-
-      {/* Macros row 1: calories + protein */}
-      <div className="flex gap-2 mb-2">
-        <MacroInput value={calories} onChange={setCalories} placeholder="Calories" max={2000} unit="kcal" />
-        <MacroInput value={protein}  onChange={setProtein}  placeholder="Protein"  max={300}  unit="g" />
+      <input value={m.name} onChange={(e) => set('name')(e.target.value)} placeholder="What did you eat?" className={field} />
+      <div ref={chipsRef} className="-mx-5 px-5 flex gap-2 overflow-x-auto [scrollbar-width:none]" role="radiogroup" aria-label="Meal">
+        {CATEGORIES.map((c) => (
+          <button key={c} type="button" role="radio" aria-checked={m.category === c} onClick={() => set('category')(c)}
+            className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold ${m.category === c ? 'bg-zinc-50 text-zinc-950' : 'bg-zinc-800 text-zinc-300'}`}>{c}</button>
+        ))}
       </div>
-      {/* Macros row 2: carbs + fat */}
-      <div className="flex gap-2 mb-3">
-        <MacroInput value={carbs} onChange={setCarbs} placeholder="Carbs" max={500} unit="g" />
-        <MacroInput value={fat}   onChange={setFat}   placeholder="Fat"   max={200} unit="g" />
+      <div className="grid grid-cols-2 gap-2">
+        <Macro label="Protein" unit="g" value={m.protein} onChange={set('protein')} strong />
+        <Macro label="Calories" unit="kcal" value={m.calories} onChange={set('calories')} />
+        <Macro label="Carbs" unit="g" value={m.carbs} onChange={set('carbs')} />
+        <Macro label="Fat" unit="g" value={m.fat} onChange={set('fat')} />
       </div>
-
-      <button type="submit" disabled={!isValid || submitting}
-        className={`w-full py-3 rounded-xl font-semibold text-sm transition-all duration-150 ${
-          isValid && !submitting
-            ? 'bg-green-600 text-white hover:bg-green-500 active:scale-95'
-            : 'bg-zinc-800 text-zinc-600 cursor-not-allowed'
-        }`}>
-        {submitting ? 'Saving…' : 'Add Meal'}
+      <button type="submit" disabled={!m.name.trim() || saving || scanning}
+        className="w-full h-14 rounded-2xl bg-gym text-white text-lg font-extrabold disabled:bg-zinc-800 disabled:text-zinc-500 active:scale-[.98] transition">
+        {saving ? 'Saving…' : 'Save meal'}
       </button>
     </form>
   )
