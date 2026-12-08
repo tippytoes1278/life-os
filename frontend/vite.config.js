@@ -11,7 +11,7 @@ export default defineConfig({
       injectRegister: 'auto',
 
       // Include static assets in the precache manifest
-      includeAssets: ['icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'],
+      includeAssets: ['icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'],
 
       manifest: {
         name: 'Life OS',
@@ -23,23 +23,11 @@ export default defineConfig({
         theme_color: '#110F1A',
         orientation: 'portrait-primary',
         icons: [
-          {
-            src: 'icons/icon-192.png',
-            sizes: '192x192',
-            type: 'image/png',
-          },
-          {
-            src: 'icons/icon-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            // 'any maskable' satisfies Lighthouse maskable-icon check
-            purpose: 'any maskable',
-          },
-          {
-            src: 'icons/icon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
-          },
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          // Full-bleed artwork with the rings inside the safe zone, so Android can crop it to any shape
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
         ],
       },
 

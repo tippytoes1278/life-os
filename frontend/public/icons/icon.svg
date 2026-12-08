@@ -1,9 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#09090b"/>
-  <rect width="512" height="512" rx="96" fill="#7c3aed" opacity="0.15"/>
-  <!-- Outer ring -->
-  <circle cx="256" cy="256" r="180" fill="none" stroke="#7c3aed" stroke-width="16" opacity="0.4"/>
-  <!-- Letter L -->
-  <text x="256" y="320" font-family="system-ui, -apple-system, sans-serif" font-size="220" font-weight="800"
-        fill="#7c3aed" text-anchor="middle" dominant-baseline="auto">L</text>
-</svg>
+<defs><radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#2E2450"/><stop offset="1" stop-color="#110F1A"/></radialGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/><circle cx="256" cy="256" r="168" fill="none" stroke="#4F7BFF" stroke-opacity=".35" stroke-width="5" stroke-dasharray="6 12" stroke-linecap="round"/><circle cx="256" cy="256" r="128" fill="none" stroke="#F2B53A" stroke-opacity=".35" stroke-width="5" stroke-dasharray="6 12" stroke-linecap="round"/><circle cx="256" cy="256" r="88" fill="none" stroke="#34C9A0" stroke-opacity=".35" stroke-width="5" stroke-dasharray="6 12" stroke-linecap="round"/><path d="M256.0 88.0 A168 168 0 1 1 96.2 204.1" fill="none" stroke="#4F7BFF" stroke-width="24" stroke-linecap="round"/><path d="M256.0 128.0 A128 128 0 1 1 157.4 337.6" fill="none" stroke="#F2B53A" stroke-width="24" stroke-linecap="round"/><path d="M256.0 168.0 A88 88 0 1 1 195.8 191.9" fill="none" stroke="#34C9A0" stroke-width="24" stroke-linecap="round"/><g fill="#F2B53A"><circle cx="256" cy="242" r="22"/><path d="M243 252h26l9 46h-44z"/></g></svg>
