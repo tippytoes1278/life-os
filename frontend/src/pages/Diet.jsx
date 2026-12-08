@@ -92,7 +92,7 @@ export default function Diet() {
       {!showForm && (
         <button
           onClick={() => setShowForm(true)}
-          className="fixed bottom-24 right-5 flex items-center gap-2 bg-green-600 hover:bg-green-500 active:scale-95 text-white font-semibold text-sm px-5 py-3 rounded-2xl shadow-lg shadow-green-900/40 transition-all duration-150 z-10"
+          className="fixed bottom-24 right-5 z-30 flex items-center gap-2 bg-green-600 hover:bg-green-500 active:scale-95 text-white font-semibold text-sm px-5 py-3 rounded-2xl shadow-lg shadow-green-900/40 transition-all duration-150"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -104,8 +104,8 @@ export default function Diet() {
       {/* Bottom sheet form */}
       {showForm && (
         <>
-          <div className="fixed inset-0 bg-black/60 z-20" onClick={() => setShowForm(false)} />
-          <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-zinc-900 border-t border-zinc-800 rounded-t-3xl z-30 pb-safe">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50" onClick={() => setShowForm(false)} />
+          <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-zinc-900 border-t border-zinc-800 rounded-t-3xl z-50 pb-safe animate-sheet-up">
             <div className="w-10 h-1 bg-zinc-700 rounded-full mx-auto mt-3 mb-1" />
             <MealForm onAdd={handleAdd} onClose={() => setShowForm(false)} />
           </div>

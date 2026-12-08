@@ -3,17 +3,23 @@
 @tailwind utilities;
 
 @layer base {
-  * {
-    -webkit-tap-highlight-color: transparent;
-  }
+  * { -webkit-tap-highlight-color: transparent; }
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #09090b;
-    color: #f4f4f5;
+    font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+    font-optical-sizing: auto;
+    background: #110F1A radial-gradient(120% 60% at 50% -10%, #2A2142 0%, #110F1A 60%) fixed;
+    color: #EFEDF3;
     -webkit-font-smoothing: antialiased;
   }
+  h1, h2, h3 { letter-spacing: -0.02em; }
+  :focus-visible { outline: 2px solid #A596FF; outline-offset: 2px; border-radius: 8px; }
   input[type='number']::-webkit-inner-spin-button,
-  input[type='number']::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-  }
+  input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}
+
+/* Thread being sewn along a ring (FormRings) */
+@keyframes sew { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: var(--to); } }

@@ -1,21 +1,33 @@
+import { useMemo } from 'react'
+
+// The day's one orchestrated moment: the first time you open today's chapter, it writes itself in.
+function firstReadToday(key) {
+  try {
+    if (localStorage.getItem('read_chapter') === key) return false
+    localStorage.setItem('read_chapter', key)
+    return true
+  } catch { return false }
+}
+
 export default function ChapterCard({ chapter, unlocked, onUnlock }) {
+  const reveal = useMemo(() => (chapter ? firstReadToday(`${chapter.chapter_date}:${unlocked}`) : false), [chapter, unlocked])
   if (!chapter) return null
+  const paras = chapter.body.split(/\n+/).filter(Boolean)
+
   return (
-    <article className="rounded-3xl bg-gradient-to-b from-zinc-900 to-zinc-950 border border-zinc-800 p-5">
-      <p className="text-[10px] uppercase tracking-[0.25em] text-violet-400 font-semibold">Season 1 · Episode {chapter.episode}</p>
-      <h2 className="text-xl font-bold text-zinc-50 mt-1 mb-3">{chapter.title}</h2>
-      <div className="space-y-3 text-[15px] leading-relaxed text-zinc-300 whitespace-pre-line">{chapter.body}</div>
+    <article className="px-1">
+      <p className="text-sm text-zinc-400">Episode {chapter.episode}</p>
+      <h2 className="mt-1 text-[32px] leading-[1.05] font-extrabold text-zinc-50">{chapter.title}</h2>
+      <div className="mt-5 space-y-4 font-story text-[19px] leading-[1.6] text-zinc-200 max-w-[34em]">
+        {paras.map((p, i) => (
+          <p key={i} className={reveal ? 'animate-line-in' : undefined} style={reveal ? { animationDelay: `${300 + i * 450}ms` } : undefined}>{p}</p>
+        ))}
+      </div>
       {!unlocked && (
         <button onClick={onUnlock}
-          className="mt-4 w-full rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold py-3">
-          🔒 Do your morning check-in to unlock the chapter
+          className="mt-6 w-full h-14 rounded-2xl bg-zinc-50 text-zinc-950 font-bold text-base active:scale-[.98] transition">
+          Unlock with your morning check-in
         </button>
-      )}
-      {chapter.mission && (
-        <div className="mt-4 rounded-xl bg-zinc-800/60 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-widest text-amber-400 font-semibold mb-1">Today's mission</p>
-          <p className="text-sm text-zinc-100">{chapter.mission}</p>
-        </div>
       )}
     </article>
   )
