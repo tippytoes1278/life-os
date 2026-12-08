@@ -1,154 +1,92 @@
-import { localDateStr } from '../lib/date'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
+import { API_URL } from '../lib/api'
 import WeekSummary from '../modules/weekly-review/WeeklyReview'
 
-import { API_URL } from '../lib/api'
-
-function getWeekBounds() {
-  const today = new Date()
-  const daysFromMonday = (today.getDay() + 6) % 7
-  const monday = new Date(today)
-  monday.setDate(today.getDate() - daysFromMonday)
-  monday.setHours(0, 0, 0, 0)
-  const sunday = new Date(monday)
-  sunday.setDate(monday.getDate() + 6)
-  sunday.setHours(23, 59, 59, 999)
+function weekBounds() {
+  const monday = new Date(); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7)); monday.setHours(0, 0, 0, 0)
+  const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6); sunday.setHours(23, 59, 59, 999)
   return { monday, sunday }
 }
 
-function weekDateStrings(monday) {
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday)
-    d.setDate(monday.getDate() + i)
-    return localDateStr(d)
-  })
-}
-
-function computeStats(checkins, habits, fitness) {
-  const { monday } = getWeekBounds()
-  const weekDates  = weekDateStrings(monday)
-  const avgMood    = checkins.length ? checkins.reduce((s, e) => s + e.mood, 0)   / checkins.length : 0
-  const avgEnergy  = checkins.length ? checkins.reduce((s, e) => s + e.energy, 0) / checkins.length : 0
-  let habitRate = 0
-  if (habits.length > 0) {
-    const completed = habits.reduce((sum, h) => {
-      const dates = (h.habit_completions || []).map((c) => c.completed_date)
-      return sum + weekDates.filter((d) => dates.includes(d)).length
-    }, 0)
-    habitRate = (completed / (habits.length * 7)) * 100
-  }
-  const workouts        = fitness.filter((e) => e.type !== 'Rest')
-  const workoutCount    = workouts.length
-  const workoutBreakdown = ['Push', 'Pull', 'Legs', 'Cardio']
-    .map((type) => ({ type, count: workouts.filter((e) => e.type === type).length }))
-    .filter((x) => x.count > 0)
-  return { avgMood, avgEnergy, checkinCount: checkins.length, habitRate, habitCount: habits.length, workoutCount, workoutBreakdown }
-}
-
-function formatWeekLabel(monday, sunday) {
-  const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-  return `${fmt(monday)} – ${fmt(sunday)}, ${sunday.getFullYear()}`
+// The review uses *bold* headers (WhatsApp style); render them as real headings in the app
+function ReviewText({ text }) {
+  return (
+    <div className="font-story text-[18px] leading-[1.6] text-zinc-200 space-y-3">
+      {text.split(/\n+/).filter(Boolean).map((line, i) => {
+        const head = line.match(/^\*([^*]+)\*:?$/)
+        if (head) return <h4 key={i} className="pt-2 font-sans text-base font-extrabold text-business">{head[1]}</h4>
+        const bullet = /^\s*[-•]\s+/.test(line)
+        const parts = line.replace(/^\s*[-•]\s+/, '').split(/(\*[^*]+\*)/g)
+        return <p key={i} className={bullet ? 'relative pl-5 before:content-[""] before:absolute before:left-0 before:top-[0.65em] before:w-2 before:h-2 before:rounded-full before:bg-business/70' : undefined}>{parts.map((p, j) => (p.startsWith('*') && p.endsWith('*') ? <strong key={j} className="text-zinc-50">{p.slice(1, -1)}</strong> : p))}</p>
+      })}
+    </div>
+  )
 }
 
 export default function WeeklyReview() {
-  const [rawData, setRawData]           = useState(null)
-  const [review, setReview]             = useState('')
-  const [generating, setGenerating]     = useState(false)
-  const [genError, setGenError]         = useState('')
-  const [waStatus, setWaStatus]         = useState('') // 'sending' | 'sent' | 'error'
-  const [waMessage, setWaMessage]       = useState('')
+  const [data, setData]     = useState(null)
+  const [review, setReview] = useState('')
+  const [busy, setBusy]     = useState(false)
+  const [error, setError]   = useState('')
+  const [wa, setWa]         = useState({ state: '', msg: '' })
+  const { monday, sunday }  = weekBounds()
 
   useEffect(() => {
-    const { monday, sunday } = getWeekBounds()
-    const iso = (d) => d.toISOString()
     Promise.all([
-      supabase.from('checkins').select('mood, energy').gte('logged_at', iso(monday)).lte('logged_at', iso(sunday)),
-      supabase.from('habits').select('id, habit_completions(completed_date)'),
-      supabase.from('fitness_logs').select('type').gte('logged_at', iso(monday)).lte('logged_at', iso(sunday)),
-    ]).then(([c, h, f]) => {
-      setRawData({ checkins: c.data || [], habits: h.data || [], fitness: f.data || [] })
-    })
-  }, [])
+      supabase.from('checkins').select('mood, energy, log_type, logged_at').gte('logged_at', monday.toISOString()).lte('logged_at', sunday.toISOString()),
+      supabase.from('fitness_logs').select('type').gte('logged_at', monday.toISOString()).lte('logged_at', sunday.toISOString()),
+    ]).then(([c, f]) => setData({ checkins: c.data || [], fitness: f.data || [] }))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function handleWhatsApp() {
-    setWaStatus('sending'); setWaMessage('')
+  async function generate() {
+    setBusy(true); setError('')
     try {
-      const res = await fetch(`${API_URL}/api/review/whatsapp`, { method: 'POST' })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || `Error ${res.status}`)
-      setWaStatus('sent'); setWaMessage(data.message || 'Sent!')
-    } catch (err) {
-      setWaStatus('error'); setWaMessage(err.message || 'Failed to send')
-    }
+      const r = await fetch(`${API_URL}/api/review/generate`, { method: 'POST' })
+      const d = await r.json()
+      if (!r.ok || !d.review) throw new Error(d.error || `Server error ${r.status}`)
+      setReview(d.review)
+    } catch (e) { setError(`Couldn't write the review: ${e.message}. Try again in a minute.`) }
+    setBusy(false)
   }
 
-  async function handleGenerate() {
-    setGenerating(true); setGenError(''); setReview('')
+  async function sendWhatsApp() {
+    setWa({ state: 'sending', msg: '' })
     try {
-      const res = await fetch(`${API_URL}/api/review/generate`, { method: 'POST' })
-      if (!res.ok) throw new Error(`Server error ${res.status}`)
-      const data = await res.json()
-      setReview(data.review)
-    } catch (err) {
-      setGenError(err.message || 'Failed to generate')
-    } finally {
-      setGenerating(false)
-    }
+      const r = await fetch(`${API_URL}/api/review/whatsapp`, { method: 'POST' })
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.error || `Error ${r.status}`)
+      setWa({ state: 'sent', msg: d.message })
+    } catch (e) { setWa({ state: 'error', msg: e.message }) }
   }
 
-  const { monday, sunday } = getWeekBounds()
-  const weekLabel = formatWeekLabel(monday, sunday)
-
+  const fmt = (d) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
   return (
-    <div className="min-h-screen bg-zinc-950 max-w-md mx-auto">
-      <div className="px-5 pt-14 pb-6">
-        <p className="text-xs font-semibold text-amber-400 uppercase tracking-widest mb-1">Weekly Review</p>
-        <h1 className="text-3xl font-bold text-zinc-50 tracking-tight">This Week</h1>
-      </div>
+    <div className="max-w-md mx-auto px-5 pt-6 space-y-6">
+      <p className="text-sm text-zinc-400">{fmt(monday)} – {fmt(sunday)}</p>
+      {data ? <WeekSummary checkins={data.checkins} fitness={data.fitness} monday={monday} /> : <div className="h-72 rounded-[24px] bg-zinc-900/60 animate-pulse" />}
 
-      <div className="pb-2">
-        {rawData
-          ? <WeekSummary stats={computeStats(rawData.checkins, rawData.habits, rawData.fitness)} weekLabel={weekLabel} />
-          : <p className="text-center text-sm text-zinc-600 py-10">Loading…</p>
-        }
-      </div>
+      {!review && (
+        <button onClick={generate} disabled={busy}
+          className="w-full h-16 rounded-2xl bg-business text-zinc-950 text-lg font-extrabold active:scale-[.98] transition disabled:opacity-60">
+          {busy ? 'Reading your week…' : 'Write my weekly review'}
+        </button>
+      )}
+      {error && <p role="alert" className="rounded-2xl bg-red-500/10 text-red-300 text-sm px-4 py-3">{error}</p>}
 
-      {/* AI Review */}
-      <div className="px-4 pb-10">
-        {!review && (
-          <button onClick={handleGenerate} disabled={generating}
-            className={`w-full py-4 rounded-2xl font-semibold text-base transition-all duration-150 ${
-              generating
-                ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
-                : 'bg-amber-500 text-zinc-950 hover:bg-amber-400 active:scale-95'
-            }`}>
-            {generating ? 'Generating…' : '✨ Generate AI Review'}
-          </button>
-        )}
-        {genError && <p className="text-center text-sm text-red-400 mt-3">{genError}</p>}
-        {review && (
-          <div className="bg-zinc-900 rounded-2xl border border-amber-500/20 p-5">
-            <p className="text-xs font-semibold text-amber-400 uppercase tracking-widest mb-3">AI Review</p>
-            <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">{review}</p>
-            <div className="flex items-center justify-between mt-4">
-              <button onClick={handleGenerate} disabled={generating}
-                className="text-xs text-amber-500 underline underline-offset-2 disabled:opacity-40">
-                {generating ? 'Regenerating…' : 'Regenerate'}
-              </button>
-              <button onClick={handleWhatsApp} disabled={waStatus === 'sending'}
-                className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors ${
-                  waStatus === 'sending'  ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed' :
-                  waStatus === 'sent'     ? 'bg-green-900/50 text-green-400' :
-                  'bg-zinc-800 text-green-400 hover:bg-zinc-700'
-                }`}>
-                {waStatus === 'sending' ? '⏳ Sending…' : waStatus === 'sent' ? '✓ Sent!' : '📱 Send to WhatsApp'}
-              </button>
-            </div>
-            {waStatus === 'error' && <p className="text-xs text-red-400 mt-2">{waMessage}</p>}
+      {review && (
+        <article className="rounded-[26px] bg-zinc-900/70 border border-business/20 p-5 animate-page-in">
+          <ReviewText text={review} />
+          <div className="mt-6 grid grid-cols-2 gap-2">
+            <button onClick={generate} disabled={busy} className="h-12 rounded-2xl bg-zinc-800 text-sm font-bold text-zinc-200 disabled:opacity-50">{busy ? 'Rewriting…' : 'Rewrite'}</button>
+            <button onClick={sendWhatsApp} disabled={wa.state === 'sending'}
+              className={`h-12 rounded-2xl text-sm font-bold ${wa.state === 'sent' ? 'bg-lifestyle/20 text-lifestyle' : 'bg-lifestyle text-zinc-950'} disabled:opacity-60`}>
+              {wa.state === 'sending' ? 'Sending…' : wa.state === 'sent' ? 'Sent to WhatsApp' : 'Send to WhatsApp'}
+            </button>
           </div>
-        )}
-      </div>
+          {wa.msg && <p className={`mt-3 text-sm ${wa.state === 'error' ? 'text-red-300' : 'text-zinc-400'}`}>{wa.msg}</p>}
+        </article>
+      )}
     </div>
   )
 }

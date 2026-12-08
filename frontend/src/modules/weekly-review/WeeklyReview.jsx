@@ -1,78 +1,61 @@
-const MOOD_EMOJI   = ['', '😞', '😕', '😐', '🙂', '😄']
-const ENERGY_EMOJI = ['', '🪫', '😴', '⚡', '🔥', '🚀']
-const TYPE_EMOJI   = { Push: '💪', Pull: '🏋️', Legs: '🦵', Cardio: '🏃' }
+import { localDateStr } from '../../lib/date'
 
-function StatCard({ label, value, sub, accent }) {
+const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+
+// Mood (jade) and energy (cobalt) per day, side by side, out of 5
+function WeekChart({ days }) {
   return (
-    <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-4">
-      <p className={`text-xs font-semibold uppercase tracking-widest mb-2 ${accent}`}>{label}</p>
-      <p className="text-2xl font-bold text-zinc-50 leading-none tabular-nums">{value}</p>
-      {sub && <p className="text-xs text-zinc-500 mt-1.5">{sub}</p>}
-    </div>
-  )
-}
-
-function EmptyCard({ label }) {
-  return (
-    <div className="bg-zinc-900 rounded-2xl border border-dashed border-zinc-800 p-4">
-      <p className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-1">{label}</p>
-      <p className="text-sm text-zinc-700 mt-1">No data this week</p>
-    </div>
-  )
-}
-
-export default function WeekSummary({ stats, weekLabel }) {
-  const { avgMood, avgEnergy, checkinCount, habitRate, habitCount, workoutCount, workoutBreakdown } = stats
-
-  return (
-    <div className="px-4 pb-4 space-y-3">
-      <p className="text-xs font-semibold text-zinc-500 uppercase tracking-widest px-1">{weekLabel}</p>
-
-      <div className="grid grid-cols-2 gap-3">
-        {checkinCount > 0 ? (
-          <>
-            <StatCard label="Mood" accent="text-violet-400"
-              value={`${MOOD_EMOJI[Math.round(avgMood)]} ${avgMood.toFixed(1)}`}
-              sub={`${checkinCount} check-in${checkinCount !== 1 ? 's' : ''}`} />
-            <StatCard label="Energy" accent="text-violet-400"
-              value={`${ENERGY_EMOJI[Math.round(avgEnergy)]} ${avgEnergy.toFixed(1)}`}
-              sub="out of 5" />
-          </>
-        ) : (
-          <><EmptyCard label="Mood" /><EmptyCard label="Energy" /></>
-        )}
+    <div className="rounded-[24px] bg-zinc-900/70 border border-white/5 p-5">
+      <div className="flex items-baseline justify-between">
+        <h3 className="font-bold text-zinc-50">Mood and energy</h3>
+        <p className="text-xs text-zinc-400"><span className="text-lifestyle">●</span> mood <span className="text-gym ml-2">●</span> energy</p>
       </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        {habitCount > 0 ? (
-          <StatCard label="Habits" accent="text-emerald-400"
-            value={`${Math.round(habitRate)}%`}
-            sub={`${habitCount} habit${habitCount !== 1 ? 's' : ''} tracked`} />
-        ) : <EmptyCard label="Habits" />}
-
-        <StatCard label="Workouts" accent="text-blue-400"
-          value={workoutCount}
-          sub={workoutCount > 0 ? 'sessions this week' : 'none logged'} />
-      </div>
-
-      {workoutBreakdown.length > 0 && (
-        <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-4">
-          <p className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mb-3">Breakdown</p>
-          <div className="space-y-2.5">
-            {workoutBreakdown.map(({ type, count }) => (
-              <div key={type} className="flex items-center gap-3">
-                <span className="text-base w-5 text-center">{TYPE_EMOJI[type]}</span>
-                <span className="flex-1 text-sm font-medium text-zinc-300">{type}</span>
-                <span className="text-xs font-bold text-zinc-400 tabular-nums w-6 text-right">{count}×</span>
-                <div className="w-20 h-1.5 rounded-full bg-zinc-800 overflow-hidden">
-                  <div className="h-full rounded-full bg-blue-500"
-                    style={{ width: `${(count / workoutCount) * 100}%` }} />
-                </div>
-              </div>
-            ))}
+      <div className="mt-5 grid grid-cols-7 gap-2 items-end h-32">
+        {days.map((d, i) => (
+          <div key={i} className="flex flex-col items-center gap-2 h-full justify-end">
+            <div className="flex items-end gap-1 h-full">
+              {[['mood', '#34C9A0'], ['energy', '#4F7BFF']].map(([k, c]) => (
+                <span key={k} className="w-2.5 rounded-full transition-all duration-700"
+                  style={{ height: d[k] ? `${(d[k] / 5) * 100}%` : '6px', background: d[k] ? c : '#262236' }} title={d[k] ? `${k} ${d[k]}/5` : 'no check-in'} />
+              ))}
+            </div>
+            <span className={`text-xs ${d.today ? 'text-zinc-50 font-bold' : 'text-zinc-500'}`}>{DAYS[i]}</span>
           </div>
-        </div>
-      )}
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default function WeekSummary({ checkins, fitness, monday }) {
+  const keys = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return localDateStr(d) })
+  const mornings = checkins.filter((c) => c.log_type !== 'evening' && c.mood)
+  const days = keys.map((k) => {
+    const m = mornings.find((c) => localDateStr(new Date(c.logged_at)) === k)
+    return { mood: m?.mood, energy: m?.energy, today: k === localDateStr() }
+  })
+  const avg = (k) => (mornings.length ? (mornings.reduce((s, c) => s + c[k], 0) / mornings.length).toFixed(1) : '–')
+  const sessions = fitness.filter((f) => f.type !== 'Rest').length
+  const evenings = checkins.filter((c) => c.log_type === 'evening').length
+
+  const tiles = [
+    ['Avg mood', avg('mood'), 'of 5', 'text-lifestyle'],
+    ['Avg energy', avg('energy'), 'of 5', 'text-gym'],
+    ['Sessions', sessions, sessions === 1 ? 'workout' : 'workouts', 'text-gym'],
+    ['Check-ins', mornings.length + evenings, `${evenings} shutdown${evenings === 1 ? '' : 's'}`, 'text-business'],
+  ]
+  return (
+    <div className="space-y-3">
+      <WeekChart days={days} />
+      <dl className="grid grid-cols-2 gap-3">
+        {tiles.map(([label, value, sub, color]) => (
+          <div key={label} className="rounded-[22px] bg-zinc-900/70 border border-white/5 p-4">
+            <dt className="text-sm text-zinc-400">{label}</dt>
+            <dd className={`mt-1 text-[34px] leading-none font-extrabold tabular-nums ${color}`}>{value}</dd>
+            <dd className="mt-1 text-xs text-zinc-500">{sub}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   )
 }
