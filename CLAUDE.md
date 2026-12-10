@@ -41,6 +41,12 @@ All modules use localStorage. Bottom nav wires all four together.
 - Plan doc: "Life OS 2.0 — Built for Ayush" (Claude Docs). Next sprints: modes (Normal/Sprint/Storm), WhatsApp logging, the Plate + decision journal, CEO dashboard
 - All "today" logic uses IST: backend/src/lib/time.js, frontend/src/lib/date.js
 
+## Built-in data (frontend/public/data, see SOURCES.md)
+
+- exercises.json (index) + exercise-how.json (instructions): free-exercise-db, public domain. Picker: modules/fitness-log/ExercisePicker.jsx
+- foods.json: 25 basics + ~800 INDB Indian dishes, per serving only (INDB per-100g values and whole-recipe servings are unreliable, excluded). Search: modules/diet/FoodSearch.jsx
+- Workouts: drop sets = workout_sets.kind 'drop' (never count for PBs/last-session); supersets = superset_group letter
+
 ## Rules
 
 - Mobile-first design

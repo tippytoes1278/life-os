@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useDraftPersistence } from '../../hooks/useDraftPersistence'
 import { useMealScan } from '../../hooks/useMealScan'
 import { CATEGORIES, categoryNow } from '../../data/nutritionTargets'
+import FoodSearch from './FoodSearch'
 
 const field = 'w-full rounded-2xl bg-zinc-950/60 border border-white/5 focus:border-gym/60 px-4 py-3.5 text-base text-zinc-50 placeholder:text-zinc-500 focus:outline-none transition-colors'
 
@@ -19,7 +20,7 @@ function Macro({ label, unit, value, onChange, strong }) {
 }
 
 // Snap or type a meal. A name typed before scanning is used as a hint for the AI.
-export default function MealForm({ onSave, onClose, startWithCamera }) {
+export default function MealForm({ onSave, onClose, startWithCamera, mine }) {
   const { draft, save, clear } = useDraftPersistence('draft_meal', { name: '', category: categoryNow(), protein: '', calories: '', carbs: '', fat: '' })
   const [m, setM] = useState(draft)
   const [photo, setPhoto] = useState(null)
@@ -61,6 +62,8 @@ export default function MealForm({ onSave, onClose, startWithCamera }) {
         <button type="button" onClick={onClose} className="h-10 px-3 rounded-full text-sm font-semibold text-zinc-400 hover:bg-zinc-800">Close</button>
       </div>
 
+      {!startWithCamera && <FoodSearch mine={mine} onFill={(f) => setM((x) => ({ ...x, ...f }))} />}
+
       <button type="button" onClick={() => fileRef.current?.click()} disabled={scanning}
         className="relative w-full h-36 rounded-[22px] overflow-hidden border-2 border-dashed border-gym/40 bg-gym/5 grid place-items-center">
         {photo && <img src={photo} alt="" className="absolute inset-0 w-full h-full object-cover opacity-60" />}
@@ -72,6 +75,7 @@ export default function MealForm({ onSave, onClose, startWithCamera }) {
       </button>
       <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} />
 
+      <p className="text-[11px] text-zinc-500 -mt-1">Food data: Indian Nutrient Databank and standard values. Portions vary, so adjust if needed.</p>
       {(error || scanError) && <p role="alert" className="text-sm text-red-300">{error || scanError}</p>}
 
       <input value={m.name} onChange={(e) => set('name')(e.target.value)} placeholder="What did you eat?" className={field} />

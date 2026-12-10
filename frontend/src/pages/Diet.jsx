@@ -83,7 +83,7 @@ export default function Diet() {
 
       <div className="grid grid-cols-[1fr_auto] gap-2">
         <button onClick={() => setSheet('camera')} className="h-14 rounded-2xl bg-gym text-white font-extrabold text-lg active:scale-[.98] transition">📸 Snap a meal</button>
-        <button onClick={() => setSheet('type')} className="h-14 px-5 rounded-2xl bg-zinc-900 border border-white/5 font-bold text-zinc-200">Type it</button>
+        <button onClick={() => setSheet('type')} className="h-14 px-5 rounded-2xl bg-zinc-900 border border-white/5 font-bold text-zinc-200">Search food</button>
       </div>
 
       <QuickAdd meals={usual} onPick={quick} busy={busy} />
@@ -94,7 +94,7 @@ export default function Diet() {
           <button aria-label="Close" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSheet(null)} />
           <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto max-h-[92dvh] overflow-y-auto rounded-t-[28px] bg-zinc-900 border-t border-white/10 animate-sheet-up">
             <div className="w-10 h-1 rounded-full bg-zinc-700 mx-auto mt-3 mb-2" />
-            <MealForm onSave={add} onClose={() => setSheet(null)} startWithCamera={sheet === 'camera'} />
+            <MealForm onSave={add} onClose={() => setSheet(null)} startWithCamera={sheet === 'camera'} mine={usual} />
           </div>
         </div>
       )}
