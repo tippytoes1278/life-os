@@ -1,5 +1,5 @@
 // Writes one chapter of Jack's story per day from real process data.
-const { createMessage } = require('../ai')
+const { generateText, jsonFrom } = require('../ai')
 
 const WEEK = ['Walk', 'Push', 'Pull', 'Walk', 'Legs + Core', 'HIIT', 'Arms + Delts'] // Sun..Sat, matches workoutTemplates
 
@@ -47,10 +47,28 @@ async function writeChapter({ episode, yesterday, gapDays, avatar, recent, today
     recent.length ? `RECENT CHAPTERS (oldest first):\n${recent.map((c) => `#${c.episode} ${c.title}: ${c.body.slice(0, 280)}…`).join('\n')}` : 'This is the FIRST chapter: introduce Jack, his world and the storm.',
   ].filter(Boolean).join('\n\n')
 
-  const msg = await createMessage({ max_tokens: 700, system: STORY_BIBLE, messages: [{ role: 'user', content: prompt }] })
-  const match = msg.content[0].text.match(/\{[\s\S]*\}/)
-  if (!match) throw new Error('Narrator returned no JSON')
-  return JSON.parse(match[0])
+  try {
+    const text = await generateText({ max_tokens: 1500, system: STORY_BIBLE, messages: [{ role: 'user', content: prompt }] })
+    const ch = jsonFrom(text)
+    if (!ch.title || !ch.body) throw new Error('chapter missing title or body')
+    return ch
+  } catch (err) {
+    console.error('[narrator] falling back to a plain chapter:', err.message)
+    return fallbackChapter({ yesterday, todayDate })
+  }
+}
+
+// If the AI is unavailable, still give a short, honest chapter built from the real data
+function fallbackChapter({ yesterday: s, todayDate }) {
+  const plan = WEEK[new Date(`${todayDate}T12:00:00+05:30`).getDay()]
+  const lines = !s
+    ? ['The workshop was quiet yesterday. No logs, no noise.', 'Jack unlocks the door anyway. Every comeback starts with turning on one light.']
+    : [
+        s.trained ? 'Yesterday Jack trained. His shoulders still remember it.' : 'Yesterday the gym waited. Jack knows it is still there.',
+        s.wins.length ? `On the floor, a win: ${s.wins[0]}.` : s.priorities.length ? `On the bench, the list: ${s.priorities.slice(0, 2).join(', ')}.` : 'The ledger had no wins written in it. Today it gets one.',
+        s.shutdownOnTime ? 'He switched the lights off on time. The morning feels clearer for it.' : 'The lights stayed on late. The fog is thicker this morning, but it lifts with the first task.',
+      ]
+  return { title: s ? 'The Bench at Dawn' : 'One Light On', body: lines.join('\n\n'), mission: `${plan} + 15 min mobility. Protein at every meal. Phone down by 9:45.` }
 }
 
 module.exports = { writeChapter, WEEK }

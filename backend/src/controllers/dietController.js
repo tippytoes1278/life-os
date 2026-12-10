@@ -1,4 +1,4 @@
-const { createMessage } = require('../lib/ai')
+const { generateText, jsonFrom } = require('../lib/ai')
 const { supabase } = require('../lib/supabase')
 const { istDateStr, istDayRange } = require('../lib/time')
 
@@ -57,8 +57,8 @@ async function scanPhoto(req, res) {
   if (!image) return res.status(400).json({ error: 'No image provided' })
 
   try {
-    const message = await createMessage({
-      max_tokens: 400,
+    const text = await generateText({
+      max_tokens: 1200,
       messages: [{
         role: 'user',
         content: [
@@ -67,10 +67,7 @@ async function scanPhoto(req, res) {
         ],
       }],
     })
-    const text  = message.content[0].text.trim()
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) return res.status(500).json({ error: 'Could not parse AI response' })
-    res.json(JSON.parse(match[0]))
+    res.json(jsonFrom(text))
   } catch (err) {
     res.status(500).json({ error: err.message })
   }

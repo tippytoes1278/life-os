@@ -1,4 +1,4 @@
-const { createMessage } = require('../lib/ai')
+const { generateText } = require('../lib/ai')
 const { supabase } = require('../lib/supabase')
 
 if (!process.env.ANTHROPIC_API_KEY) {
@@ -132,8 +132,8 @@ async function fetchWeekData() {
 async function generateReviewText() {
   const { mornings, evenings, habits, completions, fitness, weekLabel } = await fetchWeekData()
   const prompt  = buildPrompt(mornings, evenings, habits, completions, fitness, weekLabel)
-  const message = await createMessage({
-    max_tokens: 600,
+  return generateText({
+    max_tokens: 1500,
     system: [
       'You are a direct, practical coach writing a weekly review from health and productivity data.',
       'Be specific: cite actual numbers (mood/energy averages, workouts, habit completion, weight change).',
@@ -142,7 +142,6 @@ async function generateReviewText() {
     ].join(' '),
     messages:   [{ role: 'user', content: prompt }],
   })
-  return message.content[0].text
 }
 
 async function generate(req, res) {
