@@ -72,7 +72,8 @@ export default function FitnessLog() {
 
   if (active) {
     return <Session plan={active} lastSession={last} exerciseHistory={history}
-      onFinish={(e) => record(e, active.label)} onExit={() => { setPaused(active); setActive(null) }} />
+      onFinish={(e) => record(e, active.label)} onExit={() => { setPaused(active); setActive(null) }}
+      onQuit={() => { localStorage.removeItem('draft_session'); setPaused(null); setActive(null) }} />
   }
 
   const doneToday = entries.some((e) => e.type !== 'Rest' && localDateStr(new Date(e.date)) === localDateStr())
@@ -81,10 +82,12 @@ export default function FitnessLog() {
       <h1 className="text-[34px] leading-tight font-extrabold text-zinc-50">Train</h1>
       {error && <p role="alert" className="rounded-2xl bg-red-500/10 text-red-300 text-sm px-4 py-3">{error}</p>}
       {paused && (
-        <button onClick={() => setActive(paused)} className="w-full flex items-center justify-between rounded-2xl bg-gym/15 border border-gym/40 px-5 py-4">
-          <span className="text-left"><span className="block font-bold text-zinc-50">{paused.label} is paused</span><span className="text-sm text-zinc-400">Your sets are saved on this phone</span></span>
-          <span className="font-bold text-gym">Resume</span>
-        </button>
+        <div className="flex items-center gap-3 rounded-2xl bg-gym/15 border border-gym/40 pl-5 pr-2 py-2">
+          <span className="flex-1 text-left"><span className="block font-bold text-zinc-50">{paused.label} is paused</span><span className="text-sm text-zinc-400">Your sets are kept on this phone</span></span>
+          <button onClick={() => { if (window.confirm(`Discard the paused ${paused.label} session? Its sets won't be saved.`)) { localStorage.removeItem('draft_session'); setPaused(null) } }}
+            className="h-11 px-3 rounded-full text-sm font-semibold text-zinc-400">Discard</button>
+          <button onClick={() => setActive(paused)} className="h-11 px-4 rounded-full bg-gym text-white text-sm font-bold">Resume</button>
+        </div>
       )}
       <TodayPlan planId={planId} onPick={setPlanId} onStart={start} doneToday={doneToday} />
       <WeekStrip entries={entries} />

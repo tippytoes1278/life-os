@@ -5,13 +5,14 @@ import ExerciseFocus from './ExerciseFocus'
 import SupersetFocus from './SupersetFocus'
 import { groupsOf, link, unlink } from './supersets'
 import ExercisePicker from './ExercisePicker'
+import EndSheet from './EndSheet'
 import { PLANS } from '../../data/workoutTemplates'
 import RestTimer from './RestTimer'
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 // Session mode: one exercise at a time, sets pre-filled from last time, rest timer between sets
-export default function Session({ plan, lastSession, exerciseHistory, onFinish, onExit }) {
+export default function Session({ plan, lastSession, exerciseHistory, onFinish, onExit, onQuit }) {
   const { draft, save, clear } = useDraftPersistence('draft_session', {
     planId: plan.id, startedAt: Date.now(), idx: 0, exercises: prefill(plan.exercises, lastSession),
   })
@@ -20,10 +21,14 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
   const [rest, setRest]           = useState(null)
   const [now, setNow]             = useState(Date.now())
   const [picking, setPicking]     = useState(false)
+  const [ending, setEnding]       = useState(false)
   const [saving, setSaving]       = useState(false)
   const [pairing, setPairing]     = useState(false)
+  // Paused time never counts: add the gap since Pause was tapped, then the clock runs on from where it stopped
+  const [pausedMs] = useState(() => (draft.pausedMs || 0) + (draft.pausedAt ? Date.now() - draft.pausedAt : 0))
+  const activeMs = (t) => Math.max(0, t - draft.startedAt - pausedMs)
 
-  useEffect(() => { save({ ...draft, exercises, idx }) }, [exercises, idx]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { save({ ...draft, exercises, idx, pausedMs, pausedAt: null }) }, [exercises, idx]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
   // Focus mode: hide the dock while a session is running
   useEffect(() => { document.body.dataset.focus = '1'; return () => { delete document.body.dataset.focus } }, [])
@@ -45,9 +50,14 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
     setIdx(exercises.length); setPicking(false)
   }
 
+  function pause() {
+    save({ ...draft, exercises, idx, pausedMs, pausedAt: Date.now() })
+    onExit()
+  }
+
   async function finish() {
     setSaving(true)
-    const minutes = Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000))
+    const minutes = Math.max(1, Math.round(activeMs(Date.now()) / 60000))
     // keep each set's real number, so a skipped set 1 doesn't turn set 2 into 'set 1'
     const used = exercises.map((e) => ({ ...e, sets: e.sets.map((s, i) => ({ ...s, n: i + 1 })).filter((s) => s.done).map((s) => ({ ...s, drops: (s.drops || []).filter((d) => d.done) })) })).filter((e) => e.sets.length)
     const ok = await onFinish({ type: plan.type, duration: minutes, notes: plan.label, exercises: used })
@@ -58,8 +68,8 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
   return (
     <div className="max-w-md mx-auto px-5 pt-6 pb-6 space-y-6">
       <header className="flex items-center justify-between">
-        <button onClick={onExit} className="h-10 px-4 -ml-2 rounded-full text-sm font-semibold text-zinc-300 hover:bg-zinc-900">Pause</button>
-        <p className="text-sm font-semibold text-zinc-300">{plan.label} <span className="tabular-nums text-zinc-500">· {clock(now - draft.startedAt)}</span></p>
+        <button onClick={() => setEnding(true)} aria-label="End workout" className="h-10 w-10 -ml-2 rounded-full grid place-items-center text-xl text-zinc-300 hover:bg-zinc-900">✕</button>
+        <p className="text-sm font-semibold text-zinc-300">{plan.label} <span className="tabular-nums text-zinc-500">· {clock(activeMs(now))}</span></p>
         <p className="text-sm tabular-nums text-zinc-400"><span className="text-gym font-bold">{done}</span>/{total}</p>
       </header>
       <svg className="w-full h-2 -mt-2" viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true">
@@ -119,6 +129,8 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
         <ExercisePicker exclude={exercises.map((e) => e.name)} onPick={addExercise} onClose={() => setPicking(false)}
           mine={[...new Set([...PLANS.flatMap((p) => p.exercises.map((e) => e.name)), ...Object.keys(exerciseHistory)])]} />
       )}
+      {ending && <EndSheet done={done} saving={saving} onClose={() => setEnding(false)} onPause={pause}
+        onSave={finish} onDiscard={() => { clear(); onQuit() }} />}
       {rest && <RestTimer startedAt={rest.startedAt} onClose={() => setRest(null)} />}
     </div>
   )
