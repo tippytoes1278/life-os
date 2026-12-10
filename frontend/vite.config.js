@@ -45,6 +45,18 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//, /^https:\/\//],
 
         runtimeCaching: [
+          // Exercise + food databases: fast from cache, refreshed in the background (works offline at the gym)
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/data/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'life-os-data', expiration: { maxEntries: 10 } },
+          },
+          // Exercise photos (free-exercise-db on GitHub)
+          {
+            urlPattern: /^https:\/\/raw\.githubusercontent\.com\/yuhonas\/free-exercise-db\/.*/i,
+            handler: 'CacheFirst',
+            options: { cacheName: 'exercise-images', expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 180 }, cacheableResponse: { statuses: [0, 200] } },
+          },
           // Cache Google Fonts stylesheets for a year
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

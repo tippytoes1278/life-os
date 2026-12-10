@@ -4,6 +4,8 @@ import { prefill } from './progress'
 import ExerciseFocus from './ExerciseFocus'
 import SupersetFocus from './SupersetFocus'
 import { groupsOf, link, unlink } from './supersets'
+import ExercisePicker from './ExercisePicker'
+import { PLANS } from '../../data/workoutTemplates'
 import RestTimer from './RestTimer'
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
@@ -17,7 +19,7 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
   const [idx, setIdx]             = useState(draft.idx)
   const [rest, setRest]           = useState(null)
   const [now, setNow]             = useState(Date.now())
-  const [adding, setAdding]       = useState('')
+  const [picking, setPicking]     = useState(false)
   const [saving, setSaving]       = useState(false)
   const [pairing, setPairing]     = useState(false)
 
@@ -36,11 +38,11 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
   const goGroup = (k) => setIdx(groups[k].indices[0])
   const setEx  = (i, u) => setExercises(exercises.map((e, j) => (j === i ? u : e)))
 
-  function addExercise(e) {
-    e.preventDefault()
-    if (!adding.trim()) return
-    setExercises([...exercises, { name: adding.trim(), sets: [{ reps: '10', weight_kg: '', done: false }] }])
-    setIdx(exercises.length); setAdding('')
+  function addExercise(name) {
+    const last = lastSession[name] || {}
+    const sets = [1, 2, 3].map((n) => ({ reps: last[n]?.reps != null ? String(last[n].reps) : '10', weight_kg: last[n]?.weight_kg != null ? String(last[n].weight_kg) : '', done: false }))
+    setExercises([...exercises, { name, sets }])
+    setIdx(exercises.length); setPicking(false)
   }
 
   async function finish() {
@@ -77,10 +79,7 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
             </button>
           )
         })}
-        <form onSubmit={addExercise} className="shrink-0">
-          <input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="+ Exercise"
-            className="h-9 w-28 focus:w-44 transition-all rounded-full bg-zinc-900 px-3.5 text-sm text-zinc-50 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-gym" />
-        </form>
+        <button onClick={() => setPicking(true)} className="shrink-0 h-9 px-3.5 rounded-full bg-gym/20 text-gym text-sm font-bold">+ Exercise</button>
       </nav>
 
       {ex && (group.letter
@@ -116,6 +115,10 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
           : <button onClick={() => goGroup(g + 1)} className="h-14 rounded-2xl bg-zinc-50 text-zinc-950 font-extrabold">Next exercise</button>}
       </div>
       {!last && done > 0 && <button onClick={finish} disabled={saving} className="w-full text-sm font-semibold text-zinc-400">Finish early and save {done} sets</button>}
+      {picking && (
+        <ExercisePicker exclude={exercises.map((e) => e.name)} onPick={addExercise} onClose={() => setPicking(false)}
+          mine={[...new Set([...PLANS.flatMap((p) => p.exercises.map((e) => e.name)), ...Object.keys(exerciseHistory)])]} />
+      )}
       {rest && <RestTimer startedAt={rest.startedAt} onClose={() => setRest(null)} />}
     </div>
   )
