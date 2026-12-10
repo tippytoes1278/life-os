@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { useDraftPersistence } from '../../hooks/useDraftPersistence'
 import { prefill } from './progress'
 import ExerciseFocus from './ExerciseFocus'
+import SupersetFocus from './SupersetFocus'
+import { groupsOf, link, unlink } from './supersets'
 import RestTimer from './RestTimer'
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
@@ -17,16 +19,22 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
   const [now, setNow]             = useState(Date.now())
   const [adding, setAdding]       = useState('')
   const [saving, setSaving]       = useState(false)
+  const [pairing, setPairing]     = useState(false)
 
   useEffect(() => { save({ ...draft, exercises, idx }) }, [exercises, idx]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
   // Focus mode: hide the dock while a session is running
   useEffect(() => { document.body.dataset.focus = '1'; return () => { delete document.body.dataset.focus } }, [])
 
-  const total = exercises.reduce((n, e) => n + e.sets.length, 0)
-  const done  = exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0)
-  const ex = exercises[idx]
-  const last = idx === exercises.length - 1
+  const total  = exercises.reduce((n, e) => n + e.sets.length, 0)
+  const done   = exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0)
+  const groups = groupsOf(exercises)
+  const g      = Math.max(0, groups.findIndex((x) => x.indices.includes(idx)))
+  const group  = groups[g]
+  const ex     = exercises[idx]
+  const last   = g === groups.length - 1
+  const goGroup = (k) => setIdx(groups[k].indices[0])
+  const setEx  = (i, u) => setExercises(exercises.map((e, j) => (j === i ? u : e)))
 
   function addExercise(e) {
     e.preventDefault()
@@ -38,7 +46,8 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
   async function finish() {
     setSaving(true)
     const minutes = Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000))
-    const used = exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length)
+    // keep each set's real number, so a skipped set 1 doesn't turn set 2 into 'set 1'
+    const used = exercises.map((e) => ({ ...e, sets: e.sets.map((s, i) => ({ ...s, n: i + 1 })).filter((s) => s.done).map((s) => ({ ...s, drops: (s.drops || []).filter((d) => d.done) })) })).filter((e) => e.sets.length)
     const ok = await onFinish({ type: plan.type, duration: minutes, notes: plan.label, exercises: used })
     setSaving(false)
     if (ok !== false) clear()
@@ -57,12 +66,14 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
       </svg>
 
       <nav aria-label="Exercises" className="-mx-5 px-5 flex gap-2 overflow-x-auto [scrollbar-width:none]">
-        {exercises.map((e, i) => {
-          const complete = e.sets.length && e.sets.every((s) => s.done)
+        {groups.map((grp, k) => {
+          const members = grp.indices.map((i) => exercises[i])
+          const complete = members.every((e) => e.sets.length && e.sets.every((x) => x.done))
+          const label = members.map((e) => e.name.split(' ').slice(0, 2).join(' ')).join(' + ')
           return (
-            <button key={i} onClick={() => setIdx(i)} aria-current={i === idx ? 'step' : undefined}
-              className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold transition ${i === idx ? 'bg-zinc-50 text-zinc-950' : complete ? 'bg-gym/20 text-gym' : 'bg-zinc-900 text-zinc-400'}`}>
-              {complete ? '✓ ' : ''}{e.name.split(' ').slice(0, 2).join(' ')}
+            <button key={k} onClick={() => goGroup(k)} aria-current={k === g ? 'step' : undefined}
+              className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold transition ${k === g ? 'bg-zinc-50 text-zinc-950' : complete ? 'bg-gym/20 text-gym' : 'bg-zinc-900 text-zinc-400'}`}>
+              {complete ? '✓ ' : ''}{grp.letter && <span className="text-violet-400 font-bold">{grp.letter} </span>}{label}
             </button>
           )
         })}
@@ -72,15 +83,37 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
         </form>
       </nav>
 
-      {ex && <ExerciseFocus ex={ex} lastSets={lastSession[ex.name]} history={exerciseHistory[ex.name]}
-        onChange={(u) => setExercises(exercises.map((e, i) => (i === idx ? u : e)))}
-        onSetDone={() => setRest({ startedAt: Date.now() })} />}
+      {ex && (group.letter
+        ? <SupersetFocus key={group.letter} letter={group.letter} group={group.indices.map((i) => ({ ex: exercises[i], index: i }))}
+            lastSession={lastSession} exerciseHistory={exerciseHistory} onChange={setEx}
+            onSetDone={() => setRest({ startedAt: Date.now() })} onUnlink={() => setExercises(unlink(exercises, group.letter))} />
+        : <ExerciseFocus ex={ex} lastSets={lastSession[ex.name]} history={exerciseHistory[ex.name]}
+            onChange={(u) => setEx(idx, u)} onSetDone={() => setRest({ startedAt: Date.now() })}
+            onSuperset={exercises.length > 1 ? () => setPairing(true) : null} />)}
+
+      {pairing && (
+        <div className="fixed inset-0 !m-0 z-50" role="dialog" aria-modal="true" aria-label="Pick a superset partner">
+          <button aria-label="Close" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setPairing(false)} />
+          <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto rounded-t-[28px] bg-zinc-900 border-t border-white/10 p-5 pb-10 animate-sheet-up">
+            <h3 className="text-xl font-extrabold text-zinc-50">Superset {ex.name} with…</h3>
+            <p className="mt-1 text-sm text-zinc-400">You'll alternate sets, and rest after each round.</p>
+            <div className="mt-4 space-y-2 max-h-[50dvh] overflow-y-auto">
+              {exercises.map((e, i) => i !== idx && (
+                <button key={e.name} onClick={() => { const r = link(exercises, idx, i); setExercises(r.exercises); setIdx(r.focus); setPairing(false) }}
+                  className="w-full text-left rounded-2xl bg-zinc-950/60 px-4 py-3.5 font-semibold text-zinc-100 active:bg-zinc-800">
+                  {e.name}{e.superset && <span className="ml-2 text-xs text-violet-300">in superset {e.superset}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 pt-2">
-        <button disabled={idx === 0} onClick={() => setIdx(idx - 1)} className="h-14 rounded-2xl bg-zinc-900 font-bold text-zinc-300 disabled:opacity-30">Previous</button>
+        <button disabled={g === 0} onClick={() => goGroup(g - 1)} className="h-14 rounded-2xl bg-zinc-900 font-bold text-zinc-300 disabled:opacity-30">Previous</button>
         {last
           ? <button disabled={!done || saving} onClick={finish} className="h-14 rounded-2xl bg-business text-zinc-950 font-extrabold disabled:opacity-40">{saving ? 'Saving…' : 'Finish session'}</button>
-          : <button onClick={() => setIdx(idx + 1)} className="h-14 rounded-2xl bg-zinc-50 text-zinc-950 font-extrabold">Next exercise</button>}
+          : <button onClick={() => goGroup(g + 1)} className="h-14 rounded-2xl bg-zinc-50 text-zinc-950 font-extrabold">Next exercise</button>}
       </div>
       {!last && done > 0 && <button onClick={finish} disabled={saving} className="w-full text-sm font-semibold text-zinc-400">Finish early and save {done} sets</button>}
       {rest && <RestTimer startedAt={rest.startedAt} onClose={() => setRest(null)} />}

@@ -82,13 +82,14 @@ function computePBs(rows) {
 async function allHistory(req, res) {
   const { data, error } = await supabase
     .from('workout_sets')
-    .select('exercise_name, weight_kg, reps, created_at, fitness_log_id')
+    .select('exercise_name, weight_kg, reps, created_at, fitness_log_id, kind')
     .order('created_at', { ascending: false })
     .limit(1000)
   if (error) return res.status(500).json({ error: error.message })
 
   const byExercise = {}
-  for (const row of (data || [])) {
+  // Drop sets are extra volume, not a measure of strength: they never count for bests or history
+  for (const row of (data || []).filter((r) => r.kind !== 'drop')) {
     if (!byExercise[row.exercise_name]) byExercise[row.exercise_name] = { sessionMap: {}, rows: [] }
     const e = byExercise[row.exercise_name]
     e.rows.push(row)
@@ -110,13 +111,13 @@ async function exerciseHistory(req, res) {
   const name = decodeURIComponent(req.params.exerciseName)
   const { data, error } = await supabase
     .from('workout_sets')
-    .select('exercise_name, set_number, weight_kg, reps, created_at, fitness_log_id')
+    .select('exercise_name, set_number, weight_kg, reps, created_at, fitness_log_id, kind')
     .eq('exercise_name', name)
     .order('created_at', { ascending: false })
     .limit(100)
   if (error) return res.status(500).json({ error: error.message })
 
-  const rows = data || []
+  const rows = (data || []).filter((r) => r.kind !== 'drop')
   const { pbWeight, pbReps } = computePBs(rows)
   const sessions = toSessionSummaries(groupBySession(rows))
 

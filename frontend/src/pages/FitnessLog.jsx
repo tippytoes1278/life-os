@@ -16,7 +16,7 @@ const shape = (row) => ({ ...row, duration: row.duration_minutes, weight: row.bo
 // { exerciseName: { setNumber: { weight_kg, reps } } } from the most recent sets
 function lastSessionMap(rows) {
   const m = {}
-  rows.forEach((r) => { (m[r.exercise_name] ||= {}); m[r.exercise_name][r.set_number] ||= { weight_kg: r.weight_kg, reps: r.reps } })
+  rows.filter((r) => r.kind !== 'drop').forEach((r) => { (m[r.exercise_name] ||= {}); m[r.exercise_name][r.set_number] ||= { weight_kg: r.weight_kg, reps: r.reps } })
   return m
 }
 
@@ -42,7 +42,7 @@ export default function FitnessLog() {
     const names = [...new Set(PLANS.flatMap((p) => p.exercises.map((e) => e.name)))]
     Promise.all([
       supabase.from('fitness_logs').select('*, workout_exercises(*)').order('logged_at', { ascending: false }).limit(60),
-      supabase.from('workout_sets').select('exercise_name, set_number, weight_kg, reps, created_at').in('exercise_name', names).order('created_at', { ascending: false }).limit(800),
+      supabase.from('workout_sets').select('exercise_name, set_number, weight_kg, reps, created_at, kind').in('exercise_name', names).order('created_at', { ascending: false }).limit(800),
       fetch(`${API_URL}/api/fitness/history`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
     ]).then(([logs, sets, hist]) => {
       setEntries((logs.data || []).map(shape)); setLast(lastSessionMap(sets.data || [])); setHistory(hist || {})

@@ -12,12 +12,14 @@ export async function saveWorkout(entry, exerciseHistory) {
   if (exs.length) {
     await supabase.from('workout_exercises').insert(exs.map((e, i) => {
       const ws = e.sets.map((s) => Number(s.weight_kg) || 0).filter(Boolean)
-      return { fitness_log_id: data.id, name: e.name.trim(), sets: e.sets.length, reps: e.sets[0]?.reps ? Number(e.sets[0].reps) : null, weight_kg: ws.length ? Math.max(...ws) : null, order_index: i }
+      return { fitness_log_id: data.id, name: e.name.trim(), sets: e.sets.length, reps: e.sets[0]?.reps ? Number(e.sets[0].reps) : null, weight_kg: ws.length ? Math.max(...ws) : null, order_index: i, superset_group: e.superset || null }
     }))
-    const sets = exs.flatMap((e) => e.sets.map((s, i) => ({
-      fitness_log_id: data.id, exercise_name: e.name.trim(), set_number: i + 1,
-      weight_kg: s.weight_kg ? Number(s.weight_kg) : null, reps: s.reps ? Number(s.reps) : null,
-    })).filter((s) => s.weight_kg || s.reps))
+    const row = (e, s, n, extra) => ({ fitness_log_id: data.id, exercise_name: e.name.trim(), set_number: n, superset_group: e.superset || null,
+      weight_kg: s.weight_kg ? Number(s.weight_kg) : null, reps: s.reps ? Number(s.reps) : null, ...extra })
+    const sets = exs.flatMap((e) => e.sets.flatMap((s, i) => [
+      row(e, s, s.n ?? i + 1, { kind: 'main' }),
+      ...(s.drops || []).map((d, k) => row(e, d, s.n ?? i + 1, { kind: 'drop', drop_index: k + 1 })),
+    ])).filter((s) => s.weight_kg || s.reps)
     if (sets.length) await supabase.from('workout_sets').insert(sets)
   }
 
@@ -29,6 +31,7 @@ export async function saveWorkout(entry, exerciseHistory) {
     return (h.pbWeight && w > Number(h.pbWeight.weight_kg)) || (h.pbReps && r > Number(h.pbReps.reps))
   }).map((e) => e.name)
 
-  const volume = exs.reduce((v, e) => v + e.sets.reduce((s, x) => s + (Number(x.weight_kg) || 0) * (Number(x.reps) || 0), 0), 0)
-  return { row: { ...data, workout_exercises: exs.map((e, i) => ({ name: e.name, sets: e.sets.length, reps: Number(e.sets[0]?.reps) || null, weight_kg: Math.max(0, ...e.sets.map((s) => Number(s.weight_kg) || 0)) || null, order_index: i })) }, pbs, volume, sets: exs.reduce((n, e) => n + e.sets.length, 0) }
+  const vol = (x) => (Number(x.weight_kg) || 0) * (Number(x.reps) || 0)
+  const volume = exs.reduce((v, e) => v + e.sets.reduce((s, x) => s + vol(x) + (x.drops || []).reduce((t, d) => t + vol(d), 0), 0), 0)
+  return { row: { ...data, workout_exercises: exs.map((e, i) => ({ name: e.name, sets: e.sets.length, reps: Number(e.sets[0]?.reps) || null, weight_kg: Math.max(0, ...e.sets.map((s) => Number(s.weight_kg) || 0)) || null, order_index: i })) }, pbs, volume, sets: exs.reduce((n, e) => n + e.sets.reduce((k, x) => k + 1 + (x.drops || []).length, 0), 0) }
 }
