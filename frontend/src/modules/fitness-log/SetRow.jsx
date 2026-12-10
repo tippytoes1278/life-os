@@ -49,7 +49,7 @@ export default function SetRow({ n, set, lastSet, history, onChange, onComplete,
     <div className={`rounded-[22px] p-2 transition-all duration-300 ${pb ? 'bg-business/20 ring-2 ring-business' : allDone(set) ? 'bg-gym/15' : 'bg-zinc-900'}`}>
       <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-2 text-xs">
         <span className="font-bold text-zinc-300">{tag && <span className="mr-1.5 rounded-md bg-zinc-800 px-1.5 py-0.5 text-violet-300">{tag}</span>}Set {n}</span>
-        <span className="text-zinc-500 truncate">{lastSet ? `Last: ${lastSet.reps ?? '–'} × ${lastSet.weight_kg ?? 0} kg` : 'First time'}
+        <span className="text-zinc-500 truncate">{lastSet ? (Number(lastSet.weight_kg) > 0 ? `Last: ${lastSet.reps ?? '–'} × ${lastSet.weight_kg} kg` : `Last: ${lastSet.reps ?? '–'} reps`) : 'First time'}
           {verdict && <span className={`ml-2 font-bold ${MARK[verdict][1]}`}>{MARK[verdict][0]}{pb && ' New best'}</span>}</span>
       </div>
       <div className="grid grid-cols-[0.85fr_1.15fr_auto] gap-2">
