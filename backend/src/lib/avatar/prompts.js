@@ -1,0 +1,27 @@
+// The render set: a master (Day 1 look) and a 4 × 4 grid of muscle × body fat.
+// Written for one user today (his features are named); a multi-user version would describe these from the photo.
+// Words for each level, so the image model draws the same steps every time.
+const MUSCLE = {
+  40: 'an average build with little visible muscle',
+  55: 'an athletic build with decent shoulders and arms',
+  70: 'a clearly muscular build with defined arms, broad shoulders and a strong chest',
+  85: 'a very muscular fitness-model build with big rounded shoulders, full arms and a wide back',
+}
+const FAT = {
+  15: 'very lean: sharp six-pack abs, visible veins on the arms, defined face',
+  28: 'lean: visible abs and obliques, flat stomach',
+  40: 'slight softness at the lower belly and love handles, only the upper abs faintly showing',
+  55: 'a soft round belly with no ab definition, love handles and a slightly fuller face',
+}
+const GRID = Object.keys(MUSCLE).flatMap((m) => Object.keys(FAT).map((f) => ({ muscle: Number(m), fat: Number(f) })))
+
+const STYLE = 'a single 3D animated movie character in a Pixar-like stylized feature-film look: slightly larger expressive eyes, softly exaggerated friendly proportions, smooth stylized skin with a warm subsurface glow, soft cinematic studio lighting with a gentle rim light'
+const KEEP = 'Keep his likeness clearly recognisable: face shape and features, big tight black curly hair, full black beard, warm brown skin, the black tribal tattoo over his right shoulder, upper arm and upper chest, and his rings'
+const FRAME = 'He wears dark grey boxer shorts, standing front-facing, relaxed and confident, arms by his sides. Full body from head to feet, centred, plain dark violet background, no text, no other people.'
+
+const masterPrompt = () => `Turn the man in the reference photo into ${STYLE}. ${KEEP}. Body exactly as in the photo. ${FRAME}`
+
+const bodyPrompt = (muscle, fat) =>
+  `The first image is the character sheet for this man in our animated movie; the second is a photo of the real man. Draw the same character, same face, hair, beard, tattoo, style and lighting as the first image, but change only his body to ${MUSCLE[muscle]}, with ${FAT[fat]}. ${FRAME}`
+
+module.exports = { GRID, masterPrompt, bodyPrompt }
