@@ -75,9 +75,9 @@ export default function Story({ onNavigate }) {
             <p className="rounded-2xl bg-business/10 text-business text-sm font-medium px-4 py-3">Welcome back. Nothing to catch up on. The comeback starts today.</p>
           )}
           <FormRings tracks={tracks} onSelect={setSheet} />
-          <ChapterCard chapter={data.chapter} unlocked={data.unlocked} onUnlock={() => onNavigate('today')} />
+          <ChapterCard chapter={data.chapter} unlocked={data.unlocked} onUnlock={() => onNavigate('today:morning')} />
           <Mission text={data.chapter?.mission} />
-          <Tonight today={data.avatar?.today} shutdown={data.shutdown} onGo={() => onNavigate('today')} />
+          <Tonight today={data.avatar?.today} shutdown={data.shutdown} onGo={() => onNavigate('today:evening')} />
 
           {push.status === 'off' && (
             <button onClick={push.enable} className="w-full h-14 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-bold active:scale-[.98] transition">

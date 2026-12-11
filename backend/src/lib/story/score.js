@@ -13,13 +13,17 @@ function scoreDay({ checkins = [], workouts = [], meals = [] }) {
   const evening = checkins.find((c) => c.log_type === 'evening')
   const protein = meals.reduce((s, m) => s + Number(m.protein_g || 0), 0)
   const trained = workouts.some((w) => w.type !== 'Rest')
+  const calories = meals.reduce((s, m) => s + Number(m.calories || 0), 0)
+  const session = workouts.find((w) => w.type !== 'Rest')
 
   const gym = (trained ? 2 : 0) + (protein >= 120 || meals.length >= 3 ? 1 : 0)
   const lifestyle = (morning ? 1 : 0) + (evening ? 1 : 0) + (evening && istTime(evening.logged_at) <= SHUTDOWN ? 1 : 0)
   const business = (morning?.todos?.length ? 1 : 0) + (evening?.wins?.length ? 1 : 0) + ((evening?.day_rating || 0) >= 7 ? 1 : 0)
   return {
     gym, business, lifestyle,
-    trained, protein: Math.round(protein), meals: meals.length,
+    trained, protein: Math.round(protein), meals: meals.length, calories: Math.round(calories),
+    session: session ? (session.notes || session.type) : null,
+    weight: Number(morning?.weight_kg) || null,
     morning: !!morning, evening: !!evening,
     shutdownOnTime: !!evening && istTime(evening.logged_at) <= SHUTDOWN,
     evening_at: evening ? istTime(evening.logged_at) : null,
@@ -31,9 +35,9 @@ function scoreDay({ checkins = [], workouts = [], meals = [] }) {
 // Load everything since `since` (ISO) and bucket it by IST day
 async function loadDays(since) {
   const [c, f, d] = await Promise.all([
-    supabase.from('checkins').select('log_type,logged_at,todos,wins,day_rating,energy,mood').gte('logged_at', since),
-    supabase.from('fitness_logs').select('type,logged_at').gte('logged_at', since),
-    supabase.from('diet_logs').select('protein_g,logged_at').gte('logged_at', since),
+    supabase.from('checkins').select('log_type,logged_at,todos,wins,day_rating,energy,mood,weight_kg').gte('logged_at', since),
+    supabase.from('fitness_logs').select('type,notes,logged_at').gte('logged_at', since),
+    supabase.from('diet_logs').select('protein_g,calories,logged_at').gte('logged_at', since),
   ])
   const err = c.error || f.error || d.error
   if (err) throw new Error(err.message)

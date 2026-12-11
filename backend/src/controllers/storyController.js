@@ -2,6 +2,7 @@ const { supabase } = require('../lib/supabase')
 const { istDateStr, istDayRange } = require('../lib/time')
 const { scoreDay, loadDays, avatarState, SHUTDOWN } = require('../lib/story/score')
 const { writeChapter } = require('../lib/story/narrator')
+const { computePhysique, TARGET_KCAL } = require('../lib/story/physique')
 
 const dayBefore = (date) => istDateStr(new Date(new Date(`${date}T12:00:00+05:30`).getTime() - 864e5))
 
@@ -74,4 +75,19 @@ async function subscribe(req, res) {
   res.status(201).json({ ok: true })
 }
 
-module.exports = { today, list, notification, subscribe, ensureChapter, isUnlocked }
+// Fast, AI-free state for the Today screen: Jack's body, today's events, levels
+async function jack(req, res) {
+  try {
+    const { data: profile, error } = await supabase.from('avatar_profile').select('*').eq('id', 1).maybeSingle()
+    if (error) throw new Error(error.message)
+    const date = istDateStr()
+    const [days, avatar] = await Promise.all([loadDays(istDayRange(profile?.baseline_date || dayBefore(date)).start), avatarState()])
+    const physique = profile ? computePhysique(profile, days, date) : null
+    const t = days[date] ? scoreDay(days[date]) : scoreDay({})
+    res.json({ date, today: { ...t, kcalTarget: t.trained ? TARGET_KCAL.training : TARGET_KCAL.rest }, physique, tracks: avatar.tracks, shutdown: SHUTDOWN })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+}
+
+module.exports = { jack, today, list, notification, subscribe, ensureChapter, isUnlocked }

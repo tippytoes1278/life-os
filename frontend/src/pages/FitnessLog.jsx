@@ -7,6 +7,7 @@ import { saveWorkout } from '../modules/fitness-log/saveWorkout'
 import WeekStrip from '../modules/fitness-log/WeekStrip'
 import TodayPlan from '../modules/fitness-log/TodayPlan'
 import Session from '../modules/fitness-log/Session'
+import QuickLogSheet from '../modules/fitness-log/QuickLogSheet'
 import SessionDone from '../modules/fitness-log/SessionDone'
 import WorkoutHistory from '../modules/fitness-log/WorkoutHistory'
 
@@ -37,6 +38,7 @@ export default function FitnessLog() {
   const [paused, setPaused]     = useState(pausedSession)
   const [result, setResult]     = useState(null)
   const [error, setError]       = useState('')
+  const [quick, setQuick]       = useState(null)
 
   useEffect(() => {
     const names = [...new Set(PLANS.flatMap((p) => p.exercises.map((e) => e.name)))]
@@ -55,7 +57,8 @@ export default function FitnessLog() {
       const r = await saveWorkout(entry, history)
       setEntries((prev) => [shape(r.row), ...prev])
       setActive(null); setPaused(null)
-      setResult({ label, minutes: entry.duration ?? 0, sets: r.sets, volume: r.volume, pbs: r.pbs })
+      setQuick(null)
+      setResult({ id: r.row.id, quick: entry.exercises.length === 0, label, minutes: entry.duration ?? 0, sets: r.sets, volume: r.volume, pbs: r.pbs })
       navigator.vibrate?.([20, 60, 20, 60, 40])
       return true
     } catch {
@@ -64,8 +67,15 @@ export default function FitnessLog() {
     }
   }
 
+  // Undo a quick log straight from the done screen
+  async function undo() {
+    const { error: err } = await supabase.from('fitness_logs').delete().eq('id', result.id)
+    if (err) { setError("Couldn't undo that. Try again in a moment."); return }
+    setEntries((prev) => prev.filter((e) => e.id !== result.id)); setResult(null)
+  }
+
   function start(plan) {
-    if (plan.kind !== 'lift') return record({ type: plan.type, duration: plan.duration ? Number(plan.duration) : null, notes: plan.label, exercises: [] }, plan.label)
+    if (plan.kind !== 'lift') return setQuick(plan)
     if (paused && paused.id !== plan.id) localStorage.removeItem('draft_session')
     setActive(plan)
   }
@@ -92,7 +102,8 @@ export default function FitnessLog() {
       <TodayPlan planId={planId} onPick={setPlanId} onStart={start} doneToday={doneToday} />
       <WeekStrip entries={entries} />
       {loading ? <div className="h-40 rounded-[26px] bg-zinc-900/60 animate-pulse" /> : <WorkoutHistory entries={entries} exerciseHistory={history} />}
-      {result && <SessionDone result={result} onClose={() => setResult(null)} />}
+      {quick && <QuickLogSheet plan={quick} onSave={(e) => record(e, quick.label)} onClose={() => setQuick(null)} />}
+      {result && <SessionDone result={result} onClose={() => setResult(null)} onUndo={result.quick ? undo : null} />}
     </div>
   )
 }

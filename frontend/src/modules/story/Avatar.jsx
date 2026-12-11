@@ -1,11 +1,13 @@
-// Jack, drawn from his levels. Gym → build of the body. Business → the workshop skyline and how many
+// Jack, drawn from his levels (or from his physique: muscle → shoulders/arms, body fat → waist/belly). Gym → build of the body. Business → the workshop skyline and how many
 // windows are lit. Lifestyle form → the moon glow behind him. Gold-soled sneakers: he makes shoes.
-export default function Avatar({ tracks }) {
-  const gym   = Math.min(tracks?.gym?.level || 1, 10)
+export default function Avatar({ tracks, physique }) {
+  const gym   = physique ? physique.muscle / 10 : Math.min(tracks?.gym?.level || 1, 10)
+  const fat   = physique ? physique.fat / 100 : 0.35
   const biz   = Math.min(tracks?.business?.level || 1, 10)
   const glow  = (tracks?.lifestyle?.form ?? 0) / 100
   const sh    = 22 + gym * 1.6           // shoulder half-width
-  const waist = 15 - Math.min(gym, 6) * 0.35
+  const waist = physique ? 9 + fat * 14 : 15 - Math.min(gym, 6) * 0.35
+  const belly = physique ? Math.max(0, fat - 0.3) * 18 : 0
   const lit   = Math.min(4 + biz * 3, 30)  // lit windows
 
   const windows = []
@@ -29,7 +31,7 @@ export default function Avatar({ tracks }) {
       <g>
         <rect x={100 - waist + 1} y="128" width={waist - 2} height="40" rx="5" fill="#262236" />
         <rect x="101" y="128" width={waist - 2} height="40" rx="5" fill="#262236" />
-        <path d={`M${100 - sh} 98 Q100 86 ${100 + sh} 98 L${100 + waist + 3} 134 Q100 139 ${100 - waist - 3} 134 Z`} fill="url(#hood)" />
+        <path d={`M${100 - sh} 98 Q100 86 ${100 + sh} 98 Q${100 + waist + 4 + belly} 118 ${100 + waist + 3} 134 Q100 ${139 + belly * 0.4} ${100 - waist - 3} 134 Q${100 - waist - 4 - belly} 118 ${100 - sh} 98 Z`} fill="url(#hood)" />
         <path d={`M${100 - sh} 98 Q${100 - sh - 9} 112 ${100 - sh - 5} 128`} stroke="#6A52F5" strokeWidth={8 + gym * 0.5} strokeLinecap="round" fill="none" />
         <path d={`M${100 + sh} 98 Q${100 + sh + 9} 112 ${100 + sh + 5} 128`} stroke="#6A52F5" strokeWidth={8 + gym * 0.5} strokeLinecap="round" fill="none" />
         <circle cx={100 - sh - 5} cy="130" r="4.5" fill="#E8C3A0" />

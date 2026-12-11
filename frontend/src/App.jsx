@@ -10,18 +10,23 @@ const LEGACY = { checkin: 'today', habits: 'today', fitness: 'train', diet: 'fue
 
 function initialTab() {
   const t = new URLSearchParams(window.location.search).get('tab')
-  return TABS.some((x) => x.id === t) ? t : LEGACY[t] || 'story'
+  return TABS.some((x) => x.id === t) ? t : LEGACY[t] || 'today'
 }
 
 export default function App() {
-  const [tab, setTab] = useState(initialTab)
-  const go = (t) => { setTab(LEGACY[t] || t); window.scrollTo({ top: 0 }) }
+  const [tab, setTab]     = useState(initialTab)
+  const [focus, setFocus] = useState(null)
+  // 'today:evening' opens Today with the evening check-in in view
+  const go = (target) => {
+    const [t, f] = target.split(':')
+    setFocus(f || null); setTab(LEGACY[t] || t); window.scrollTo({ top: 0 })
+  }
 
   return (
     <div className="min-h-screen pb-28">
       <main key={tab} className="animate-page-in">
         {tab === 'story' && <Story onNavigate={go} />}
-        {tab === 'today' && <Today onNavigate={go} />}
+        {tab === 'today' && <Today onNavigate={go} focus={focus} />}
         {tab === 'train' && <FitnessLog />}
         {tab === 'fuel'  && <Diet />}
         {tab === 'you'   && <You />}

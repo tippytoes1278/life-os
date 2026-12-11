@@ -8,8 +8,8 @@ import { API_URL as API } from '../lib/api'
 const SHUTDOWN_MIN = 21 * 60 + 45
 const beforeShutdown = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() <= SHUTDOWN_MIN }
 
-export default function DailyCheckin({ onNavigate }) {
-  const [tab, setTab]              = useState(new Date().getHours() >= 17 ? 'evening' : 'morning')
+export default function DailyCheckin({ focus, onSaved }) {
+  const [tab, setTab]              = useState(focus || (new Date().getHours() >= 17 ? 'evening' : 'morning'))
   const [todayMorning, setMorning] = useState(null)
   const [todayEvening, setEvening] = useState(null)
   const [entries, setEntries]      = useState([])
@@ -25,10 +25,11 @@ export default function DailyCheckin({ onNavigate }) {
     ]).then(([morning, evening, all]) => {
       setMorning(morning || null); setEvening(evening || null)
       setEntries(Array.isArray(all) ? all : [])
-      if (new Date().getHours() < 17 && morning && !evening) setTab('morning')
+      if (!focus && new Date().getHours() < 17 && morning && !evening) setTab('morning')
     }).catch(() => setError("Couldn't load today's check-ins. Check your connection and reopen this tab."))
       .finally(() => setLoading(false))
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (focus) setTab(focus) }, [focus])
 
   async function save(kind, data) {
     setError('')
@@ -40,23 +41,22 @@ export default function DailyCheckin({ onNavigate }) {
     navigator.vibrate?.([10, 40, 20])
     window.scrollTo({ top: 0 })
     setRitual({ kind, unlocked: kind === 'evening' && beforeShutdown() })
+    onSaved?.()
     return true
   }
 
   const lastWeight = Number(entries.find((e) => e.weight_kg)?.weight_kg) || null
-  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
   const TABS = [
     { id: 'morning', label: 'Morning', done: !!todayMorning, color: 'bg-business' },
     { id: 'evening', label: 'Evening', done: !!todayEvening, color: 'bg-lifestyle' },
   ]
 
   return (
-    <div className="max-w-md mx-auto px-5 pt-8 space-y-7">
+    <div className="max-w-md mx-auto px-5 pt-10 space-y-7">
       <header>
-        <p className="text-[15px] font-semibold text-zinc-400">{today}</p>
-        <h1 className="mt-1 text-[34px] leading-tight font-extrabold text-zinc-50">
+        <h2 className="text-[28px] leading-tight font-extrabold text-zinc-50">
           {tab === 'morning' ? (todayMorning ? 'Workshop is open' : 'Wake the workshop') : todayEvening ? 'Lights are out' : 'Shut it down'}
-        </h1>
+        </h2>
       </header>
 
       <div role="tablist" className="grid grid-cols-2 gap-1 rounded-full bg-zinc-900 border border-white/5 p-1">
@@ -81,7 +81,7 @@ export default function DailyCheckin({ onNavigate }) {
       <CheckinHistory entries={entries} />
       {ritual && (
         <Ritual kind={ritual.kind} unlocked={ritual.unlocked}
-          onDone={() => { setRitual(null); if (ritual.kind === 'morning') onNavigate?.('story') }} />
+          onDone={() => setRitual(null)} />
       )}
     </div>
   )

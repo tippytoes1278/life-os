@@ -1,5 +1,5 @@
 // Finish line: what you did, any new bests, and the Gym track nudge.
-export default function SessionDone({ result, onClose }) {
+export default function SessionDone({ result, onClose, onUndo }) {
   const { label, minutes, sets, volume, pbs = [] } = result
   return (
     <div className="fixed inset-0 !m-0 z-50 overflow-y-auto bg-zinc-950 px-6 pt-16 pb-10 text-center animate-page-in" role="dialog" aria-modal="true">
@@ -20,6 +20,7 @@ export default function SessionDone({ result, onClose }) {
         </ul>
       )}
       <button onClick={onClose} className="mt-10 w-full h-14 rounded-2xl bg-zinc-50 text-zinc-950 font-bold">Back to Train</button>
+      {onUndo && <button onClick={onUndo} className="mt-3 w-full h-12 text-sm font-bold text-zinc-400">Undo, I didn't do this</button>}
     </div>
   )
 }
