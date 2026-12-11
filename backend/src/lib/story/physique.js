@@ -20,7 +20,7 @@ function computePhysique(profile, days, today = istDateStr()) {
       lastTrained = d
       s.meals > 0 ? fed++ : pending++
     }
-    if (s.meals >= 3) {
+    if (s.meals >= 3 && d < today) { // judge food days once they're over
       const target = s.trained ? TARGET_KCAL.training : TARGET_KCAL.rest
       s.calories > target * 1.15 ? over++ : onPlan++
     }
@@ -41,7 +41,7 @@ function computePhysique(profile, days, today = istDateStr()) {
       'Each workout earns gym points straight away.',
       'Muscle grows +0.8 per workout on a day you also logged food. Without food, the change stays pending.',
       'Body fat follows your weight: each kg down from Day 1 is −5, each kg up is +5 (average of your last 3 weigh-ins).',
-      'Full food days (3+ meals) over target by 15% add +0.3 fat; on-target days take off 0.1.',
+      'Finished food days (3+ meals) over target by 15% add +0.3 fat; on-target days take off 0.1.',
       'After 10 days without training, muscle slowly fades (−0.2 a day).',
     ],
   }
