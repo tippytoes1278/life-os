@@ -5,7 +5,7 @@
 const { scoreDay } = require('./score')
 const { istDateStr } = require('../time')
 
-const TARGET_KCAL = { training: 2690, rest: 2460 }
+const TARGET_KCAL = { training: 2715, rest: 2485 }
 const clamp = (v) => Math.max(0, Math.min(100, Math.round(v * 10) / 10))
 const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length
 
