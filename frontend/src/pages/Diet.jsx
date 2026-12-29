@@ -10,13 +10,13 @@ import MealForm from '../modules/diet/MealForm'
 
 const sum = (meals, k) => meals.reduce((s, m) => s + Number(m[k] || 0), 0)
 
-// Most-logged meals of the last 60 days; the written meal plan fills in until there's history
+// The current meal plan first, then the other meals logged most in the last 60 days
 function usualMeals(rows) {
   const byName = {}
   rows.forEach((r) => { const k = r.meal_name.trim(); (byName[k] ||= { ...r, n: 0 }).n++ })
-  const learned = Object.values(byName).sort((a, b) => b.n - a.n).slice(0, 8)
-  const plan = MEAL_PLAN.map((p) => ({ meal_name: p.name, protein_g: p.protein, calories: p.calories, carbs_g: 0, fat_g: 0 }))
-  return learned.length >= 4 ? learned : [...learned, ...plan.filter((p) => !byName[p.meal_name])].slice(0, 8)
+  const plan = MEAL_PLAN.map((p) => ({ meal_name: p.name, category: p.category, protein_g: p.protein, calories: p.calories, carbs_g: p.carbs, fat_g: p.fat }))
+  const learned = Object.values(byName).filter((r) => !plan.some((p) => p.meal_name === r.meal_name.trim())).sort((a, b) => b.n - a.n)
+  return [...plan, ...learned.slice(0, 5)]
 }
 
 export default function Diet() {
@@ -52,7 +52,7 @@ export default function Diet() {
 
   async function quick(m) {
     setBusy(true)
-    const ok = await add({ meal_name: m.meal_name, category: categoryNow(), protein_g: Number(m.protein_g) || 0, calories: m.calories ?? null, carbs_g: Number(m.carbs_g) || 0, fat_g: Number(m.fat_g) || 0 })
+    const ok = await add({ meal_name: m.meal_name, category: m.category || categoryNow(), protein_g: Number(m.protein_g) || 0, calories: m.calories ?? null, carbs_g: Number(m.carbs_g) || 0, fat_g: Number(m.fat_g) || 0 })
     if (!ok) flash({ text: "Couldn't log that. Check your connection and try again." })
     setBusy(false)
   }

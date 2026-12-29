@@ -1,12 +1,11 @@
+// The fixed daily plan agreed 29 Dec 2026 (review 12 Jan 2027). Same food every day.
+// Lunch is one of the two options; the treat is for training days only.
 export const MEAL_PLAN = [
-  { id: 'meal-1', time: '5:00 AM',  name: 'Yoga Bar chocolate oats',                                 protein: 10, calories: 230 },
-  { id: 'meal-2', time: '6:00 AM',  name: 'Pre-gym: Black coffee + Bgreen + 4 dates + banana',       protein: 28, calories: 320 },
-  { id: 'meal-3', time: '8:30 AM',  name: 'Post-gym: Multigrain bread + peanut butter + banana',     protein: 12, calories: 380 },
-  { id: 'meal-4', time: '11:00 AM', name: 'Yogurt + almonds + fruit',                                protein: 18, calories: 280 },
-  { id: 'meal-5', time: '1:00 PM',  name: 'Chapati + dal/paneer + salad',                            protein: 35, calories: 550 },
-  { id: 'meal-6', time: '4:00 PM',  name: 'Rice cakes + peanut butter + fruit',                      protein: 10, calories: 280 },
-  { id: 'meal-7', time: '7:30 PM',  name: 'Chapati + sabzi + salad',                                 protein: 28, calories: 480 },
-  { id: 'meal-8', time: '9:30 PM',  name: 'GoZero cone + Bgreen casein milk',                        protein: 27, calories: 320 },
+  { name: 'Yakult + protein + black coffee',               category: 'Breakfast',    calories: 170, protein: 25, carbs: 15, fat: 2 },
+  { name: 'Chocolate brownie oats',                        category: 'Breakfast',    calories: 625, protein: 26, carbs: 90, fat: 21 },
+  { name: '2 eggs, buttered toast + banana',               category: 'Post-Workout', calories: 365, protein: 17, carbs: 42, fat: 15 },
+  { name: 'Home lunch: 2 rotis, dal, sabzi, yogurt',       category: 'Lunch',        calories: 540, protein: 28, carbs: 80, fat: 13 },
+  { name: 'Burrito bowl: rice, rajma, peppers, yogurt',    category: 'Lunch',        calories: 520, protein: 25, carbs: 80, fat: 11 },
+  { name: 'Training-day treat',                            category: 'Snack',        calories: 230, protein: 3,  carbs: 27, fat: 12 },
+  { name: 'Paneer steak, potatoes, corn + veg',            category: 'Dinner',       calories: 760, protein: 31, carbs: 76, fat: 38 },
 ]
-
-export const DAILY_TARGET = 150

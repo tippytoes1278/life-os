@@ -1,7 +1,7 @@
 // Writes one chapter of Jack's story per day from real process data.
 const { generateText, jsonFrom } = require('../ai')
 
-const WEEK = ['Walk', 'Push', 'Pull', 'Walk', 'Legs + Core', 'HIIT', 'Arms + Delts'] // Sun..Sat, matches workoutTemplates
+const WEEK = ['Rest', 'Upper: heavy', 'Lower: quads', 'Walk', 'Upper: width', 'Lower: glutes', 'Rest'] // Sun..Sat, matches workoutTemplates
 
 const STORY_BIBLE = `You are the narrator of "JACK — The Inside", a serialized, never-ending story told one short chapter per day.
 

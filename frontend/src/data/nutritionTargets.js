@@ -1,10 +1,10 @@
 import { PLANS, todayPlanId } from './workoutTemplates'
 
-// Cutting-phase targets (six meals; rest days drop the post-workout potato and dinner roti).
-// Fat held ~50g; carbs fill the remaining calories.
+// Lean-bulk targets from the fixed daily plan (sum of MEAL_PLAN with the home lunch).
+// Rest days are the same food without the treat. Keep TARGET_KCAL in backend physique.js in step.
 export const TARGETS = {
-  training: { calories: 1835, protein: 183, carbs: 163, fat: 50, label: 'Training day' },
-  rest:     { calories: 1630, protein: 177, carbs: 118, fat: 50, label: 'Rest day' },
+  training: { calories: 2690, protein: 130, carbs: 330, fat: 101, label: 'Training day' },
+  rest:     { calories: 2460, protein: 127, carbs: 303, fat: 89, label: 'Rest day' },
 }
 
 export const todayTargets = () => (PLANS.find((p) => p.id === todayPlanId())?.kind === 'lift' ? TARGETS.training : TARGETS.rest)

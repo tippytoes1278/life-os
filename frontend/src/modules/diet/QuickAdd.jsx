@@ -1,4 +1,4 @@
-// Your usual meals, one tap each. Learns from what you actually log; starts from the meal plan.
+// Your usual meals, one tap each: the meal plan first, then what you actually log.
 export default function QuickAdd({ meals, onPick, busy }) {
   if (!meals.length) return null
   return (

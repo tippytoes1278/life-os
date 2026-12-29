@@ -12,6 +12,7 @@ export function ExerciseHeader({ ex, history, children }) {
       <div className="mt-1.5 flex items-center gap-3 text-sm text-zinc-400 min-h-[20px]">
         {pb ? <span>Best ever <span className="text-business font-bold">{pb.weight_kg} kg × {pb.reps ?? '–'}</span></span> : <span>No history yet. Today sets the bar.</span>}
         <ExerciseSparkline sessions={history?.sessions} />
+        {ex.range && <span className="ml-auto shrink-0">Goal {ex.range} reps</span>}
       </div>
     </div>
   )
