@@ -5,7 +5,14 @@
 const { scoreDay } = require('./score')
 const { istDateStr } = require('../time')
 
-const TARGET_KCAL = { training: 2715, rest: 2485 }
+// Same rules as targetsFor() in frontend nutritionTargets.js, judged on what was actually trained that day.
+// The lifting-day treat (230 kcal) is back from 1 Feb 2027; HIIT days add milk and a banana (250 kcal).
+const BASE_KCAL = 2495
+function kcalTarget(s, date) {
+  if (s.session === 'HIIT') return BASE_KCAL + 250
+  const lifted = s.trained && !/cardio|walk/i.test(s.session || '')
+  return lifted && date >= '2027-02-01' ? BASE_KCAL + 230 : BASE_KCAL
+}
 const clamp = (v) => Math.max(0, Math.min(100, Math.round(v * 10) / 10))
 const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length
 
@@ -21,7 +28,7 @@ function computePhysique(profile, days, today = istDateStr()) {
       s.meals > 0 ? fed++ : pending++
     }
     if (s.meals >= 3 && d < today) { // judge food days once they're over
-      const target = s.trained ? TARGET_KCAL.training : TARGET_KCAL.rest
+      const target = kcalTarget(s, d)
       s.calories > target * 1.15 ? over++ : onPlan++
     }
   }
@@ -47,4 +54,4 @@ function computePhysique(profile, days, today = istDateStr()) {
   }
 }
 
-module.exports = { computePhysique, TARGET_KCAL }
+module.exports = { computePhysique, kcalTarget }

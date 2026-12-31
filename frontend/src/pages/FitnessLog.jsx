@@ -33,7 +33,7 @@ export default function FitnessLog() {
   const [loading, setLoading]   = useState(true)
   const [last, setLast]         = useState({})
   const [history, setHistory]   = useState({})
-  const [planId, setPlanId]     = useState(todayPlanId)
+  const [planId, setPlanId]     = useState(() => todayPlanId())
   const [active, setActive]     = useState(null)
   const [paused, setPaused]     = useState(pausedSession)
   const [result, setResult]     = useState(null)

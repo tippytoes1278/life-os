@@ -1,7 +1,9 @@
 // Writes one chapter of Jack's story per day from real process data.
 const { generateText, jsonFrom } = require('../ai')
 
-const WEEK = ['Rest', 'Upper: heavy', 'Lower: quads', 'Walk', 'Upper: width', 'Lower: glutes', 'Rest'] // Sun..Sat, matches workoutTemplates
+// Sun..Sat, matches todayPlanId() in frontend workoutTemplates.js (Saturday HIIT starts 23 Jan 2027)
+const planFor = (date) => ['Rest', 'Upper: heavy', 'Lower: quads', 'Easy cardio', 'Upper: width', 'Lower: glutes',
+  date >= '2027-01-23' ? 'HIIT' : 'Easy cardio'][new Date(`${date}T12:00:00Z`).getUTCDay()]
 
 const STORY_BIBLE = `You are the narrator of "JACK — The Inside", a serialized, never-ending story told one short chapter per day.
 
@@ -37,10 +39,9 @@ function describe(s) {
 }
 
 async function writeChapter({ episode, yesterday, gapDays, avatar, recent, todayDate }) {
-  const weekday = new Date(`${todayDate}T12:00:00+05:30`).getDay()
   const levels = Object.entries(avatar.tracks).map(([t, v]) => `${t}: level ${v.level}, form ${v.form}%`).join(', ')
   const prompt = [
-    `Episode ${episode} (Season 1). Today is ${todayDate}; today's planned training: ${WEEK[weekday]} + 15 min mobility.`,
+    `Episode ${episode} (Season 1). Today is ${todayDate}; today's planned training: ${planFor(todayDate)} + 15 min mobility.`,
     gapDays && gapDays > 2 ? `COMEBACK: he was away for ${gapDays} days and is back.` : '',
     `Avatar now — ${levels}.`,
     `YESTERDAY:\n${describe(yesterday)}`,
@@ -60,7 +61,7 @@ async function writeChapter({ episode, yesterday, gapDays, avatar, recent, today
 
 // If the AI is unavailable, still give a short, honest chapter built from the real data
 function fallbackChapter({ yesterday: s, todayDate }) {
-  const plan = WEEK[new Date(`${todayDate}T12:00:00+05:30`).getDay()]
+  const plan = planFor(todayDate)
   const lines = !s
     ? ['The workshop was quiet yesterday. No logs, no noise.', 'Jack unlocks the door anyway. Every comeback starts with turning on one light.']
     : [
@@ -71,4 +72,4 @@ function fallbackChapter({ yesterday: s, todayDate }) {
   return { title: s ? 'The Bench at Dawn' : 'One Light On', body: lines.join('\n\n'), mission: `${plan} + 15 min mobility. Protein at every meal. Phone down by 9:45.` }
 }
 
-module.exports = { writeChapter, WEEK }
+module.exports = { writeChapter, planFor }

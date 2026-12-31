@@ -2,7 +2,7 @@ const { supabase } = require('../lib/supabase')
 const { istDateStr, istDayRange } = require('../lib/time')
 const { scoreDay, loadDays, avatarState, SHUTDOWN } = require('../lib/story/score')
 const { writeChapter } = require('../lib/story/narrator')
-const { computePhysique, TARGET_KCAL } = require('../lib/story/physique')
+const { computePhysique, kcalTarget } = require('../lib/story/physique')
 
 const dayBefore = (date) => istDateStr(new Date(new Date(`${date}T12:00:00+05:30`).getTime() - 864e5))
 
@@ -84,7 +84,7 @@ async function jack(req, res) {
     const [days, avatar] = await Promise.all([loadDays(istDayRange(profile?.baseline_date || dayBefore(date)).start), avatarState()])
     const physique = profile ? computePhysique(profile, days, date) : null
     const t = days[date] ? scoreDay(days[date]) : scoreDay({})
-    res.json({ date, today: { ...t, kcalTarget: t.trained ? TARGET_KCAL.training : TARGET_KCAL.rest }, physique, tracks: avatar.tracks, shutdown: SHUTDOWN })
+    res.json({ date, today: { ...t, kcalTarget: kcalTarget(t, date) }, physique, tracks: avatar.tracks, shutdown: SHUTDOWN })
   } catch (err) {
     res.status(500).json({ error: err.message })
   }

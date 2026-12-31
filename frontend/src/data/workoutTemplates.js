@@ -1,3 +1,5 @@
+import { localDateStr } from '../lib/date'
+
 // Each exercise: { name, range, sets: [{ reps, weight_kg }, ...] }. Reps start at the bottom of the range;
 // hit the top of the range on every set, then add weight. Names match past logs so history carries over.
 const ex = (name, setsCount, low, high) => ({
@@ -49,9 +51,18 @@ export const PLANS = [
   { id: 'lower-quads',  label: 'Lower: quads',  type: 'Legs',   duration: '55', notes: '', exercises: LOWER_QUADS,  kind: 'lift' },
   { id: 'upper-width',  label: 'Upper: width',  type: 'Push',   duration: '60', notes: '', exercises: UPPER_WIDTH,  kind: 'lift' },
   { id: 'lower-glutes', label: 'Lower: glutes', type: 'Legs',   duration: '55', notes: '', exercises: LOWER_GLUTES, kind: 'lift' },
-  { id: 'walk',         label: 'Walk',          type: 'Cardio', duration: '30', notes: '30 min walk', exercises: [], kind: 'cardio' },
+  { id: 'cardio',       label: 'Easy cardio',   type: 'Cardio', duration: '35', notes: 'Easy pace, you can still talk', exercises: [], kind: 'cardio' },
+  { id: 'hiit',         label: 'HIIT',          type: 'Cardio', duration: '20', notes: 'On a bike, warm-up included', exercises: [], kind: 'cardio' },
   { id: 'rest',         label: 'Rest',          type: 'Rest',   duration: '',   notes: '', exercises: [], kind: 'rest' },
 ]
 
-// Index matches getDay(): 0=Sun ... 6=Sat. Keep WEEK in backend narrator.js in step.
-export const todayPlanId = () => ['rest', 'upper-heavy', 'lower-quads', 'walk', 'upper-width', 'lower-glutes', 'rest'][new Date().getDay()]
+// Saturdays are easy cardio until HIIT starts
+const HIIT_FROM = '2027-01-23'
+
+// Index matches getDay(): 0=Sun ... 6=Sat. Keep planFor() in backend narrator.js in step.
+export function todayPlanId(d = new Date()) {
+  const saturday = localDateStr(d) >= HIIT_FROM ? 'hiit' : 'cardio'
+  return ['rest', 'upper-heavy', 'lower-quads', 'cardio', 'upper-width', 'lower-glutes', saturday][d.getDay()]
+}
+
+export const todayPlan = () => PLANS.find((p) => p.id === todayPlanId())

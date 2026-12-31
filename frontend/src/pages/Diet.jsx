@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { API_URL } from '../lib/api'
-import { MEAL_PLAN } from '../data/mealTemplates'
+import { localDateStr } from '../lib/date'
+import { mealsFor } from '../data/mealTemplates'
 import { todayTargets, categoryNow } from '../data/nutritionTargets'
 import FuelHero from '../modules/diet/FuelHero'
 import QuickAdd from '../modules/diet/QuickAdd'
@@ -14,7 +15,7 @@ const sum = (meals, k) => meals.reduce((s, m) => s + Number(m[k] || 0), 0)
 function usualMeals(rows) {
   const byName = {}
   rows.forEach((r) => { const k = r.meal_name.trim(); (byName[k] ||= { ...r, n: 0 }).n++ })
-  const plan = MEAL_PLAN.map((p) => ({ meal_name: p.name, category: p.category, protein_g: p.protein, calories: p.calories, carbs_g: p.carbs, fat_g: p.fat }))
+  const plan = mealsFor(todayTargets().kind, localDateStr()).map((p) => ({ meal_name: p.name, category: p.category, protein_g: p.protein, calories: p.calories, carbs_g: p.carbs, fat_g: p.fat }))
   const learned = Object.values(byName).filter((r) => !plan.some((p) => p.meal_name === r.meal_name.trim())).sort((a, b) => b.n - a.n)
   return [...plan, ...learned.slice(0, 5)]
 }

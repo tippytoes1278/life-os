@@ -1,13 +1,19 @@
-import { PLANS, todayPlanId } from './workoutTemplates'
+import { todayPlan } from './workoutTemplates'
+import { mealsFor } from './mealTemplates'
+import { localDateStr } from '../lib/date'
 
-// Lean-bulk targets from the fixed daily plan (sum of MEAL_PLAN with the home lunch).
-// Rest days are the same food without the treat. Keep TARGET_KCAL in backend physique.js in step.
-export const TARGETS = {
-  training: { calories: 2715, protein: 132, carbs: 325, fat: 104, label: 'Training day' },
-  rest:     { calories: 2485, protein: 129, carbs: 298, fat: 92, label: 'Rest day' },
+// Lean-bulk targets: the day's planned meals added up (home lunch, not the bowl).
+// Keep kcalTarget() in backend physique.js in step.
+const LABELS = { lift: 'Training day', hiit: 'HIIT day', cardio: 'Cardio day', rest: 'Rest day' }
+
+export function targetsFor(plan, date) {
+  const kind = plan.id === 'hiit' ? 'hiit' : plan.kind
+  const meals = mealsFor(kind, date).filter((m) => !m.name.startsWith('Burrito bowl'))
+  const sum = (k) => meals.reduce((n, m) => n + m[k], 0)
+  return { kind, label: LABELS[kind], calories: sum('calories'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') }
 }
 
-export const todayTargets = () => (PLANS.find((p) => p.id === todayPlanId())?.kind === 'lift' ? TARGETS.training : TARGETS.rest)
+export const todayTargets = () => targetsFor(todayPlan(), localDateStr())
 
 export const CATEGORIES = ['Breakfast', 'Pre-Workout', 'Post-Workout', 'Lunch', 'Snack', 'Dinner']
 
