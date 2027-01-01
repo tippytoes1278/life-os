@@ -30,17 +30,23 @@ export default function AvatarStudio({ onClose, onDone }) {
     load()
   }
 
-  async function compare(looks) {
+  async function compare(looks, trial) {
     setError(''); setBusy('Drawing both versions of you… (up to a minute)')
-    const made = await Promise.allSettled(looks.map((style) => post('render', { kind: 'style', style })))
+    const made = await Promise.allSettled(looks.map((style) => post('render', { kind: 'style', style, trial })))
     const bad = made.find((m) => m.status === 'rejected')
     if (bad) setError(bad.reason.message)
     await load(); setBusy('')
   }
 
-  async function pick(style) {
+  async function tryOld(file) { // one picture, kept large because it can be a sheet of several views
+    setError(''); setBusy('Uploading your old photo…')
+    try { await post('photo', { mime: 'image/jpeg', data: await shrink(file, 2600), trial: true }) } catch (e) { setError(e.message); setBusy(''); return }
+    await compare(['real', 'cartoon'], true)
+  }
+
+  async function pick(style, trial) {
     setError(''); setBusy('Saving your Jack…')
-    try { await post('style', { style }); setShots([]); await load() } catch (e) { setError(e.message) }
+    try { await post('style', { style, trial }); setShots([]); await load() } catch (e) { setError(e.message) }
     setBusy(''); onDone?.()
   }
 
@@ -48,6 +54,7 @@ export default function AvatarStudio({ onClose, onDone }) {
 
   const masterDone = s && !s.missing.some((m) => m.kind === 'master')
   const done = s ? [...(s.faces || []).map((f) => `face${f}`), ...(s.photo && s.recent ? ['body'] : []), ...(s.round || [])] : []
+  const left = JACK_SHOTS.filter((x) => !done.includes(x.id)).length
   const btn = 'w-full h-12 rounded-2xl font-black disabled:opacity-50'
 
   return (
@@ -72,11 +79,11 @@ export default function AvatarStudio({ onClose, onDone }) {
             </div>
             <p className="text-xs text-zinc-500">Tap a pose, line up with the outline, take the photo. The top row draws Jack; the bottom row is for his back, sides and pump later. Face a window, plain wall, shorts on, no filters. Photos stay private in your app and go to Google only to draw Jack.</p>
 
-            {!s.style && <StyleCompare urls={s.styles || {}} left={JACK_SHOTS.filter((x) => !done.includes(x.id)).length} busy={!!busy} onMake={compare} onPick={pick} />}
+            {!s.style && <StyleCompare urls={s.styles || {}} trialUrls={s.trial || {}} onOld={tryOld} left={left} busy={!!busy} onMake={compare} onPick={pick} />}
             {s.style && masterDone && (
               <div className="space-y-2">
-                <p className="text-zinc-300">{s.stale ? 'You have new photos. Take all four, then draw Jack again from them.' : 'This is your Jack now. New photos or a redraw change him everywhere in the app.'}</p>
-                <button onClick={redoMaster} disabled={!!busy} className={`${btn} ${s.stale ? 'chunk chunk-acc' : 'bg-zinc-800 text-zinc-200'}`}>{s.stale ? 'Draw Jack from these photos' : 'Redraw this one'}</button>
+                <p className="text-zinc-300">{left ? `This is your Jack for now. Take the top four photos (${left} to go) for the final one.` : s.stale ? 'You have new photos. Draw Jack again from them.' : 'This is your Jack now. New photos or a redraw change him everywhere in the app.'}</p>
+                {!left && <button onClick={redoMaster} disabled={!!busy} className={`${btn} ${s.stale ? 'chunk chunk-acc' : 'bg-zinc-800 text-zinc-200'}`}>{s.stale ? 'Draw Jack from these photos' : 'Redraw this one'}</button>}
               </div>
             )}
           </>
