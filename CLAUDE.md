@@ -57,6 +57,12 @@ All modules use localStorage. Bottom nav wires all four together.
 - Weigh-in without a check-in: POST /api/checkins/weight updates this morning's check-in, or adds a row with log_type 'weight'.
 - Meal portions and swaps: frontend/src/data/mealDetails.js and `swap` in mealTemplates.js. Build-then-cut map: lib/phase.js, from the get-to-know answers.
 
+## Training plan (Jan 2027)
+
+- Four weights sessions (Chest, Back, Legs, Shape day) done in order on any day; nothing is tied to weekdays except Sunday, when the gym is closed. Order: chest, back, legs, easy cardio, shape, HIIT. backend/src/lib/rotation.js works out what is next from fitness_logs, GET /api/fitness/next serves it, and frontend/src/lib/schedule.js shares it (`useSchedule`).
+- A finished session is recognised by its label in fitness_logs.notes, so labels in workoutTemplates.js and rotation.js must match.
+- Food targets follow the session really logged that day: todayTargets() in nutritionTargets.js, kcalTarget() in physique.js.
+
 ## Guided workout (Jan 2027)
 
 - Session.jsx runs it: list, warm-up, one exercise at a time, rest dock. State and the phone draft live in useSession.js; planSession.js turns logs into today's sets and weights.

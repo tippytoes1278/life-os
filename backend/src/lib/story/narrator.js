@@ -1,10 +1,6 @@
 // Writes one chapter of Jack's story per day from real process data.
 const { generateText, jsonFrom } = require('../ai')
 
-// Sun..Sat, matches todayPlanId() in frontend workoutTemplates.js (Saturday HIIT starts 23 Jan 2027)
-const planFor = (date) => ['Rest', 'Upper: heavy', 'Lower: quads', 'Easy cardio', 'Upper: width', 'Lower: glutes',
-  date >= '2027-01-23' ? 'HIIT' : 'Easy cardio'][new Date(`${date}T12:00:00Z`).getUTCDay()]
-
 const STORY_BIBLE = `You are the narrator of "JACK — The Inside", a serialized, never-ending story told one short chapter per day.
 
 THE HERO: Jack, 32, from Agra. He is the avatar of the real person reading this, so the story mirrors his real life.
@@ -26,7 +22,7 @@ RULES:
 - 120–180 words. Short paragraphs. End on a hook.
 - Continuity: build on the recent chapters' threads.
 
-Respond ONLY with JSON: {"title":"3-6 words","body":"...","mission":"one line: today's concrete mission, using today's planned workout"}`
+Respond ONLY with JSON: {"title":"3-6 words","body":"...","mission":"one line: today's concrete mission, using the next session in his plan"}`
 
 function describe(s) {
   if (!s) return 'No data at all yesterday (he did not show up).'
@@ -38,10 +34,10 @@ function describe(s) {
   ].join('\n')
 }
 
-async function writeChapter({ episode, yesterday, gapDays, avatar, recent, todayDate, about }) {
+async function writeChapter({ episode, yesterday, gapDays, avatar, recent, todayDate, plan, about }) {
   const levels = Object.entries(avatar.tracks).map(([t, v]) => `${t}: level ${v.level}, form ${v.form}%`).join(', ')
   const prompt = [
-    `Episode ${episode} (Season 1). Today is ${todayDate}; today's planned training: ${planFor(todayDate)} + 15 min mobility.`,
+    `Episode ${episode} (Season 1). Today is ${todayDate}; the next session in his plan: ${plan}${plan === 'Rest' ? ' (the gym is closed on Sundays)' : ', if he trains today (he picks his days)'} + 15 min mobility.`,
     gapDays && gapDays > 2 ? `COMEBACK: he was away for ${gapDays} days and is back.` : '',
     `Avatar now — ${levels}.`,
     about ? `WHAT HE TOLD US ABOUT HIMSELF (let it shape Jack's struggles, the tone and the mission; do not quote it or reveal private details):\n${about}` : '',
@@ -56,13 +52,12 @@ async function writeChapter({ episode, yesterday, gapDays, avatar, recent, today
     return ch
   } catch (err) {
     console.error('[narrator] falling back to a plain chapter:', err.message)
-    return fallbackChapter({ yesterday, todayDate })
+    return fallbackChapter({ yesterday, plan })
   }
 }
 
 // If the AI is unavailable, still give a short, honest chapter built from the real data
-function fallbackChapter({ yesterday: s, todayDate }) {
-  const plan = planFor(todayDate)
+function fallbackChapter({ yesterday: s, plan }) {
   const lines = !s
     ? ['The workshop was quiet yesterday. No logs, no noise.', 'Jack unlocks the door anyway. Every comeback starts with turning on one light.']
     : [
@@ -73,4 +68,4 @@ function fallbackChapter({ yesterday: s, todayDate }) {
   return { title: s ? 'The Bench at Dawn' : 'One Light On', body: lines.join('\n\n'), mission: `${plan} + 15 min mobility. Protein at every meal. Phone down by 9:45.` }
 }
 
-module.exports = { writeChapter, planFor }
+module.exports = { writeChapter }

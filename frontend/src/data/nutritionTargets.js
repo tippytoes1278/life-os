@@ -1,19 +1,27 @@
-import { todayPlan } from './workoutTemplates'
+import { readSchedule } from '../lib/schedule'
 import { mealsFor } from './mealTemplates'
 import { localDateStr } from '../lib/date'
 
 // Lean-bulk targets: the day's planned meals added up (home lunch, not the bowl).
+// They follow the session he has really finished, so HIIT and training-day extras appear once it is logged.
 // Keep kcalTarget() in backend physique.js in step.
 const LABELS = { lift: 'Training day', hiit: 'HIIT day', cardio: 'Cardio day', rest: 'Rest day' }
 
+const kindOf = (plan) => (plan.id === 'hiit' ? 'hiit' : plan.kind)
+
 export function targetsFor(plan, date) {
-  const kind = plan.id === 'hiit' ? 'hiit' : plan.kind
+  const kind = kindOf(plan)
   const meals = mealsFor(kind, date).filter((m) => !m.name.startsWith('Burrito bowl'))
   const sum = (k) => meals.reduce((n, m) => n + m[k], 0)
   return { kind, label: LABELS[kind], calories: sum('calories'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') }
 }
 
-export const todayTargets = () => targetsFor(todayPlan(), localDateStr())
+export function todayTargets({ done, plan, sunday } = readSchedule(), date = localDateStr()) {
+  const rest = { id: 'rest', kind: 'rest' }, now = targetsFor(done || rest, date)
+  // what would be added after today's planned session
+  const extra = done || sunday ? [] : mealsFor(kindOf(plan), date).filter((m) => m.on)
+  return { ...now, label: done || sunday ? now.label : `Next: ${plan.label}`, extra, extraFor: plan.label }
+}
 
 export const CATEGORIES = ['Breakfast', 'Pre-Workout', 'Post-Workout', 'Lunch', 'Snack', 'Dinner']
 

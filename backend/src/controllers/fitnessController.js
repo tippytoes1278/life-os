@@ -1,4 +1,5 @@
 const { supabase } = require('../lib/supabase')
+const { getSchedule } = require('../lib/rotation')
 
 // GET /api/fitness?limit=60, newest first
 async function list(req, res) {
@@ -184,4 +185,9 @@ async function remove(req, res) {
   res.status(204).send()
 }
 
-module.exports = { list, create, saveWorkout, recentSets, remove, allHistory, exerciseHistory }
+// GET /api/fitness/next: { date, done, upcoming }, see lib/rotation.js
+async function next(req, res) {
+  try { res.json(await getSchedule()) } catch (err) { res.status(500).json({ error: err.message }) }
+}
+
+module.exports = { next, list, create, saveWorkout, recentSets, remove, allHistory, exerciseHistory }

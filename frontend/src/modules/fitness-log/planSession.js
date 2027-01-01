@@ -5,8 +5,10 @@ import { localDateStr } from '../../lib/date'
 // Names used in older logs for the same exercise
 const SAME = { 'Triceps Pushdown': 'Rope Pushdown', 'Lat pulls down': 'Lat pull down', 'Seated Cable Row': 'Seated Cable Rows', 'Seated cable row': 'Seated Cable Rows' }
 
-const LONG = 150, SHORT = 75 // rest in seconds: the first two lifts, then the rest
-export const restFor = (i) => (i < 2 ? LONG : SHORT)
+// Rest in seconds: longer after the heavy lifts that use several muscles
+const LONG = 150, SHORT = 75
+const HEAVY = ['Incline DB Press', 'Lat pull down', 'Chest Supported Row', 'Leg Press', 'Romanian Deadlift']
+const restFor = (name) => (HEAVY.includes(name) ? LONG : SHORT)
 
 // The set to measure by: the heaviest done for 8 or more reps, or just the heaviest
 function topSet(sets) {
@@ -35,7 +37,7 @@ export function buildExercise({ name, count, low, high, rest, slot }, logs, ramp
   const useBase = log?.base && (ramp || log.date < RAMP_END)
   const scaled = useBase ? Math.floor((Number(log.base.weight_kg) * (ramp?.pct || 1)) / step + 0.01) * step : null
   const sets = Array.from({ length: count }, (_, i) => {
-    const last = log?.sets[i + 1]
+    const last = log?.sets[i + 1] || log?.sets[Math.max(...Object.keys(log.sets))] // one more set than last time: copy the final one
     if (useBase || ramp) return { reps: String(Math.max(low, 8)), weight_kg: String(scaled || log?.top?.weight_kg || ''), done: false }
     return { reps: String(last?.reps ?? low), weight_kg: last?.weight_kg != null ? String(last.weight_kg) : '', done: false }
   })
@@ -43,9 +45,9 @@ export function buildExercise({ name, count, low, high, rest, slot }, logs, ramp
 }
 
 export function buildPlan(plan, logs, ramp = rampFor()) {
-  return plan.exercises.map((e, i) => {
+  return plan.exercises.map((e) => {
     const [low, high] = e.range.split('–').map(Number)
-    return buildExercise({ name: e.name, count: setsToday(e.sets.length, ramp), low, high, rest: restFor(i) }, logs, ramp)
+    return buildExercise({ name: e.name, count: setsToday(e.sets.length, ramp), low, high, rest: restFor(e.name) }, logs, ramp)
   })
 }
 
@@ -57,6 +59,6 @@ export function buildExtra(name, { count, rest = SHORT, slot }, logs) {
 
 // Warm-up, lifting and rests, to the nearest 5 minutes
 export function minutesFor(plan, ramp = rampFor()) {
-  const secs = plan.exercises.reduce((t, e, i) => t + 60 + setsToday(e.sets.length, ramp) * (40 + restFor(i)), 360)
+  const secs = plan.exercises.reduce((t, e) => t + 60 + setsToday(e.sets.length, ramp) * (40 + restFor(e.name)), 360)
   return Math.round(secs / 300) * 5
 }

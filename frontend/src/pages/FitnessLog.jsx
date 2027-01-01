@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { api } from '../lib/api'
 import { localDateStr } from '../lib/date'
-import { PLANS, todayPlanId } from '../data/workoutTemplates'
+import { PLANS } from '../data/workoutTemplates'
+import { useSchedule, loadSchedule } from '../lib/schedule'
 import { saveWorkout } from '../modules/fitness-log/saveWorkout'
 import { readLogs } from '../modules/fitness-log/planSession'
 import PlanCard from '../modules/fitness-log/PlanCard'
-import WeekPlan from '../modules/fitness-log/WeekPlan'
+import NextUp from '../modules/fitness-log/NextUp'
 import Session from '../modules/fitness-log/Session'
 import QuickLogSheet from '../modules/fitness-log/QuickLogSheet'
 import SessionDone from '../modules/fitness-log/SessionDone'
@@ -29,7 +30,8 @@ export default function FitnessLog() {
   const [loading, setLoading]   = useState(true)
   const [sets, setSets]         = useState([])
   const [history, setHistory]   = useState({})
-  const [planId, setPlanId]     = useState(() => todayPlanId())
+  const schedule = useSchedule()
+  const [picked, setPicked]     = useState(null) // null = the next session in the plan
   const [active, setActive]     = useState(null)
   const [paused, setPaused]     = useState(pausedSession)
   const [result, setResult]     = useState(null)
@@ -54,6 +56,7 @@ export default function FitnessLog() {
       setActive(null); setPaused(null)
       setQuick(null)
       setResult({ id: r.row.id, quick: entry.exercises.length === 0, label, minutes: entry.duration ?? 0, sets: r.sets, volume: r.volume, pbs: r.pbs, exercises: entry.exercises })
+      setPicked(null); loadSchedule()
       navigator.vibrate?.([20, 60, 20, 60, 40])
       if (entry.exercises.length) api('fitness/sets').then(setSets).catch(() => {}) // so the next workout starts from this one
       return true
@@ -66,7 +69,7 @@ export default function FitnessLog() {
   // Undo a quick log straight from the done screen
   async function undo() {
     try { await api(`fitness/${result.id}`, { method: 'DELETE' }) } catch { setError("Couldn't undo that. Try again in a moment."); return }
-    setEntries((prev) => prev.filter((e) => e.id !== result.id)); setResult(null)
+    setEntries((prev) => prev.filter((e) => e.id !== result.id)); setResult(null); loadSchedule()
   }
 
   function start(plan) {
@@ -93,8 +96,8 @@ export default function FitnessLog() {
           <button onClick={() => setActive(paused)} className="tap h-11 px-4 rounded-full bg-ink text-white text-[15px] font-black">Resume</button>
         </div>
       )}
-      <PlanCard planId={planId} onPick={setPlanId} onStart={start} loading={loading} doneToday={doneToday} />
-      <WeekPlan entries={entries} history={history} onPick={(id) => { setPlanId(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+      <PlanCard planId={picked || (schedule.done ? schedule.next : schedule.plan).id} onPick={setPicked} onStart={start} loading={loading} doneToday={doneToday} isNext={!picked || picked === schedule.next.id} />
+      <NextUp entries={entries} history={history} onPick={(id) => { setPicked(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
       {loading ? <div className="mt-7 h-40 rounded-[26px] bg-tint animate-pulse" /> : <WorkoutHistory entries={entries} exerciseHistory={history} />}
       {quick && <QuickLogSheet plan={quick} onSave={(e) => record(e, quick.label)} onClose={() => setQuick(null)} />}
       {result && <SessionDone result={result} onClose={() => setResult(null)} onUndo={result.quick ? undo : null} />}

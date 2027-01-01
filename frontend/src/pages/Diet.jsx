@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '../lib/api'
 import { localDateStr } from '../lib/date'
+import { useSchedule } from '../lib/schedule'
 import { todayTargets, categoryNow } from '../data/nutritionTargets'
 import { useUsualMeals } from '../modules/diet/useUsualMeals'
 import FuelWeek from '../modules/diet/FuelWeek'
@@ -27,8 +28,8 @@ export default function Diet() {
   const [toast, setToast]   = useState(null)
   const [busy, setBusy]     = useState(false)
   const timer = useRef(null)
-  const targets = todayTargets()
-  const usual = useUsualMeals(recent)
+  const targets = todayTargets(useSchedule())
+  const usual = useUsualMeals(recent, targets.kind)
 
   useEffect(() => {
     Promise.all([api('diet'), api('diet/recent').catch(() => [])]).then(([today, hist]) => { setMeals(today); setRecent(hist) })
@@ -74,6 +75,7 @@ export default function Diet() {
         <button onClick={() => setForm('camera')} className="chunk chunk-pink h-[62px] rounded-[22px] text-lg flex items-center justify-center gap-2.5"><Icon name="camera" />Snap a meal</button>
         <button onClick={() => setForm('type')} className="quiet h-[62px] px-5 rounded-[22px]">Search food</button>
       </div>
+      {targets.extra.map((m) => <p key={m.name} className="px-1 pt-2 text-sm text-zinc-400">After {targets.extraFor}, {m.calories} kcal is added here for: {m.name.replace('After HIIT: ', '').toLowerCase()}.</p>)}
       <MealCards meals={usual.meals} eaten={new Set(meals.map((m) => m.meal_name))} busy={busy} onOpen={setPlate} onAdd={eat} />
       <Water />
       {!loading && <EatenToday meals={meals} onDelete={(m) => remove(m)} />}

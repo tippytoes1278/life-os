@@ -65,7 +65,7 @@ const SWAPS = {
   'Cable Crunch': ['Reverse Crunch'],
   'DB Split Squat 90°': ['Leg Press', 'Squat 90°'],
   'Hip Thrust': ['Romanian Deadlift', 'Back extension'],
-  'Leg Curl': ['Romanian Deadlift'],
+  'Leg Curl': ['Romanian Deadlift', 'Back extension'],
   'Reverse Crunch': ['Cable Crunch'],
 }
 
@@ -82,7 +82,7 @@ export const videoFor = (name) => (GUIDE[name]?.v ? `https://www.youtube.com/wat
 export function warmUpFor(plan) {
   const first = plan.exercises[0].name
   const light = [[`${first}, very light`, '10 easy reps'], [`${first}, a bit heavier`, '6 easy reps']]
-  if (plan.id.startsWith('upper')) {
+  if (plan.type !== 'Legs') {
     return { demo: 'rotate', muscle: 'Rotator cuff', video: videoFor('Standing cable external rotation'), line: '5 min, shoulders first',
       tip: 'Elbow pinned to your side. Light and slow. This gets your shoulders ready.',
       steps: [['Light external rotations', '15 slow reps each side'], ['Light external rotations', '15 slow reps each side'], ...light] }

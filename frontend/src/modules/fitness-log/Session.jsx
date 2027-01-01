@@ -39,7 +39,7 @@ export default function Session({ plan, error, logs, lastFeel, exerciseHistory, 
 
   const sheets = (
     <>
-      {sheet === 'swap' && <SwapSheet ex={ex} exercises={s.exercises} lower={plan.id.startsWith('lower')} onClose={close} onPick={(n) => { s.swap(n); close() }} />}
+      {sheet === 'swap' && <SwapSheet ex={ex} exercises={s.exercises} lower={plan.type === 'Legs'} onClose={close} onPick={(n) => { s.swap(n); close() }} />}
       {sheet === 'hurt' && <HurtSheet canSwap={swapsFor(ex, s.exercises).length > 0} next={nextName} onClose={close} onSwap={() => setSheet('swap')} onStop={() => { s.patch(s.idx, { skipped: true }); close(); onward() }} />}
       {sheet === 'pair' && <PairSheet ex={ex} exercises={s.exercises} onClose={close} onPick={(i) => { const r = link(s.exercises, s.idx, i); s.setExercises(r.exercises); s.setIdx(r.focus); close() }} />}
       {sheet === 'add' && <ExercisePicker exclude={s.exercises.map((e) => e.name)} onPick={(n) => { s.add(n); close() }} onClose={close}

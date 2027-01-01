@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../../lib/api'
 import { localDateStr } from '../../lib/date'
-import { todayPlan } from '../../data/workoutTemplates'
+import { readSchedule } from '../../lib/schedule'
 import { MEAL_PLAN } from '../../data/mealTemplates'
 
 // Today's talk with Jack. Kept on this device until tomorrow; the server never stores it.
@@ -10,7 +10,7 @@ function saved() {
   try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d?.date === localDateStr() ? d.lines : [] } catch { return [] }
 }
 const context = () => ({
-  exercises: todayPlan().exercises.map((e) => e.name),
+  exercises: readSchedule().plan.exercises.map((e) => e.name),
   swaps: MEAL_PLAN.filter((m) => m.swap).map((m) => `${m.swap.name} (${m.swap.calories} kcal, ${m.swap.protein} g protein) in place of ${m.name}`),
 })
 

@@ -14,7 +14,9 @@ function scoreDay({ checkins = [], workouts = [], meals = [] }) {
   const protein = meals.reduce((s, m) => s + Number(m.protein_g || 0), 0)
   const trained = workouts.some((w) => w.type !== 'Rest')
   const calories = meals.reduce((s, m) => s + Number(m.calories || 0), 0)
-  const session = workouts.find((w) => w.type !== 'Rest')
+  // what the day counts as, when there is more than one: HIIT, then weights, then cardio
+  const rank = (w) => (w.notes === 'HIIT' ? 0 : w.type === 'Cardio' ? 2 : 1)
+  const session = workouts.filter((w) => w.type !== 'Rest').sort((a, b) => rank(a) - rank(b))[0]
 
   const gym = (trained ? 2 : 0) + (protein >= 120 || meals.length >= 3 ? 1 : 0)
   const lifestyle = (morning ? 1 : 0) + (evening ? 1 : 0) + (evening && istTime(evening.logged_at) <= SHUTDOWN ? 1 : 0)

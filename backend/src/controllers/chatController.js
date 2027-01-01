@@ -2,7 +2,7 @@
 const { generateText } = require('../lib/ai')
 const { answersOrEmpty, promptLines } = require('../lib/profile')
 const { scoreDay, loadDays } = require('../lib/story/score')
-const { planFor } = require('../lib/story/narrator')
+const { planFor } = require('../lib/rotation')
 const { istDateStr, istDayRange } = require('../lib/time')
 
 const RULES = `You are Jack, the coach inside a personal app called Life OS. You talk to the one person who uses it.
@@ -23,11 +23,11 @@ const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 const names = (v, count, n) => (Array.isArray(v) ? v.slice(0, count).map((x) => clip(x, n)).filter(Boolean) : [])
 
 // The day as Jack sees it
-function dayLines(s, context) {
+function dayLines(s, context, plan) {
   const exercises = names(context.exercises, 12, 60), swaps = names(context.swaps, 6, 160)
   return [
     `Time now in India: ${new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(11, 16)}, ${new Date().toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' })}.`,
-    `Today's planned training: ${planFor(istDateStr())}${exercises.length ? ` (${exercises.join(', ')})` : ''}.`,
+    `${plan === 'Rest' ? 'Today is a rest day: the gym is closed on Sundays' : `The session for today: ${plan}. They choose which days they train`}${exercises.length ? ` (${exercises.join(', ')})` : ''}.`,
     `Trained today: ${s.trained ? `yes, ${s.session}` : 'not yet'}.`,
     `Food logged today: ${s.meals} meals, ${s.protein} g protein, ${s.calories} kcal.`,
     `Morning check-in: ${s.morning ? `done, mood ${s.mood}/5, energy ${s.energy}/5${s.priorities.length ? `, moves: ${s.priorities.join('; ')}` : ''}` : 'not done'}. Evening check-in: ${s.evening ? 'done' : 'not done'}.`,
@@ -53,8 +53,8 @@ async function chat(req, res) {
   if (!message) return res.status(400).json({ error: 'Say something first.' })
   try {
     const today = istDateStr()
-    const [days, about] = await Promise.all([loadDays(istDayRange(today).start), answersOrEmpty().then(promptLines)])
-    const system = [RULES, about && `WHAT THEY TOLD YOU ABOUT THEMSELVES:\n${about}`, `TODAY:\n${dayLines(scoreDay(days[today] || {}), req.body.context || {})}`].filter(Boolean).join('\n\n')
+    const [days, about, plan] = await Promise.all([loadDays(istDayRange(today).start), answersOrEmpty().then(promptLines), planFor(today)])
+    const system = [RULES, about && `WHAT THEY TOLD YOU ABOUT THEMSELVES:\n${about}`, `TODAY:\n${dayLines(scoreDay(days[today] || {}), req.body.context || {}, plan)}`].filter(Boolean).join('\n\n')
     const reply = await generateText({ max_tokens: 1200, system, messages: turns(req.body.history, message) })
     res.json({ reply })
   } catch (err) {

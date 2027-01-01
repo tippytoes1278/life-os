@@ -7,6 +7,7 @@ import You from './pages/You'
 import Dock, { TABS } from './components/Dock'
 import GetToKnow from './modules/get-to-know/GetToKnow'
 import { loadProfile, useProfile } from './lib/profile'
+import { loadSchedule } from './lib/schedule'
 import { localDateStr } from './lib/date'
 
 const LEGACY = { checkin: 'today', habits: 'today', fitness: 'train', diet: 'fuel', progress: 'you', review: 'you', jack: 'story' }
@@ -23,7 +24,7 @@ export default function App() {
   const [focus, setFocus] = useState(null)
   const profile = useProfile()
   const [later, setLater] = useState(() => localStorage.getItem(LATER) === localDateStr())
-  useEffect(() => { loadProfile() }, [])
+  useEffect(() => { loadProfile(); loadSchedule() }, [])
   // 'today:evening' opens Today with the evening check-in, 'story:chapter' opens today's chapter
   const go = (target) => {
     const [t, f] = target.split(':')

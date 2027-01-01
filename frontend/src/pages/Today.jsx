@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '../lib/api'
+import { useSchedule } from '../lib/schedule'
 import { nextAction, events, reaction, newSince } from '../modules/jack/jackLogic'
 import { chapterRead } from '../modules/story/read'
 import JackHero from '../modules/jack/JackHero'
@@ -21,6 +22,8 @@ export default function Today({ onNavigate, focus }) {
   const [fresh, setFresh]     = useState([])
   const [checkin, setCheckin] = useState(focus || null)
   const [sheet, setSheet]     = useState(null)
+
+  useSchedule() // redraw when the next session is known
 
   const load = useCallback(() => api('story/jack').then((d) => {
     setError(''); setData(d)

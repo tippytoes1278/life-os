@@ -3,6 +3,7 @@ const { istDateStr, istDayRange } = require('../lib/time')
 const { scoreDay, loadDays, avatarState, SHUTDOWN } = require('../lib/story/score')
 const { answersOrEmpty, promptLines } = require('../lib/profile')
 const { writeChapter } = require('../lib/story/narrator')
+const { planFor } = require('../lib/rotation')
 const { computePhysique, kcalTarget } = require('../lib/story/physique')
 
 const dayBefore = (date) => istDateStr(new Date(new Date(`${date}T12:00:00+05:30`).getTime() - 864e5))
@@ -13,16 +14,17 @@ async function ensureChapter(date = istDateStr()) {
   if (existing) return existing
 
   const prev = dayBefore(date)
-  const [days, avatar, recentRes, countRes, about] = await Promise.all([
+  const [days, avatar, recentRes, countRes, about, plan] = await Promise.all([
     loadDays(istDayRange(prev).start),
     avatarState(),
     supabase.from('story_chapters').select('episode,title,body').order('chapter_date', { ascending: false }).limit(3),
     supabase.from('story_chapters').select('chapter_date', { count: 'exact', head: true }),
     answersOrEmpty().then(promptLines),
+    planFor(date),
   ])
   const yesterday = days[prev] ? scoreDay(days[prev]) : null
   const episode   = (countRes.count || 0) + 1
-  const chapter   = await writeChapter({ episode, yesterday, gapDays: avatar.gapDays, avatar, recent: (recentRes.data || []).reverse(), todayDate: date, about })
+  const chapter   = await writeChapter({ episode, yesterday, gapDays: avatar.gapDays, avatar, recent: (recentRes.data || []).reverse(), todayDate: date, plan, about })
 
   const row = { chapter_date: date, episode, title: chapter.title, body: chapter.body, mission: chapter.mission, scores: yesterday || {} }
   const { data, error } = await supabase.from('story_chapters').upsert(row, { onConflict: 'chapter_date', ignoreDuplicates: true }).select().maybeSingle()
