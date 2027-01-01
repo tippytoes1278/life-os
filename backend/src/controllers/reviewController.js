@@ -1,5 +1,5 @@
 const { generateText } = require('../lib/ai')
-const { supabase } = require('../lib/supabase')
+const { supabase, currentUser } = require('../lib/supabase')
 const { answersOrEmpty, promptLines } = require('../lib/profile')
 
 if (!process.env.ANTHROPIC_API_KEY) {
@@ -178,6 +178,7 @@ async function waitForDelivery(sid, accountSid, token) {
 }
 
 async function sendWhatsApp(req, res) {
+  if (!currentUser().whatsapp) return res.status(403).json({ error: 'WhatsApp is not set up for your account.' }) // there is one number, the owner's
   const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM, USER_WHATSAPP_NUMBER } = process.env
 
   if (!TWILIO_ACCOUNT_SID || TWILIO_ACCOUNT_SID.startsWith('YOUR_')) {

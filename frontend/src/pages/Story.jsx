@@ -3,6 +3,7 @@ import { api } from '../lib/api'
 import { usePush } from '../hooks/usePush'
 import { useRenders, loadRenders } from '../hooks/useJack'
 import { reaction } from '../modules/jack/jackLogic'
+import { account } from '../lib/account'
 import AvatarStudio from '../modules/jack/AvatarStudio'
 import JackChat from '../modules/jack/JackChat'
 import ChapterCover from '../modules/story/ChapterCover'
@@ -51,7 +52,7 @@ export default function Story({ onNavigate, focus }) {
       {push.status === 'off' && <button onClick={push.enable} className="quiet mt-2 w-full min-h-[46px] px-4 rounded-[16px]">Turn on 5am chapters and the 9:45 nudge</button>}
       {push.status === 'blocked' && <p className="mt-2 text-[12px] text-zinc-400">Notifications are blocked. Allow them for this app in your phone's settings, then reopen it.</p>}
       {data && <PastChapters today={chapter.chapter_date} onOpen={setOpen} />}
-      <button onClick={() => setStudio(true)} className="tap mt-3 w-full h-11 font-bold text-acc">{renders.length ? 'Change your Jack' : 'Make Jack look like you'}</button>
+      {(renders.length > 0 || account()?.pictures) && <button onClick={() => setStudio(true)} className="tap mt-3 w-full h-11 font-bold text-acc">{renders.length ? 'Change your Jack' : 'Make Jack look like you'}</button>}
       {studio && <AvatarStudio onClose={() => setStudio(false)} onDone={loadRenders} />}
       {open && <ChapterReader chapter={open} physique={body?.physique} onDone={done} onClose={() => setOpen(null)} />}
     </div>

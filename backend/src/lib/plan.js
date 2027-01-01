@@ -1,6 +1,6 @@
 // The personal plan: meals, sessions, lighter weeks and story background. It lives in the database, never in this
-// public code, so each copy of the app holds only its own person's plan.
-const { supabase } = require('./supabase')
+// public code, and each person has their own.
+const { supabase, currentUser } = require('./supabase')
 
 // What a new person starts with: nothing prescribed, no food targets
 const EMPTY = {
@@ -16,14 +16,16 @@ const EMPTY = {
 }
 
 const CACHE_MS = 60e3
-let cache = null // { plan, at }
+const cache = new Map() // person's id -> { plan, at }
 
 async function getPlan() {
-  if (cache && Date.now() - cache.at < CACHE_MS) return cache.plan
+  const { id } = currentUser(), kept = cache.get(id)
+  if (kept && Date.now() - kept.at < CACHE_MS) return kept.plan
   const { data, error } = await supabase.from('personal_plan').select('plan').eq('id', 1).maybeSingle()
   if (error) throw new Error(error.message)
-  cache = { plan: { ...EMPTY, ...(data?.plan || {}) }, at: Date.now() }
-  return cache.plan
+  const plan = { ...EMPTY, ...(data?.plan || {}) }
+  cache.set(id, { plan, at: Date.now() })
+  return plan
 }
 
 module.exports = { getPlan, EMPTY }

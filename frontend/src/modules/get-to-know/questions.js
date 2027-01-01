@@ -28,7 +28,7 @@ export const SCREENS = [
     chips('focus', 'Focus', ['Body', 'Business', 'Mind', 'Money', 'Personal life'], 2, { quiet: true }),
     { id: 'win', label: "It's 90 days from now and it worked. What's different?", kind: 'text', rows: 4, placeholder: 'I wake up and…' }] },
   { title: 'What usually knocks you off track?', hint: 'Pick all that fit.', fields: [
-    chips('slip', 'What knocks you off', ['Phone late at night', 'Overthinking', 'A bad day at the factory', 'Stress eating', 'Poor sleep', 'Money worry', 'Skipping one day, then a week', 'Something private'], 99, { quiet: true })] },
+    chips('slip', 'What knocks you off', ['Phone late at night', 'Overthinking', 'A bad day at work', 'Stress eating', 'Poor sleep', 'Money worry', 'Skipping one day, then a week', 'Something private'], 99, { quiet: true })] },
   { title: 'How should I coach you?', hint: 'You can switch this any day.', fields: [
     chips('style', 'Style', ['Supportive', 'Balanced', 'Tough love'], 1),
     chips('miss', 'After a missed day', ['Push me hard', 'Ask what happened', 'Make tomorrow smaller'], 1),

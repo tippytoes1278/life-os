@@ -107,7 +107,7 @@ async function render(req, res) {
     const path = kind === 'master' ? 'master.png' : `body_m${muscle}_f${fat}.png`
     const up = await store().upload(path, Buffer.from(img.data, 'base64'), { contentType: img.mime, upsert: true })
     if (up.error) throw new Error(up.error.message)
-    const { error } = await supabase.from('avatar_renders').upsert({ kind, muscle: kind === 'master' ? 50 : muscle, fat: kind === 'master' ? 40 : fat, path, model: img.model }, { onConflict: 'kind,muscle,fat' })
+    const { error } = await supabase.from('avatar_renders').upsert({ kind, muscle: kind === 'master' ? 50 : muscle, fat: kind === 'master' ? 40 : fat, path, model: img.model }, { onConflict: 'user_id,kind,muscle,fat' })
     if (error) throw new Error(error.message)
     const [one] = await signed([{ kind, muscle, fat, path }])
     res.json({ ok: true, ...one })
@@ -122,7 +122,7 @@ async function choose(req, res) {
   const pic = STYLES[look] && await readImage(`${req.body.trial ? 'trial' : 'style'}_${look}.png`)
   if (!pic) return res.status(400).json({ error: 'Make the comparison first.' })
   const up = await store().upload('master.png', Buffer.from(pic.data, 'base64'), { contentType: pic.mime, upsert: true })
-  const row = up.error ? up : await supabase.from('avatar_renders').upsert({ kind: 'master', muscle: 50, fat: 40, path: 'master.png' }, { onConflict: 'kind,muscle,fat' })
+  const row = up.error ? up : await supabase.from('avatar_renders').upsert({ kind: 'master', muscle: 50, fat: 40, path: 'master.png' }, { onConflict: 'user_id,kind,muscle,fat' })
   const { error } = row.error ? row : await supabase.from('avatar_profile').update({ style: look }).eq('id', 1)
   if (error) return res.status(500).json({ error: error.message })
   res.json({ ok: true })

@@ -1,5 +1,5 @@
 // Production: the backend runs as a Vercel function on the same domain, so calls go to /api/...
-// Local dev: Vite passes /api on to the Express server (see vite.config.js), so the passcode cookie works there too.
+// Local dev: Vite passes /api on to the Express server (see vite.config.js), so the sign-in cookie works there too.
 export const API_URL = ''
 
 // All data goes through the backend: the browser never talks to the database itself.

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../../lib/api'
+import { account } from '../../lib/account'
 
 // The review uses *bold* headers (WhatsApp style); show them as real headings
 function ReviewText({ text }) {
@@ -43,7 +44,7 @@ export default function ReviewCard() {
           <ReviewText text={review} />
           <div className="mt-6 grid grid-cols-2 gap-2.5">
             <button onClick={generate} disabled={busy} className="tap h-11 rounded-[16px] bg-card font-extrabold text-zinc-50">{busy ? 'Rewriting…' : 'Rewrite'}</button>
-            <button onClick={send} disabled={wa.state === 'sending' || wa.state === 'sent'} className="tap h-11 rounded-[16px] bg-sage text-ink font-black">{wa.state === 'sending' ? 'Sending…' : wa.state === 'sent' ? 'Sent' : 'Send to WhatsApp'}</button>
+            {account()?.whatsapp && <button onClick={send} disabled={wa.state === 'sending' || wa.state === 'sent'} className="tap h-11 rounded-[16px] bg-sage text-ink font-black">{wa.state === 'sending' ? 'Sending…' : wa.state === 'sent' ? 'Sent' : 'Send to WhatsApp'}</button>}
           </div>
           {wa.msg && <p className={`mt-3 text-sm ${wa.state === 'error' ? 'text-danger' : 'text-zinc-400'}`}>{wa.msg}</p>}
         </article>

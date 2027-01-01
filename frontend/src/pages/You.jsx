@@ -10,6 +10,7 @@ import ReviewCard from '../modules/weekly-review/ReviewCard'
 import WeightGraph from '../modules/daily-checkin/WeightGraph'
 import CheckinHistory from '../modules/daily-checkin/CheckinHistory'
 import CheckinFlow from '../modules/daily-checkin/CheckinFlow'
+import AccountPanel from '../modules/account/AccountPanel'
 import Icon from '../components/Icon'
 import Toast from '../components/Toast'
 
@@ -60,6 +61,7 @@ export default function You() {
           <span className="flex-1"><b className="block text-[14px]">About you</b><span className="block text-[12px] text-zinc-400">{profile.completed ? 'See or change your answers' : 'Eight short questions'}</span></span><Icon name="right" className="w-4 h-4" />
         </button>
       )}
+      <AccountPanel />
       {asking && <GetToKnow initial={profile.answers} redo={profile.completed} onClose={() => setAsking(false)} />}
       {weigh && <CheckinFlow kind="weigh" lastWeight={weight} onSave={saveWeight} onClose={() => setWeigh(false)} />}
       {saved && <Toast text="Weight saved" />}

@@ -13,19 +13,19 @@ const photoRoutes   = require('./routes/photos')
 const bodyRoutes    = require('./routes/body')
 const profileRoutes = require('./routes/profile')
 const planRoutes    = require('./routes/plan')
-const lockRoutes    = require('./routes/lock')
-const { ready, requireOpen } = require('./lib/lock')
+const accountRoutes = require('./routes/account')
+const { signedIn } = require('./lib/session')
 
 const app = express()
 app.use(express.json({ limit: '10mb' }))
 
-// Open to everyone: the passcode itself, the health check and the Vercel crons
-app.use('/api/lock',     lockRoutes)
+// Open to everyone: signing in, the health check and the Vercel crons
+app.use('/api/account',  accountRoutes)
 app.use('/api/cron',     cronRoutes)
-app.get(['/health', '/api/health'], health) // also hit by monitoring; says nothing about his logs
+app.get(['/health', '/api/health'], health) // also hit by monitoring; says nothing about anyone's logs
 
-// Everything below needs the passcode
-app.use('/api', ready, requireOpen)
+// Everything below runs as the signed-in person and only reaches their own rows and files
+app.use('/api', signedIn)
 app.use('/api/profile',  profileRoutes)
 app.use('/api/plan',     planRoutes)
 app.use('/api/checkins', checkinRoutes)
@@ -38,12 +38,12 @@ app.use('/api/avatar',   avatarRoutes)
 app.use('/api/photos',   photoRoutes)
 app.use('/api/body',     bodyRoutes)
 
-const { supabase, keyKind } = require('./lib/supabase')
+const { admin, keyKind } = require('./lib/supabase')
 const { istDateStr } = require('./lib/time')
 
 // Health check: confirms the server is up and the database answers
 async function health(req, res) {
-  const { error } = await supabase.from('habits').select('id', { head: true, count: 'exact' })
+  const { error } = await admin.from('habits').select('id', { head: true, count: 'exact' })
   res.status(error ? 503 : 200).json({ ok: !error, db: error ? error.message : 'ok', key: keyKind, today: istDateStr() })
 }
 

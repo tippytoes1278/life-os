@@ -2,6 +2,7 @@
 // unless GEMINI_IMAGE_MODEL pins one.
 const BASE = 'https://generativelanguage.googleapis.com/v1beta'
 const key = () => process.env.GEMINI_API_KEY
+const { admin, currentUser } = require('../supabase')
 
 let cachedModel = null
 
@@ -24,6 +25,10 @@ async function imageModel() {
 
 // images: [{ mime, data(base64) }]. Returns { mime, data } of the first image in the reply.
 async function generateImage(prompt, images = [], aspectRatio = '2:3') {
+  // Each picture costs the owner money, so everyone else has an allowance (members.pictures_left)
+  const { data: allowed, error } = await admin.rpc('take_picture', { who: currentUser().id })
+  if (error) throw new Error(error.message)
+  if (!allowed) throw new Error('Pictures of Jack are not switched on for your account yet.')
   const model = await imageModel()
   const body = {
     contents: [{ parts: [{ text: prompt }, ...images.map((i) => ({ inline_data: { mime_type: i.mime, data: i.data } }))] }],

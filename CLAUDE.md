@@ -21,7 +21,7 @@ All modules use localStorage. Bottom nav wires all four together.
 ## Phase 2 — Integrations
 
 1. ✅ Supabase — real persistence, all 4 tables live
-2. Cloudinary — photo uploads (fitness progress photos)
+2. ✅ Progress photos: private Supabase storage (Cloudinary retired Jan 2027)
 3. ✅ Claude API — AI-generated weekly review via POST /api/review/generate
 4. ✅ Twilio — WhatsApp delivery of weekly review
 
@@ -36,9 +36,13 @@ All modules use localStorage. Bottom nav wires all four together.
 ## Access and personal answers
 
 - The repo is public. Never commit personal answers, health details, anyone's plan or keys.
-- The personal plan (meals, portions, sessions and their order, lighter weeks, food-point protein, story background) is one private row in personal_plan, read by backend/src/lib/plan.js and GET /api/plan. components/PlanGate.jsx loads it before App, so the files in frontend/src/data can read it as they load: never import those files from main.jsx, PasscodeGate or PlanGate. No row = an empty plan with no food targets. To change someone's meals or training, update the row, not the code.
-- All tables have row-level security on with no policies. The browser never talks to Supabase: it calls /api through `api()` in frontend/src/lib/api.js, and the backend uses SUPABASE_SERVICE_ROLE_KEY. New tables must enable RLS in their migration.
-- One passcode opens the app (backend/src/lib/lock.js, frontend modules/lock). Every /api route except /api/lock, /api/health and /api/cron needs its cookie. Forgotten passcode: `delete from app_lock;`, then he chooses a new one.
+- The personal plan (meals, portions, sessions and their order, lighter weeks, food-point protein, story background) is one private row per person in personal_plan, read by backend/src/lib/plan.js and GET /api/plan. components/PlanGate.jsx loads it before App, so the files in frontend/src/data can read it as they load: never import those files from main.jsx, AccountGate or PlanGate. No row = an empty plan with no food targets. To change someone's meals or training, update the row, not the code.
+- Accounts (Jan 2027): email + password (Supabase Auth, signed in by the backend, one httpOnly cookie: lib/session.js). Nobody can sign up alone: the owner makes a one-time link in the You tab. The first account is made from the old passcode (`app_lock`, lib/lock.js) and takes over all earlier logs.
+- Every personal table has `user_id uuid default auth.uid()`, row-level security and the `own_rows` policy (migration 021). New tables must copy that, and upserts need `user_id` in `onConflict`.
+- backend/src/lib/supabase.js: `supabase` acts as the signed-in person (rows and files are theirs only), so queries need no user filter. `admin` sees everyone: only for accounts, the crons' sign-in and the health check. Anything kept in the server's memory must be keyed by `currentUser().id`.
+- Files: private buckets `avatar` and `progress`, one folder per person, added by the wrapper in supabase.js.
+- `members`: who may use the app, WhatsApp on/off (one number, the owner's), and pictures_left for Jack (0 for new people, null = no limit, checked in avatar/gemini.js).
+- Sign-out wipes localStorage (frontend/src/lib/account.js), so drafts never reach the next person on that phone. The browser never talks to Supabase: it calls /api through `api()`.
 - Get-to-know-you questions: modules/get-to-know/questions.js. Answers sit in user_profile and reach the story, weekly review, meal scan and crons through backend/src/lib/profile.js. Edit them from the You tab.
 
 ## Life OS 2.0 — The Story

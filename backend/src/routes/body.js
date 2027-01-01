@@ -37,7 +37,7 @@ router.post('/check', async (req, res) => {
     if (v !== null && !(Number(v) >= lo && Number(v) <= hi)) return res.status(400).json({ error: `${k} must be ${lo} to ${hi}` })
     row[k] = v === null ? null : Number(v)
   }
-  const { data, error } = await supabase.from('body_checks').upsert({ check_date: istDateStr(), ...row }, { onConflict: 'check_date' }).select().single()
+  const { data, error } = await supabase.from('body_checks').upsert({ check_date: istDateStr(), ...row }, { onConflict: 'user_id,check_date' }).select().single()
   if (error) return res.status(500).json({ error: error.message })
   res.status(201).json(data)
 })

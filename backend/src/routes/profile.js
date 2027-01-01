@@ -12,7 +12,7 @@ router.put('/', async (req, res) => {
   const { answers } = req.body || {}
   if (!answers || typeof answers !== 'object' || Array.isArray(answers) || JSON.stringify(answers).length > 10000) return res.status(400).json({ error: 'answers must be a small object' })
   const now = new Date().toISOString()
-  const { error } = await supabase.from('user_profile').upsert({ id: 1, answers, completed_at: now, updated_at: now }, { onConflict: 'id' })
+  const { error } = await supabase.from('user_profile').upsert({ id: 1, answers, completed_at: now, updated_at: now }, { onConflict: 'user_id,id' })
   if (error) return res.status(500).json({ error: error.message })
   res.json({ answers, completed: true })
 })

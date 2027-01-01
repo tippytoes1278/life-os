@@ -29,7 +29,7 @@ async function ensureChapter(date = istDateStr()) {
   const chapter   = await writeChapter({ episode, yesterday, gapDays: avatar.gapDays, avatar, recent: (recentRes.data || []).reverse(), todayDate: date, plan, about, story })
 
   const row = { chapter_date: date, episode, title: chapter.title, body: chapter.body, mission: chapter.mission, scores: yesterday || {} }
-  const { data, error } = await supabase.from('story_chapters').upsert(row, { onConflict: 'chapter_date', ignoreDuplicates: true }).select().maybeSingle()
+  const { data, error } = await supabase.from('story_chapters').upsert(row, { onConflict: 'user_id,chapter_date', ignoreDuplicates: true }).select().maybeSingle()
   if (error) throw new Error(error.message)
   return data || row
 }
