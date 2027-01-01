@@ -1,3 +1,4 @@
+import { quiet } from '../../lib/plan'
 import GrowView from './GrowView'
 import PlanView from './PlanView'
 import CheckView from './CheckView'
@@ -9,6 +10,7 @@ const VIEWS = [['talk', 'Coach'], ['grow', 'Grow'], ['plan', 'Plan'], ['check', 
 // The switch at the top of the Jack tab. A dot on Weekly when the last check is a week old.
 export function JackTabs({ view, onView }) {
   const g = useGrow(), last = g?.marks?.[g.marks.length - 1], due = g?.marks && (!last || daysBetween(last.check_date, g.today) >= 7)
+  if (quiet()) return null // weight and body fat are left out for them
   return (
     <div role="tablist" aria-label="Jack" className="grid grid-cols-4 rounded-full bg-tint p-[3px]">
       {VIEWS.map(([id, name]) => <button key={id} role="tab" aria-selected={view === id} onClick={() => onView(id)} className={`tap relative h-9 rounded-full font-bold ${view === id ? 'bg-deep text-white' : 'text-zinc-50'}`}>{name}{id === 'check' && due && <span className="absolute top-2 ml-0.5 w-[7px] h-[7px] rounded-full bg-acc" aria-label=", due" />}</button>)}

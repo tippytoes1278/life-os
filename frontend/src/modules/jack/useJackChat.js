@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../../lib/api'
 import { localDateStr } from '../../lib/date'
 import { readSchedule } from '../../lib/schedule'
+import { quiet } from '../../lib/plan'
 import { MEAL_PLAN } from '../../data/mealTemplates'
 
 // Today's talk with Jack. Kept on this device until tomorrow; the server never stores it.
@@ -11,7 +12,7 @@ function saved() {
 }
 const context = () => ({
   exercises: readSchedule().plan.exercises.map((e) => e.name),
-  swaps: MEAL_PLAN.filter((m) => m.swap).map((m) => `${m.swap.name} (${m.swap.calories} kcal, ${m.swap.protein} g protein) in place of ${m.name}`),
+  swaps: MEAL_PLAN.filter((m) => m.swap).map((m) => quiet() ? `${m.swap.name} in place of ${m.name}` : `${m.swap.name} (${m.swap.calories} kcal, ${m.swap.protein} g protein) in place of ${m.name}`),
 })
 
 export function useJackChat() {
@@ -26,8 +27,8 @@ export function useJackChat() {
     const before = lines
     setLines([...before, { from: 'you', text: message }]); setBusy(true); setError('')
     try {
-      const { reply } = await api('story/chat', { method: 'POST', body: { message, history: before.slice(-10), context: context() } })
-      keep([...before, { from: 'you', text: message }, { from: 'jack', text: reply }])
+      const { reply, card } = await api('story/chat', { method: 'POST', body: { message, history: before.slice(-10).map(({ from, text }) => ({ from, text })), context: context() } })
+      keep([...before, { from: 'you', text: message }, { from: 'jack', text: reply, ...(card && { card }) }])
       setBusy(false)
       return true
     } catch {
@@ -35,5 +36,7 @@ export function useJackChat() {
       return false
     }
   }
-  return { lines, busy, error, ask }
+  // What became of a suggested change, kept with the line it came in. Only the newest one can be undone.
+  const mark = (i, state) => keep(lines.map((l, k) => (!l.card ? l : k === i ? { ...l, card: { ...l.card, state, latest: state === 'changed' } } : { ...l, card: { ...l.card, latest: false } })))
+  return { mark, lines, busy, error, ask }
 }

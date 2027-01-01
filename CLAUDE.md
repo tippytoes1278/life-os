@@ -45,6 +45,17 @@ All modules use localStorage. Bottom nav wires all four together.
 - Sign-out wipes localStorage (frontend/src/lib/account.js), so drafts never reach the next person on that phone. The browser never talks to Supabase: it calls /api through `api()`.
 - Get-to-know-you questions: modules/get-to-know/questions.js. Answers sit in user_profile and reach the story, weekly review, meal scan and crons through backend/src/lib/profile.js. Edit them from the You tab.
 
+## Setting yourself up (Jan 2027)
+
+- New people are set up by Jack: modules/setup/ (six short screens, then the plan, one yes). Everyone types their own age first. Someone who already had a plan in personal_plan (the owner) keeps the eight questions and is never offered this.
+- Server: backend/src/lib/setup/. limits.js holds the fixed rules (calorie floor, pace, healthy weight, under 18, health, allergies) and runs on every draft, chat change and approval, so neither the AI nor the person can get round it. Never loosen it to make a plan fit. foods.js, library.js and moves.js are the only food and exercises a plan may use, and amounts and macros are worked out here, never by the AI.
+- jack.js asks Claude for the plan. If the answer breaks a rule twice, the library fills in, so there is always a safe plan.
+- Draft first (plan_drafts), live only on approval, old versions in plan_history for undo (migration 023, after 022). Changes from the chat are drafts too: modules/jack/ChangeCard.jsx.
+- `plan.setup.noNumbers` (under 18 or a health condition): no calories, macros, weight or body fat on any screen. Check `quiet()` from lib/plan.js when you add a screen that shows one. `plan.setup.hold` is what waits for a doctor or a parent.
+- `plan.area` is the person's own third area with three daily steps (area_logs). It takes the place of Business for them: points, Today label, story.
+- lib/plan.js is read once at load, so a new plan restarts the app: `restartWith(plan)`.
+- Tests: `node test/setup.test.js` and `node test/jack.test.js` in backend/.
+
 ## Life OS 2.0 — The Story
 
 - Avatar "Jack" with three tracks (Gym, Business, Lifestyle). Daily process points 0–3 per track: backend/src/lib/story/score.js

@@ -49,7 +49,7 @@ export default function Stage({ look, pins, part, onPart, panel }) {
         return (
           <button key={k} ref={(b) => { refs.current[k] = b }} onClick={() => { navigator.vibrate?.(8); onPart(k) }} aria-label={`${label}: ${pin.value}${pin.unit || ''}`}
             className={`absolute z-[2] w-[78px] min-h-[52px] text-left text-zinc-50 transition-opacity duration-200 ${side === 'l' ? 'left-3.5' : 'right-3.5'} ${hide}`} style={{ top: `${y}%` }}>
-            <span className="block text-[12px] leading-tight text-zinc-400">{label}</span>
+            <span className="block text-[12px] leading-tight text-zinc-400 truncate">{label}</span>
             <span className="block mb-1 text-[11.5px] leading-tight whitespace-nowrap"><b className="num text-[19px]">{pin.value}</b>{pin.unit}</span>
             {pin.chart}
           </button>

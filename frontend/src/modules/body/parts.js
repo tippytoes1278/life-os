@@ -1,3 +1,5 @@
+import { getPlan } from '../../lib/plan'
+
 // Where each part of the day sits on Jack. `at` is a point on his picture (0 to 1), `z` how far the camera moves in,
 // `side` and `y` where its label stands on the stage (percent from the top).
 export const PARTS = {
@@ -11,7 +13,7 @@ export const PARTS = {
   arms:      { label: 'Arms',       side: 'r', y: 34, at: [0.88, 0.33],  z: 1.7 },
   abs:       { label: 'Abs',        side: 'r', y: 50, at: [0.57, 0.39],  z: 1.7 },
   habits:    { label: 'Habits',     side: 'r', y: 66, at: [0.93, 0.56],  z: 1.7 },
-  moves:     { label: 'Moves',      side: 'r', y: 82, at: [0.68, 0.9],   z: 1.5 },
+  moves:     { label: getPlan().area?.label || 'Moves',      side: 'r', y: 82, at: [0.68, 0.9],   z: 1.5 },
 }
 
 // Spots that glow on the Train tab, and how far down to look

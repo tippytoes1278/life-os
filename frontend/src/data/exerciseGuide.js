@@ -1,3 +1,5 @@
+import { getPlan } from '../lib/plan'
+
 // What the guided workout knows about each exercise.
 //   demo    the drawing in modules/fitness-log/demo/poses.js
 //   reps    the range used when it comes in as a swap
@@ -42,6 +44,22 @@ export const GUIDE = {
   'Squat 90°': g('squat', 'Quads', [8, 10], 'Hold one dumbbell at your chest. Stop at 90 degrees.', { why: 'Only needs one dumbbell' }),
   'Back extension': g('backext', 'Hamstrings and lower back', [10, 15], 'Come up until your body is straight, no further.', { free: true, why: 'Your own weight is enough' }),
   'Seated Calf Raise': g('seatcalf', 'Calves', [10, 15], 'Pause for one second at the top.', { why: 'Sitting down, if standing is uncomfortable' }),
+  // At home: a chair, a table, a backpack and bands
+  'Table Push-Up': g('tablepush', 'Chest', [6, 12], 'Hands on a table that can\u2019t slide. Body straight, chest to the edge.', { free: true, why: 'No weights needed' }),
+  'Chair Squat': g('chairsquat', 'Quads', [10, 15], 'Sit back until you touch the chair, then stand. No dropping.', { free: true, why: 'The chair stops you going too deep' }),
+  'Band Kickback': g('kickback', 'Glutes', [12, 15], 'Hold the chair. Push your heel back, hips still.', { free: true, why: 'No knee bend under load' }),
+  'Backpack Deadlift': g('bagdeadlift', 'Hamstrings and glutes', [10, 12], 'Hips back, back flat. Stop when the bag reaches your shins.', { free: true, why: 'Fill the bag with books' }),
+  'Glute Bridge': g('bridge', 'Glutes', [12, 20], 'Push through your heels. Squeeze at the top for one second.', { free: true, why: 'Lying down, kind to your back' }),
+  'Band Pushdown': g('bandpushdown', 'Triceps', [12, 15], 'Band over a closed door. Elbows stay at your sides.', { free: true, why: 'No pressing' }),
+  'Band Pulldown': g('bandpulldown', 'Back', [10, 15], 'Band over a closed door. Elbows to your pockets.', { free: true, why: 'Works the same muscles as a pull-up' }),
+  'Band Straight-Arm Pull': g('straightarm', 'Lats', [12, 15], 'Arms long. Sweep the band down to your thighs.', { free: true, why: 'Nothing held overhead' }),
+  'Band Row': g('bandrow', 'Upper back', [10, 15], 'Band round a fixed post. Squeeze your shoulder blades.', { free: true, why: 'Steady pull, no weights' }),
+  'Band Lateral Raise': g('bandlat', 'Side shoulder', [12, 15], 'Stand on the band. Shoulder height, no higher.', { free: true, why: 'Stand on the band and lift' }),
+  'Band Pull-Apart': g('pullapart', 'Rear shoulder', [12, 15], 'Arms at chest height. Pull the band wide, slowly.', { free: true, why: 'Kind to sore shoulders' }),
+  'Backpack Curl': g('bagcurl', 'Biceps', [10, 12], 'Hold the top strap. Elbows still, no swinging.', { free: true, why: 'Fill the bag with books' }),
+  'Band Hammer Curl': g('bandcurl', 'Biceps', [12, 15], 'Stand on the band, thumbs up all the way.', { free: true, why: 'Straight wrists' }),
+  'Dead Bug': g('deadbug', 'Abs', [8, 12], 'Lower back stays on the floor. One arm and the other leg, slowly.', { free: true, why: 'Lying down, kind to your back' }),
+  'Bodyweight Calf Raise': g('calffree', 'Calves', [12, 20], 'All the way up, pause, slowly down. Hold a chair for balance.', { free: true, why: 'No machine needed' }),
 }
 
 // Same muscle, and none is a barbell bench, an overhead press or a knee bend past 90 degrees
@@ -66,13 +84,31 @@ const SWAPS = {
   'DB Split Squat 90°': ['Leg Press', 'Squat 90°'],
   'Hip Thrust': ['Romanian Deadlift', 'Back extension'],
   'Leg Curl': ['Romanian Deadlift', 'Back extension'],
-  'Reverse Crunch': ['Cable Crunch'],
+  'Reverse Crunch': ['Cable Crunch', 'Dead Bug'],
+  'Machine Chest Press': ['Incline DB Press', 'Low-to-High Cable Fly'],
+  'Neutral-Grip Pulldown': ['Lat pull down', 'Seated Cable Rows'],
+  'Table Push-Up': ['Band Pushdown'],
+  'Chair Squat': ['Band Kickback', 'Glute Bridge'],
+  'Band Kickback': ['Glute Bridge', 'Chair Squat'],
+  'Backpack Deadlift': ['Glute Bridge'],
+  'Glute Bridge': ['Backpack Deadlift', 'Band Kickback'],
+  'Band Pulldown': ['Band Straight-Arm Pull', 'Band Row'],
+  'Band Straight-Arm Pull': ['Band Pulldown', 'Band Row'],
+  'Band Row': ['Band Straight-Arm Pull', 'Band Pull-Apart'],
+  'Band Lateral Raise': ['Band Pull-Apart'],
+  'Band Pull-Apart': ['Band Lateral Raise', 'Band Row'],
+  'Backpack Curl': ['Band Hammer Curl'],
+  'Band Hammer Curl': ['Backpack Curl'],
+  'Dead Bug': ['Reverse Crunch'],
 }
+
+// What an injury or the place rules out (personal_plan.avoid) is never offered
+const { avoid = [] } = getPlan()
 
 // What `ex` can become: its swaps, and the planned exercise if it was already swapped. Never one that is already in the session.
 export function swapsFor(ex, exercises) {
   const slot = ex.slot || ex.name
-  return [slot, ...(SWAPS[slot] || [])].filter((n) => GUIDE[n] && !exercises.some((e) => e.name === n))
+  return [slot, ...(SWAPS[slot] || [])].filter((n) => GUIDE[n] && !avoid.includes(n) && !exercises.some((e) => e.name === n))
 }
 
 export const videoFor = (name) => (GUIDE[name]?.v ? `https://www.youtube.com/watch?v=${GUIDE[name].v}`
@@ -81,7 +117,12 @@ export const videoFor = (name) => (GUIDE[name]?.v ? `https://www.youtube.com/wat
 // The warm-up comes before the first lift and is never saved
 export function warmUpFor(plan) {
   const first = plan.exercises[0].name
-  const light = [[`${first}, very light`, '10 easy reps'], [`${first}, a bit heavier`, '6 easy reps']]
+  const light = GUIDE[first]?.free ? [[`${first}, slow and easy`, '8 reps, half effort']] : [[`${first}, very light`, '10 easy reps'], [`${first}, a bit heavier`, '6 easy reps']]
+  // At home there is no cable for the shoulder warm-up
+  if (plan.type !== 'Legs' && plan.exercises.every((e) => GUIDE[e.name]?.free)) {
+    return { demo: 'pullapart', muscle: 'Shoulders', video: videoFor('Band pull-apart'), line: '4 min, wake the body up', tip: 'Loose and easy. Nothing here should feel like work.',
+      steps: [['March on the spot', '2 minutes'], ['Light band pull-aparts', '15 slow reps'], ...light] }
+  }
   if (plan.type !== 'Legs') {
     return { demo: 'rotate', muscle: 'Rotator cuff', video: videoFor('Standing cable external rotation'), line: '5 min, shoulders first',
       tip: 'Elbow pinned to your side. Light and slow. This gets your shoulders ready.',
@@ -89,7 +130,7 @@ export function warmUpFor(plan) {
   }
   return { demo: GUIDE[first].demo, muscle: GUIDE[first].muscle, video: videoFor(first), line: '8 min, get the legs warm',
     tip: 'Get warm first, then two light sets so your knees know what is coming.',
-    steps: [['Easy bike or walk', '5 minutes, you can still talk'], ...light] }
+    steps: [['Easy bike, walk or march', '5 minutes, you can still talk'], ...light] }
 }
 
 // 1 to 5, saved with each exercise. `ramp` is what Jack says in the lighter weeks, `full` after them.

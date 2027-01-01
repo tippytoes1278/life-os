@@ -1,5 +1,6 @@
 // The questions, one per screen. Each gets { v: all answers, set(field, value), next }.
 import { Face, Battery, MOODS, ENERGIES } from './scales'
+import { getPlan } from '../../lib/plan'
 import Icon from '../../components/Icon'
 
 const buzz = (n = 6) => navigator.vibrate?.(n)
@@ -40,7 +41,7 @@ export function Weight({ v, set, start }) {
   )
 }
 
-const HINTS = ['The one that moves the business', 'Second', 'Third (optional)']
+const HINTS = [getPlan().area ? 'The one that matters most' : 'The one that moves the business', 'Second', 'Third (optional)']
 export function Moves({ v, set }) {
   return (
     <div className="panel px-3.5">

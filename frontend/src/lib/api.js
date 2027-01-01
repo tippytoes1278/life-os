@@ -10,6 +10,6 @@ export async function api(path, { method = 'GET', body } = {}) {
     ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
   })
   const data = res.status === 204 ? null : await res.json().catch(() => null)
-  if (!res.ok) throw new Error(data?.error || `Server error ${res.status}`)
+  if (!res.ok) throw Object.assign(new Error(data?.error || `Server error ${res.status}`), { status: res.status })
   return data
 }

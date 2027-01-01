@@ -3,6 +3,7 @@ import { api } from '../lib/api'
 import { usePush } from '../hooks/usePush'
 import { useRenders, loadRenders } from '../hooks/useJack'
 import { reaction } from '../modules/jack/jackLogic'
+import { quiet } from '../lib/plan'
 import { account } from '../lib/account'
 import AvatarStudio from '../modules/jack/AvatarStudio'
 import JackChat from '../modules/jack/JackChat'
@@ -23,7 +24,7 @@ export default function Story({ onNavigate, focus }) {
   const [error, setError] = useState('')
   const [open, setOpen]   = useState(null) // the chapter being read
   const [studio, setStudio] = useState(false)
-  const [view, setView] = useState(VIEWS.includes(focus) ? focus : 'talk')
+  const [view, setView] = useState(VIEWS.includes(focus) && !quiet() ? focus : 'talk')
   const push = usePush(), renders = useRenders()
 
   useEffect(() => {

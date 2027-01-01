@@ -1,6 +1,8 @@
 import Icon from '../../components/Icon'
 import { Bars, Spark } from '../../components/Charts'
 import Habits from '../habit-tracker/Habits'
+import AreaPanel from '../setup/AreaPanel'
+import { quiet } from '../../lib/plan'
 import { PARTS } from './parts'
 import { liftsFor, proteinByDay } from './model'
 
@@ -49,13 +51,13 @@ function Fuel({ fuel, letters, onNavigate }) {
   const t = fuel.targets
   return (
     <>
-      <Bars values={proteinByDay(fuel.recent, fuel.totals.protein)} hi={t.protein} h={40} labels={letters} today color={ACC} />
+      {!quiet() && <Bars values={proteinByDay(fuel.recent, fuel.totals.protein)} hi={t.protein} h={40} labels={letters} today color={ACC} />}
       <div className="mt-2">
         {fuel.planned.filter((m) => m.plan).map((m) => {
           const had = fuel.had(m).length > 0
           return (
             <button key={m.meal_name} aria-pressed={had} disabled={fuel.busy} onClick={() => fuel.toggle(m)} className="w-full min-h-[40px] py-1 flex items-center gap-2.5 border-t border-line text-left text-zinc-50">
-              <span className="tick"><Icon name="check" className="w-3 h-3" weight={3.5} /></span><span className="flex-1 min-w-0 truncate">{m.meal_name}</span><b>{Math.round(m.protein_g)} g</b>
+              <span className="tick"><Icon name="check" className="w-3 h-3" weight={3.5} /></span><span className="flex-1 min-w-0 truncate">{m.meal_name}</span>{!quiet() && <b>{Math.round(m.protein_g)} g</b>}
             </button>
           )
         })}
@@ -79,7 +81,7 @@ function Muscle({ id, sets, history, letters, onNavigate }) {
   )
 }
 
-const VIEWS = { mind: Mind, lights: Lights, moves: Moves, fuel: Fuel, habits: ({ habits }) => <Habits h={habits} /> }
+const VIEWS = { mind: Mind, lights: Lights, moves: (p) => (p.area ? <AreaPanel {...p} /> : <Moves {...p} />), fuel: Fuel, habits: ({ habits }) => <Habits h={habits} /> }
 
 // The white card that slides up once the camera has reached a part of Jack
 export default function PartPanel({ part, pin, onClose, ...rest }) {
@@ -87,7 +89,7 @@ export default function PartPanel({ part, pin, onClose, ...rest }) {
   return (
     <div key={part} role="region" aria-label={PARTS[part].label} className="absolute inset-x-2.5 bottom-1 z-[4] max-h-[66%] overflow-y-auto rounded-[22px] bg-tint px-3.5 pb-3 animate-sheet-up">
       <header className="sticky top-0 z-[1] bg-tint pt-2.5 pb-2 flex items-center gap-2 text-zinc-50">
-        <h2 className="flex-1 text-xl font-black">{PARTS[part].label}</h2><p><b className="num text-[21px]">{pin.value}</b>{pin.unit}</p>
+        <h2 className="flex-1 min-w-0 truncate text-xl font-black">{PARTS[part].label}</h2><p><b className="num text-[21px]">{pin.value}</b>{pin.unit}</p>
         <button onClick={onClose} aria-label="Back to Jack" className="tap w-9 h-9 rounded-full bg-zinc-950 grid place-items-center"><Icon name="close" className="w-4 h-4" weight={2} /></button>
       </header>
       <View id={part} letters={rest.notes.map((d) => d.letter)} {...rest} />

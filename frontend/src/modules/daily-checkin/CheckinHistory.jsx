@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { localDateStr } from '../../lib/date'
+import { quiet } from '../../lib/plan'
 import { Face, Battery } from './scales'
 
 const date = (iso) => new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -22,7 +23,7 @@ function Day({ day: { morning, evening, weigh } }) {
     <details className="group border-t border-line first:border-0">
       <summary className="list-none cursor-pointer min-h-[44px] flex items-center gap-2.5">
         <span className="flex-1 flex items-baseline gap-2"><span className="font-bold text-zinc-50">{date((morning || evening).logged_at)}</span>
-          <span className="text-sm text-zinc-400">{[weight && `${weight} kg`, evening?.day_rating && `day ${evening.day_rating} out of 10`].filter(Boolean).join(', ')}</span></span>
+          <span className="text-sm text-zinc-400">{[weight && !quiet() && `${weight} kg`, evening?.day_rating && `day ${evening.day_rating} out of 10`].filter(Boolean).join(', ')}</span></span>
         {morning?.mood && <><Face n={morning.mood} className="w-5 h-5 text-zinc-50" /><Battery n={morning.energy} className="w-7 h-4 text-zinc-50" /></>}
         {!!more && <span className="text-lg text-zinc-400 transition-transform group-open:rotate-45" aria-hidden="true">+</span>}
       </summary>

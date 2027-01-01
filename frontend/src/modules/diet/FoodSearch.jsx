@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { quiet } from '../../lib/plan'
 import { useFoodDb, searchFoods } from '../../hooks/useFoodDb'
 
 const PORTIONS = [0.5, 1, 1.5, 2]
@@ -54,13 +55,13 @@ export default function FoodSearch({ mine = [], onFill }) {
               <button type="button" onClick={() => choose(f, 1)} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
                 <span className="min-w-0"><span className="block text-sm font-semibold text-zinc-100 truncate">{f.name}</span>
                   <span className="block text-[11.5px] text-zinc-500">{f.src === 'mine' ? 'Your meal' : `per ${f.unit}`}</span></span>
-                <span className="text-[11.5px] tabular-nums text-zinc-400 shrink-0"><span className="text-acc font-bold">{r1(f.p)}g</span> · {f.kcal} kcal</span>
+                {!quiet() && <span className="text-[11.5px] tabular-nums text-zinc-400 shrink-0"><span className="text-acc font-bold">{r1(f.p)}g</span> · {f.kcal} kcal</span>}
               </button>
             </li>
           ))}
         </ul>
       )}
-      {q.trim() && db && results.length === 0 && <p className="text-[11.5px] text-zinc-500 px-1">Not in the list. Snap a photo or type the macros below.</p>}
+      {q.trim() && db && results.length === 0 && <p className="text-[11.5px] text-zinc-500 px-1">Not in the list. Snap a photo or type its name below.</p>}
     </div>
   )
 }

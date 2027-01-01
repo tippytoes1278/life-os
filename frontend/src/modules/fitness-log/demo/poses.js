@@ -49,4 +49,20 @@ export const POSES = {
   // abs
   cablecrunch: { hip: [122, 150], sh: [134, 93], foot: [84, 197], to: { sh: [170, 119] }, lb: -1, ab: -1, h: [[20, -20], [22, -4]], w: 'rope', hot: 'abs', cable: [214, 12], gear: 'M240 200V10H214M220 200H260' },
   reversecrunch: { hip: [140, 180], sh: [82, 181], foot: [198, 152], to: { hip: [137, 170], foot: [158, 108] }, lb: -1, ab: 1, a: [134, 192], b: [134, 192], toe: 'shin', hot: 'abs' },
+  // at home: a chair, a table, a backpack and bands
+  tablepush: { hip: [128, 141], sh: [175, 106], foot: [58, 190], to: { hip: [136, 154], sh: [188, 128] }, lb: 1, leg: 44.4, ab: 1, a: [213, 158], b: [213, 158], hot: 'chest', gear: 'M190 168H280M204 168V200M266 168V200' },
+  chairsquat: { ...STAND, to: { hip: [122, 149], sh: [144, 95] }, ab: 1, h: [[44, 34], [58, 18]], hot: 'quad', gear: 'M78 168H124M84 168V200M118 168V200M80 168V112' },
+  kickback: { hip: [150, 112], sh: [160, 55], foot: [154, 196], back: [150, 196], to: { foot: [92, 176] }, leg: 42.4, lb: -1, ab: 1, a: [206, 98], b: [206, 98], hot: 'glute', gear: 'M208 106V200M208 160H254M248 160V200' },
+  bagdeadlift: { ...STAND, to: { hip: [124, 124], sh: [172, 92] }, ab: 1, h: [[9, 62], [1, 63]], w: 'bag', hot: 'ham' },
+  bridge: { hip: [140, 184], sh: [83, 184], foot: [190, 196], to: { hip: [141, 155], sh: [86, 174] }, lb: -1, ab: -1, a: [130, 197], b: [130, 197], up: true, hot: 'glute' },
+  bandpushdown: { ...STAND, e: [[155, 88], [154, 87]], ang: [-28, 76], w: 'grip', hot: 'upper', gear: 'M232 200V10M212 200H252', cable: [230, 14] },
+  bandpulldown: { ...SEAT, ab: 1, a: [158, 30], b: [142, 82], hot: 'back', cable: [226, 12], gear: `${CHAIR}M230 200V8M210 200H250`, w: 'grip' },
+  straightarm: { ...STAND, ab: 1, a: [212, 38], b: [174, 114], hot: 'back', cable: [254, 16], gear: 'M258 200V10M238 200H278', w: 'grip' },
+  bandrow: { ...STAND, ab: 1, a: [212, 76], b: [164, 92], hot: 'back', cable: [254, 82], gear: 'M258 200V10M238 200H278', w: 'grip' },
+  bandlat: { front: true, a: [180, 126], b: [233, 76], ab: -1, w: 'grip', hot: 'delt', both: true, cable: [150, 198] },
+  pullapart: { front: true, a: [170, 82], b: [234, 68], ab: 1, w: 'grip', hot: 'delt', both: true, cable: [150, 80] },
+  bagcurl: { ...CURL, w: 'bag' },
+  bandcurl: { ...CURL, w: 'grip', cable: [158, 198] },
+  deadbug: { hip: [140, 182], sh: [82, 183], foot: [196, 146], back: [192, 144], to: { foot: [228, 182] }, lb: -1, ab: 1, a: [86, 118], b: [32, 152], toe: 'shin', hot: 'abs' },
+  calffree: { ...STAND, leg: 38, hip: [150, 119], sh: [150, 61], foot: [150, 194], to: { hip: [150, 108], sh: [150, 50], foot: [150, 182] }, tiptoe: [162, 192], ab: 1, h: [[44, 46], [44, 57]], hot: 'calf', gear: 'M198 112V200M198 164H244M238 164V200' },
 }

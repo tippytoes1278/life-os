@@ -47,7 +47,7 @@ async function goLive(answers, content, from, habit) {
   forgetPlan(id)
   if (!saved) throw no(409, 'That plan changed. Look at the newest one.')
   if (!noNumbers(answers)) ok(await admin.from('avatar_profile').update({ baseline_weight: answers.now }).eq('user_id', id).is('baseline_weight', null))
-  return { plan: forScreen(plan), answers }
+  return { plan: forScreen(await getPlan({ fresh: true })), answers } // as stored, so the phone sees no difference later
 }
 
 const approve = route(async (req) => {

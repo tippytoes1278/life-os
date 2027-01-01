@@ -6,6 +6,8 @@ import Diet from './pages/Diet'
 import You from './pages/You'
 import Dock, { TABS } from './components/Dock'
 import GetToKnow from './modules/get-to-know/GetToKnow'
+import Setup from './modules/setup/Setup'
+import { getPlan } from './lib/plan'
 import { loadProfile, useProfile } from './lib/profile'
 import { loadSchedule } from './lib/schedule'
 import { localDateStr } from './lib/date'
@@ -25,6 +27,7 @@ export default function App() {
   const profile = useProfile()
   const [later, setLater] = useState(() => localStorage.getItem(LATER) === localDateStr())
   useEffect(() => { loadProfile(); loadSchedule() }, [])
+  const notNow = () => { localStorage.setItem(LATER, localDateStr()); setLater(true) }
   // 'today:evening' opens Today with the evening check-in, 'story:chapter' opens today's chapter
   const go = (target) => {
     const [t, f] = target.split(':')
@@ -41,9 +44,8 @@ export default function App() {
         {tab === 'you'   && <You />}
       </main>
       <Dock tab={tab} onChange={go} />
-      {profile && !profile.completed && !later && (
-        <GetToKnow initial={profile.answers} onClose={() => { localStorage.setItem(LATER, localDateStr()); setLater(true) }} />
-      )}
+      {/* Someone without a plan is set up by Jack; someone who has one only answers the eight questions */}
+      {profile && !profile.completed && !later && (getPlan().meals.length ? <GetToKnow initial={profile.answers} onClose={notNow} /> : <Setup onClose={notNow} />)}
     </div>
   )
 }

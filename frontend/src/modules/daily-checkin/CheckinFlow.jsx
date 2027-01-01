@@ -5,6 +5,7 @@ import Icon from '../../components/Icon'
 import Jack from '../../components/Jack'
 import { useFigure } from '../grow/JackFigure'
 import { place } from '../../lib/jack/figure'
+import { getPlan, quiet } from '../../lib/plan'
 import { Mood, Energy, Weight, Moves, Ticks, Wins, Rate, Better } from './steps'
 
 const STEPS = {
@@ -20,7 +21,7 @@ const STEPS = {
 // What the camera looks at while you answer: how far down Jack, and how close
 const LOOK = { mood: [0, 1], energy: [0.12, 1], weight: [0.2, 0.8], moves: [0.45, 0.9], ticks: [0.45, 0.9], wins: [0.04, 1], rate: [0, 0.8], better: [0, 1] }
 const FLOWS = {
-  morning: { steps: ['mood', 'energy', 'weight', 'moves'], end: 'Open the workshop', draft: 'draft_morning_checkin', blank: { mood: null, energy: null, todos: ['', '', ''], weight: '' },
+  morning: { steps: ['mood', 'energy', 'weight', 'moves'], end: getPlan().area ? 'Start the day' : 'Open the workshop', draft: 'draft_morning_checkin', blank: { mood: null, energy: null, todos: ['', '', ''], weight: '' },
     body: (v) => ({ mood: v.mood, energy: v.energy, todos: v.todos.filter((t) => t.trim()), weight_kg: Number(v.weight) || null }) },
   evening: { steps: ['ticks', 'wins', 'rate', 'better'], end: 'Lights out', draft: 'draft_evening_checkin', blank: { checked: [], wins: ['', null, null], rating: null, improvement: '' },
     body: (v) => ({ todos: v.checked, wins: v.wins.filter((w) => w?.trim()), day_rating: v.rating, improvement: v.improvement.trim() || null }) },
@@ -30,7 +31,7 @@ const FLOWS = {
 // One question per full-colour screen. onSave gets the finished answers and returns false if they didn't save.
 export default function CheckinFlow({ kind, todos = [], lastWeight, onSave, onClose }) {
   const flow  = FLOWS[kind]
-  const steps = flow.steps.filter((s) => s !== 'ticks' || todos.length)
+  const steps = flow.steps.filter((s) => s !== 'ticks' || todos.length).filter((s) => s !== 'weight' || !quiet())
   const { draft, save, clear } = useDraftPersistence(flow.draft, flow.blank)
   const [v, setV]       = useState({ ...flow.blank, ...draft })
   const [i, setI]       = useState(0)

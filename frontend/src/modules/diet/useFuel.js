@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { api } from '../../lib/api'
 import { useSchedule } from '../../lib/schedule'
 import { todayTargets, categoryNow } from '../../data/nutritionTargets'
+import { quiet } from '../../lib/plan'
 import { useUsualMeals } from './useUsualMeals'
 
 const sum = (meals, k) => meals.reduce((s, m) => s + Number(m[k] || 0), 0)
@@ -31,7 +32,7 @@ export function useFuel(onChange) {
     const row = await api('diet', { method: 'POST', body: meal }).catch(() => null)
     if (!row) return false
     setMeals((p) => [...p, row]); navigator.vibrate?.([8, 30, 12])
-    flash({ text: `+${Math.round(row.protein_g)} g protein`, undo: () => remove(row, true) })
+    flash({ text: quiet() ? 'Logged' : `+${Math.round(row.protein_g)} g protein`, undo: () => remove(row, true) })
     onChange?.()
     return true
   }

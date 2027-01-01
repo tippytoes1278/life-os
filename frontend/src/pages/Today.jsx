@@ -15,6 +15,9 @@ import { TRACKS } from '../modules/story/tracks'
 import TrackSheet from '../modules/story/TrackSheet'
 import Checkins from '../modules/daily-checkin/Checkins'
 import { Meter } from '../components/Charts'
+import HoldNote from '../modules/setup/HoldNote'
+import { useArea } from '../modules/setup/useArea'
+import { quiet } from '../lib/plan'
 import Toast from '../components/Toast'
 import Icon from '../components/Icon'
 
@@ -24,17 +27,18 @@ export default function Today({ onNavigate, focus }) {
   const [checkin, setCheckin] = useState(focus || null)
   const [sheet, setSheet]     = useState(null)
   useSchedule() // redraw when the next session is known
-  const g = useGrow(), b = useBody(), fuel = useFuel(() => { b.loadJack(); loadGrow() }), habits = useHabits()
+  const g = useGrow(), b = useBody(), fuel = useFuel(() => { b.loadJack(); loadGrow() }), habits = useHabits(), area = useArea(b.loadJack)
   useEffect(() => { if (focus) setCheckin(focus) }, [focus])
 
   const chapter = () => onNavigate('story:chapter')
   function act(id) {
     if (id === 'morning' || id === 'evening') setCheckin(id)
     else if (id === 'story') chapter()
+    else if (id === 'moves') { setPart('moves'); window.scrollTo({ top: 0, behavior: 'smooth' }) }
     else onNavigate(id)
   }
 
-  const t = b.jack?.today, next = t && nextAction(t), pins = buildPins({ ...b, fuel, habits })
+  const t = b.jack?.today, next = t && nextAction(t, area), pins = buildPins({ ...b, fuel, habits, area })
   return (
     <div className="screen">
       <header className="h-8 flex items-center justify-between gap-3">
@@ -42,14 +46,14 @@ export default function Today({ onNavigate, focus }) {
         <span className="flex">
           {TRACKS.map((x) => {
             const s = b.jack?.tracks?.[x.id]
-            return <button key={x.id} onClick={() => setSheet(x.id)} aria-label={`${x.label}: level ${s?.level ?? 1}, form ${s?.form ?? 0}%`} className="tap w-[62px] h-11 px-1.5 text-left text-[12px] text-zinc-50">{x.short} <b>L{s?.level ?? 1}</b><Meter value={(s?.form ?? 0) / 100} /></button>
+            return <button key={x.id} onClick={() => setSheet(x.id)} aria-label={`${x.label}: level ${s?.level ?? 1}, form ${s?.form ?? 0}%`} className="tap min-w-[62px] whitespace-nowrap h-11 px-1.5 text-left text-[12px] text-zinc-50">{x.short} <b>L{s?.level ?? 1}</b><Meter value={(s?.form ?? 0) / 100} /></button>
           })}
         </span>
       </header>
       {(b.error || fuel.error) && <p role="alert" className="alert mt-2">{b.error || fuel.error}</p>}
       <Stage look={g?.look?.(1)} pins={pins} part={part} onPart={setPart}
-        panel={part && <PartPanel part={part} pin={pins[part]} notes={b.notes} sets={b.sets} history={b.history} fuel={fuel} habits={habits} onClose={() => setPart(null)} onCheckin={setCheckin} onNavigate={onNavigate} />} />
-      <WeightLine kg={b.kg} onOpen={() => onNavigate('you')} />
+        panel={part && <PartPanel part={part} pin={pins[part]} notes={b.notes} sets={b.sets} history={b.history} fuel={fuel} habits={habits} area={area} onClose={() => setPart(null)} onCheckin={setCheckin} onNavigate={onNavigate} />} />
+      {!quiet() && <WeightLine kg={b.kg} onOpen={() => onNavigate('you')} />}
       <div className="flex gap-2">
         <button disabled={!next} onClick={() => { navigator.vibrate?.(12); act(next.id) }} className="tap flex-1 min-w-0 h-[52px] rounded-[16px] bg-tint px-3.5 flex items-center gap-2.5 text-left text-zinc-50">
           <span className="flex-1 min-w-0"><b className="block text-[15px] leading-tight truncate">{next?.label || 'One moment…'}</b><span className="block text-[12px] text-zinc-400 truncate">{next?.hint}</span></span><Icon name="next" className="w-5 h-5 text-acc" weight={2} />
@@ -59,7 +63,8 @@ export default function Today({ onNavigate, focus }) {
           {b.jack && !chapterRead(b.jack.date) && <span className="absolute right-2.5 top-2 w-2 h-2 rounded-full bg-acc" aria-label="New" />}
         </button>
       </div>
-      {t && <Why g={g} items={events(t, g)} onOpen={() => onNavigate('story:grow')} />}
+      <HoldNote />
+      {t && !quiet() && <Why g={g} items={events(t, g)} onOpen={() => onNavigate('story:grow')} />}
       {sheet && <TrackSheet id={sheet} track={b.jack?.tracks?.[sheet]} today={t} onClose={() => setSheet(null)} />}
       {checkin && <Checkins kind={checkin} onSaved={() => { b.load(); loadGrow() }} onClose={() => setCheckin(null)} onChapter={chapter} />}
       {fuel.toast && <Toast text={fuel.toast.text} action={fuel.toast.undo && 'Undo'} onAction={fuel.toast.undo} />}

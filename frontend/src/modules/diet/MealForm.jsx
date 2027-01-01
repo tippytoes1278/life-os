@@ -3,6 +3,7 @@ import { useDraftPersistence } from '../../hooks/useDraftPersistence'
 import { useMealScan } from '../../hooks/useMealScan'
 import { CATEGORIES, categoryNow } from '../../data/nutritionTargets'
 import FoodSearch from './FoodSearch'
+import { quiet } from '../../lib/plan'
 import Icon from '../../components/Icon'
 
 const field = 'w-full rounded-2xl bg-tint focus:border-acc px-4 py-3.5 text-base text-zinc-50 placeholder:text-zinc-500 focus:outline-none transition-colors'
@@ -76,7 +77,7 @@ export default function MealForm({ onSave, onClose, startWithCamera, mine }) {
       </button>
       <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} />
 
-      <p className="text-[11.5px] text-zinc-500 -mt-1">Food data: Indian Nutrient Databank and standard values. Portions vary, so adjust if needed.</p>
+      {!quiet() && <p className="text-[11.5px] text-zinc-500 -mt-1">Food data: Indian Nutrient Databank and standard values. Portions vary, so adjust if needed.</p>}
       {(error || scanError) && <p role="alert" className="text-sm text-danger">{error || scanError}</p>}
 
       <input value={m.name} onChange={(e) => set('name')(e.target.value)} placeholder="What did you eat?" className={field} />
@@ -86,12 +87,12 @@ export default function MealForm({ onSave, onClose, startWithCamera, mine }) {
             className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold ${m.category === c ? 'bg-zinc-50 text-zinc-950' : 'bg-zinc-800 text-zinc-300'}`}>{c}</button>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      {!quiet() && <div className="grid grid-cols-2 gap-2">
         <Macro label="Protein" unit="g" value={m.protein} onChange={set('protein')} strong />
         <Macro label="Calories" unit="kcal" value={m.calories} onChange={set('calories')} />
         <Macro label="Carbs" unit="g" value={m.carbs} onChange={set('carbs')} />
         <Macro label="Fat" unit="g" value={m.fat} onChange={set('fat')} />
-      </div>
+      </div>}
       <button type="submit" disabled={!m.name.trim() || saving || scanning}
         className="chunk chunk-acc w-full h-12 rounded-[18px] text-lg">
         {saving ? 'Saving…' : 'Save meal'}

@@ -108,7 +108,7 @@ function buildPlan(a, rawContent = {}, now = new Date()) {
       { week: 2, until: plus(start, 14), pct: 0.9, sets: 3, chip: 'Week 2, building', text: 'A little more. Keep two or three reps in the tank.' }] } : null,
     proteinPoint: quiet || !meals.length ? null : Math.round(total('protein') * 0.85),
     targets: quiet || !meals.length ? null : { calories: total('calories'), protein: total('protein'), carbs: total('carbs'), fat: total('fat'), perWeek: a.goal[0] === 'Get fit' ? 0 : Math.round(day.perWeek * 10) / 10 },
-    area: { id: a.area, label, goal: a.areaGoal || null, acts: content.acts },
+    area: { id: a.area, label, goal: a.areaGoal || null, acts: content.acts, mission: content.mission },
     avoid: Object.values(MOVES).flatMap((lib) => Object.values(lib).flat()).filter((m) => !suits(a)(m) || (minor(a) && !Object.values(heavy).flat().some((x) => x.name === m.name))).map((m) => m.name),
     setup: { hold, noNumbers: quiet, minor: minor(a), days: trainingDays(a) },
     story: { hero: hero(a, label, content), area: { label, acts: content.acts } },

@@ -102,6 +102,7 @@ export function draw(name, t) {
       add(line(x, y), GEAR, 5); fill(disc(x, 7) + disc(y, 7), GEAR)
     } else if (p.w === 'plate') { add(disc(w, 17), '#0C1611', 3, GEAR); fill(disc(w, 5), '#DCE5CC')
     } else if (p.w === 'bar') add(line([w[0] - 15, w[1] + 5], [w[0] - 8, w[1]], [w[0] + 8, w[1]], [w[0] + 15, w[1] + 5]), GEAR, 7)
+    else if (p.w === 'bag') { add(line([w[0], w[1] + 12], [w[0], w[1] + 30]), GEAR, 26); add(line([w[0] - 5, w[1] + 27], [w[0] + 5, w[1] + 27]), '#0C1611', 5) }
     else if (p.w === 'rope') add(line(w, [w[0], w[1] + 11]), '#fff', 6)
     else if (p.w === 'grip') add(line([w[0], w[1] - 7], [w[0], w[1] + 7]), GEAR, 7)
   }
