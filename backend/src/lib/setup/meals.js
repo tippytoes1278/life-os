@@ -50,6 +50,7 @@ function mealProblem(meal, a, day, leastProtein = 0.65) {
   if (typeof name !== 'string' || name.length < 3 || name.length > 50) return 'name must be 3 to 50 characters'
   if (!(minutes >= 1 && minutes <= 90)) return 'minutes must be 1 to 90'
   if (!Array.isArray(steps) || steps.length < 2 || steps.length > 7 || steps.some((s) => typeof s !== 'string' || !s.trim() || s.length > 260)) return 'needs 2 to 7 short steps'
+  if (steps.some((t) => /\d\s?(g|gm|grams?|kg|ml|kcal|calories)\b/i.test(t))) return 'puts amounts in the steps; the app shows each person their own'
   const keys = items && typeof items === 'object' ? Object.keys(items) : [], ok = allowedFoods(a)
   if (keys.length < 2 || keys.length > 9) return 'needs 2 to 9 ingredients'
   const odd = keys.find((k) => !ok.includes(k) || !(items[k] > 0 && items[k] <= 600))

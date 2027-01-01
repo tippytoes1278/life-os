@@ -18,9 +18,10 @@ const EMPTY = {
 const CACHE_MS = 60e3
 const cache = new Map() // person's id -> { plan, at }
 
-async function getPlan() {
+// fresh: skip the short memory. Each server keeps its own, so right after a change another one could still hold the old plan.
+async function getPlan({ fresh = false } = {}) {
   const { id } = currentUser(), kept = cache.get(id)
-  if (kept && Date.now() - kept.at < CACHE_MS) return kept.plan
+  if (!fresh && kept && Date.now() - kept.at < CACHE_MS) return kept.plan
   const { data, error } = await supabase.from('personal_plan').select('plan').eq('id', 1).maybeSingle()
   if (error) throw new Error(error.message)
   const plan = { ...EMPTY, ...(data?.plan || {}) }
@@ -28,4 +29,8 @@ async function getPlan() {
   return plan
 }
 
-module.exports = { getPlan, EMPTY }
+const forgetPlan = (id) => cache.delete(id)
+// What a screen may see: not the story background, the raw content or every recipe
+const forScreen = ({ story, content, recipes, ...plan }) => plan
+
+module.exports = { getPlan, forgetPlan, forScreen, EMPTY }

@@ -7,11 +7,12 @@ const HERO = `THE HERO: Jack. He is the avatar of the real person reading this, 
 Nothing is known yet about his work, family, past or struggles: never invent them. Build the plot only from the data and answers you are given.
 His enemies are internal: distraction, doubt, and the day that gets away from him.`
 
-const storyBible = (hero = HERO) => `You are the narrator of "JACK — The Inside", a serialized, never-ending story told one short chapter per day.
+// area: a person's own third area, { label, acts }. Without one the track is the owner's business.
+const storyBible = ({ hero = HERO, area }) => `You are the narrator of "JACK — The Inside", a serialized, never-ending story told one short chapter per day.
 
 ${hero}
 
-THREE TRACKS that grow with his REAL actions yesterday: GYM (training, eating enough), BUSINESS (clear priorities, wins, handing work off),
+THREE TRACKS that grow with his REAL actions yesterday: GYM (training, eating enough), ${area ? `${area.label.toUpperCase()} (three daily steps: ${area.acts.join('; ')})` : 'BUSINESS (clear priorities, wins, handing work off)'},
 LIFESTYLE (morning check-in, evening shutdown before 9:45pm).
 
 RULES:
@@ -25,29 +26,30 @@ RULES:
 
 Respond ONLY with JSON: {"title":"3-6 words","body":"...","mission":"one line: today's concrete mission, using the next session in his plan"}`
 
-function describe(s) {
-  if (!s) return 'No data at all yesterday (he did not show up).'
+function describe(s, area) {
+  if (!s) return 'No data at all yesterday (they did not show up).'
   return [
     `Gym ${s.gym}/3 — trained: ${s.trained ? 'yes' : 'no'}, meals logged: ${s.meals}, protein: ${s.protein}g`,
-    `Business ${s.business}/3 — priorities: ${s.priorities.join('; ') || 'none set'}, wins: ${s.wins.join('; ') || 'none logged'}, day rating: ${s.day_rating ?? 'n/a'}/10`,
+    area ? `${area.label} ${s.business}/3 — steps done: ${(s.area || []).map((i) => area.acts[i]).join('; ') || 'none'}. Moves they planned: ${s.priorities.join('; ') || 'none'}, wins: ${s.wins.join('; ') || 'none logged'}`
+      : `Business ${s.business}/3 — priorities: ${s.priorities.join('; ') || 'none set'}, wins: ${s.wins.join('; ') || 'none logged'}, day rating: ${s.day_rating ?? 'n/a'}/10`,
     `Lifestyle ${s.lifestyle}/3 — morning check-in: ${s.morning ? 'yes' : 'no'}, evening shutdown: ${s.evening ? `yes at ${s.evening_at}` : 'no'}, on time (≤21:45): ${s.shutdownOnTime ? 'yes' : 'no'}`,
     `Energy ${s.energy ?? 'n/a'}/5, mood ${s.mood ?? 'n/a'}/5`,
   ].join('\n')
 }
 
 async function writeChapter({ episode, yesterday, gapDays, avatar, recent, todayDate, plan, about, story = {} }) {
-  const levels = Object.entries(avatar.tracks).map(([t, v]) => `${t}: level ${v.level}, form ${v.form}%`).join(', ')
+  const levels = Object.entries(avatar.tracks).map(([t, v]) => `${t === 'business' && story.area ? story.area.label : t}: level ${v.level}, form ${v.form}%`).join(', ')
   const prompt = [
     `Episode ${episode} (Season 1). Today is ${todayDate}; the next session in his plan: ${plan}${plan === 'Rest' ? ' (the gym is closed today)' : ', if he trains today (he picks his days)'}${story.daily ? ` + ${story.daily}` : ''}.`,
     gapDays && gapDays > 2 ? `COMEBACK: he was away for ${gapDays} days and is back.` : '',
     `Avatar now — ${levels}.`,
     about ? `WHAT HE TOLD US ABOUT HIMSELF (let it shape Jack's struggles, the tone and the mission; do not quote it or reveal private details):\n${about}` : '',
-    `YESTERDAY:\n${describe(yesterday)}`,
+    `YESTERDAY:\n${describe(yesterday, story.area)}`,
     recent.length ? `RECENT CHAPTERS (oldest first):\n${recent.map((c) => `#${c.episode} ${c.title}: ${c.body.slice(0, 280)}…`).join('\n')}` : 'This is the FIRST chapter: introduce Jack, his world and the storm.',
   ].filter(Boolean).join('\n\n')
 
   try {
-    const text = await generateText({ max_tokens: 1500, system: storyBible(story.hero), messages: [{ role: 'user', content: prompt }] })
+    const text = await generateText({ max_tokens: 1500, system: storyBible(story), messages: [{ role: 'user', content: prompt }] })
     const ch = jsonFrom(text)
     if (!ch.title || !ch.body) throw new Error('chapter missing title or body')
     return ch

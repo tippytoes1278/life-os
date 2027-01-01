@@ -1,6 +1,7 @@
 const { generateText } = require('../lib/ai')
 const { supabase, currentUser } = require('../lib/supabase')
 const { answersOrEmpty, promptLines } = require('../lib/profile')
+const { noNumbers } = require('../lib/setup/limits')
 
 if (!process.env.ANTHROPIC_API_KEY) {
   console.error('[reviewController] WARNING: ANTHROPIC_API_KEY is not set')
@@ -132,13 +133,15 @@ async function fetchWeekData() {
 
 async function generateReviewText() {
   const { mornings, evenings, habits, completions, fitness, weekLabel } = await fetchWeekData()
-  const about   = promptLines(await answersOrEmpty())
-  const prompt  = (about ? `About him, in his own answers:\n${about}\n\n` : '') + buildPrompt(mornings, evenings, habits, completions, fitness, weekLabel)
+  const answers = await answersOrEmpty(), quiet = answers.setup && noNumbers(answers) // no weight talk for them
+  if (quiet) for (const row of [...mornings, ...fitness]) { delete row.weight_kg; delete row.body_weight_kg }
+  const about   = promptLines(answers)
+  const prompt  = (about ? `About them, in their own answers:\n${about}\n\n` : '') + buildPrompt(mornings, evenings, habits, completions, fitness, weekLabel)
   return generateText({
     max_tokens: 1500,
     system: [
       'You are a direct, practical coach writing a weekly review from health and productivity data.',
-      'Be specific: cite actual numbers (mood/energy averages, workouts, habit completion, weight change).',
+      `Be specific: cite actual numbers (mood/energy averages, workouts, habit completion${quiet ? '' : ', weight change'}).`,
       'Format: 3 short sections with these bold headers: *Wins*, *Gaps*, *Next week* (max 3 bullet actions).',
       'Plain text with *bold* only (it is also sent on WhatsApp). Hard limit: 1,100 characters. No therapy-speak or filler.',
     ].join(' '),

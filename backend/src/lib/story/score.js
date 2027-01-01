@@ -8,9 +8,11 @@ const SHUTDOWN = '21:45' // IST phone cut-off
 const istTime  = (iso) => new Date(new Date(iso).getTime() + 5.5 * 3600e3).toISOString().slice(11, 16)
 const istDay   = (iso) => istDateStr(new Date(iso))
 
+// area: which of the three steps in this person's own third area are done. null for the owner's business track, which
+// counts priorities, wins and the day's rating instead.
 // Each track: 0–3 points per day
 // proteinPoint: grams that earn the food point, from the personal plan. Without one, three logged meals earn it.
-function scoreDay({ checkins = [], workouts = [], meals = [], proteinPoint }) {
+function scoreDay({ checkins = [], workouts = [], meals = [], area = null, proteinPoint }) {
   const morning = checkins.find((c) => c.log_type === 'morning')
   const evening = checkins.find((c) => c.log_type === 'evening')
   const protein = meals.reduce((s, m) => s + Number(m.protein_g || 0), 0)
@@ -22,9 +24,9 @@ function scoreDay({ checkins = [], workouts = [], meals = [], proteinPoint }) {
 
   const gym = (trained ? 2 : 0) + ((proteinPoint && protein >= proteinPoint) || meals.length >= 3 ? 1 : 0)
   const lifestyle = (morning ? 1 : 0) + (evening ? 1 : 0) + (evening && istTime(evening.logged_at) <= SHUTDOWN ? 1 : 0)
-  const business = (morning?.todos?.length ? 1 : 0) + (evening?.wins?.length ? 1 : 0) + ((evening?.day_rating || 0) >= 7 ? 1 : 0)
+  const business = area ? area.length : (morning?.todos?.length ? 1 : 0) + (evening?.wins?.length ? 1 : 0) + ((evening?.day_rating || 0) >= 7 ? 1 : 0)
   return {
-    gym, business, lifestyle,
+    gym, business, lifestyle, area,
     trained, protein: Math.round(protein), meals: meals.length, calories: Math.round(calories),
     session: session ? (session.notes || session.type) : null,
     weight: Number(morning?.weight_kg || checkins.find((c) => c.log_type === 'weight')?.weight_kg) || null,
@@ -38,20 +40,22 @@ function scoreDay({ checkins = [], workouts = [], meals = [], proteinPoint }) {
 
 // Load everything since `since` (ISO) and bucket it by IST day
 async function loadDays(since) {
-  const [{ proteinPoint }, c, f, d] = await Promise.all([
-    getPlan(),
+  const plan = await getPlan(), { proteinPoint } = plan
+  const [c, f, d, a] = await Promise.all([
     supabase.from('checkins').select('log_type,logged_at,todos,wins,day_rating,energy,mood,weight_kg').gte('logged_at', since),
     supabase.from('fitness_logs').select('type,notes,logged_at').gte('logged_at', since),
     supabase.from('diet_logs').select('protein_g,calories,logged_at').gte('logged_at', since),
+    plan.area ? supabase.from('area_logs').select('day,done').gte('day', istDay(since)) : { data: [] },
   ])
-  const err = c.error || f.error || d.error
+  const err = c.error || f.error || d.error || a.error
   if (err) throw new Error(err.message)
   const days = {}
   const put = (key, rows) => rows.forEach((r) => {
     const day = istDay(r.logged_at)
-    ;(days[day] ||= { checkins: [], workouts: [], meals: [], proteinPoint })[key].push(r)
+    ;(days[day] ||= { checkins: [], workouts: [], meals: [], area: plan.area ? [] : null, proteinPoint })[key].push(r)
   })
   put('checkins', c.data); put('workouts', f.data); put('meals', d.data)
+  a.data.filter((r) => r.done.length).forEach((r) => { (days[r.day] ||= { checkins: [], workouts: [], meals: [], proteinPoint }).area = r.done })
   return days
 }
 

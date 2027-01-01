@@ -7,7 +7,8 @@ const { istDateStr } = require('../time')
 
 // The day's planned meals added up, judged on what was actually trained that day: same rules as targetsFor() in
 // frontend nutritionTargets.js. null when there is no meal plan, so nothing is judged against a target nobody agreed.
-function kcalTarget(s, date, { meals = [] } = {}) {
+function kcalTarget(s, date, { meals = [], setup } = {}) {
+  if (setup?.noNumbers) return null
   const lifted = s.trained && !/cardio|walk/i.test(s.session || '')
   const kind = s.session === 'HIIT' ? 'hiit' : lifted ? 'lift' : 'other'
   const today = meals.filter((m) => !m.option && (!m.on || m.on === kind) && (!m.from || date >= m.from))

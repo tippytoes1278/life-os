@@ -1,6 +1,6 @@
 // Builds the whole personal plan from a person's answers and its content (meals, sessions and daily steps, from Jack or
 // the library). The same answers and content always give the same plan, and nothing gets in that breaks a limit.
-const { limit, numbers, holds, noNumbers, minor, trainingDays, some } = require('./limits')
+const { limit, numbers, holds, noNumbers, minor, trainingDays, some, MINDS } = require('./limits')
 const { FOODS } = require('./foods')
 const { SLOTS, plate, amount, mealProblem, libraryFor } = require('./meals')
 const { MOVES, WEEK, WEEKS, PATTERNS } = require('./moves')
@@ -110,7 +110,7 @@ function buildPlan(a, rawContent = {}, now = new Date()) {
     targets: quiet || !meals.length ? null : { calories: total('calories'), protein: total('protein'), carbs: total('carbs'), fat: total('fat'), perWeek: a.goal[0] === 'Get fit' ? 0 : Math.round(day.perWeek * 10) / 10 },
     area: { id: a.area, label, goal: a.areaGoal || null, acts: content.acts },
     avoid: Object.values(MOVES).flatMap((lib) => Object.values(lib).flat()).filter((m) => !suits(a)(m) || (minor(a) && !Object.values(heavy).flat().some((x) => x.name === m.name))).map((m) => m.name),
-    setup: { hold, noNumbers: quiet, minor: minor(a), days: trainingDays(a), eatingDisorder: a.health.includes('eat') || undefined },
+    setup: { hold, noNumbers: quiet, minor: minor(a), days: trainingDays(a) },
     story: { hero: hero(a, label, content), area: { label, acts: content.acts } },
     content: { ...content, start },
   }
@@ -140,6 +140,11 @@ function diff(x, y, from, to) {
   if (goal(from) !== goal(to)) row('Goal', goal(from), goal(to))
   if (x.area.label !== y.area.label) row('Third area', x.area.label, y.area.label)
   else if (x.area.acts.join() !== y.area.acts.join()) row(`${y.area.label} steps`, x.area.acts.join(', '), y.area.acts.join(', '))
+  if (from.now !== to.now) row('Your weight', `${from.now} kg`, `${to.now} kg`)
+  if (from.trainStyle[0] !== to.trainStyle[0]) row('Training style', from.trainStyle[0], to.trainStyle[0])
+  if (from.place[0] !== to.place[0]) row('Where you train', from.place[0], to.place[0])
+  if (from.mind !== to.mind) row('Daily mind habit', MINDS[from.mind], MINDS[to.mind])
+  if (from.foods.join() !== to.foods.join()) row('Foods you like', from.foods.join(', ') || 'None chosen', to.foods.join(', ') || 'None chosen')
   if (from.style[0] !== to.style[0]) row('How Jack talks', from.style[0], to.style[0])
   const more = (k) => to[k].filter((i) => i !== 'None' && !from[k].includes(i))
   if (more('allergy').length) row('Never in your food', 'As before', more('allergy').join(', '))
