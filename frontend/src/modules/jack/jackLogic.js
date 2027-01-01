@@ -19,17 +19,17 @@ export function nextAction(t, hour = new Date().getHours()) {
 }
 
 // Today's events, each with the rule behind it.
-export function events(t, p) {
+export function events(t, g) {
   const out = []
   if (t.morning) out.push({ key: 'morning', tone: 'good', title: 'Morning check-in done', detail: "+1 lifestyle point, and today's chapter is unlocked." })
-  if (t.weight && p) {
-    const since = p.baseline.weight ? `${t.weight - p.baseline.weight > 0 ? '+' : ''}${fmt(t.weight - p.baseline.weight)} kg since Day 1 (${p.baseline.weight} kg).` : ''
-    out.push({ key: `weight-${t.weight}`, tone: 'info', title: `Weighed in at ${t.weight} kg`, detail: `${since} Jack's body fat follows the average of your last 3 weigh-ins, not one day.` })
+  if (t.weight) {
+    const avg = g?.weekAverage
+    out.push({ key: `weight-${t.weight}`, tone: 'info', title: `Weighed in at ${t.weight} kg`, detail: `${avg ? `Your average is ${fmt(avg)} kg. ` : ''}Jack follows the average, not one day.` })
   }
   if (t.trained) out.push({ key: 'train', tone: 'good', title: `Training earned${t.session ? `: ${t.session}` : ''}`, detail: '+2 gym points, counted straight away.' })
-  if (t.trained && t.meals === 0) out.push({ key: 'pending', tone: 'pending', title: 'Physique update pending', detail: "No food logged today, so this workout's body change is waiting. Log your meals and it's banked." })
-  if (t.trained && t.meals > 0) out.push({ key: 'banked', tone: 'good', title: 'Workout banked into muscle', detail: 'Training plus food logged today: muscle +0.8.' })
-  if (t.meals > 0) out.push({ key: `fuel-${t.meals}`, tone: 'info', title: `Fuel: ${t.calories} of ${t.kcalTarget} kcal`, detail: `${t.meals} meal${t.meals === 1 ? '' : 's'}, ${t.protein} g protein. Full days 15% over target add a little body fat; on-target days take a little off.` })
+  if (t.trained && t.meals === 0) out.push({ key: 'pending', tone: 'pending', title: 'Growth is waiting', detail: "No food logged today yet. Log your meals and this workout turns into muscle." })
+  if (t.trained && t.meals > 0) out.push({ key: 'banked', tone: 'good', title: 'Training and food are in', detail: 'Protein and an early night finish the growth.' })
+  if (t.meals > 0) out.push({ key: `fuel-${t.meals}`, tone: 'info', title: `Fuel: ${t.calories}${t.kcalTarget ? ` of ${t.kcalTarget}` : ''} kcal`, detail: `${t.meals} meal${t.meals === 1 ? '' : 's'}, ${t.protein} g protein.` })
   if (t.evening) out.push({ key: 'evening', tone: 'good', title: t.shutdownOnTime ? `Shut down at ${t.evening_at}` : `Evening check-in at ${t.evening_at}`, detail: t.shutdownOnTime ? "+2 lifestyle points. Tomorrow's chapter opens the moment you wake." : '+1 lifestyle point. Before 9:45pm earns the bonus.' })
   return out
 }

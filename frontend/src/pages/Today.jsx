@@ -8,6 +8,7 @@ import Stage from '../modules/body/Stage'
 import PartPanel from '../modules/body/PartPanel'
 import WeightLine from '../modules/body/WeightLine'
 import Why from '../modules/body/Why'
+import { useGrow, loadGrow } from '../modules/grow/useGrow'
 import { nextAction, events } from '../modules/jack/jackLogic'
 import { chapterRead } from '../modules/story/read'
 import { TRACKS } from '../modules/story/tracks'
@@ -23,7 +24,7 @@ export default function Today({ onNavigate, focus }) {
   const [checkin, setCheckin] = useState(focus || null)
   const [sheet, setSheet]     = useState(null)
   useSchedule() // redraw when the next session is known
-  const b = useBody(), fuel = useFuel(b.loadJack), habits = useHabits()
+  const g = useGrow(), b = useBody(), fuel = useFuel(() => { b.loadJack(); loadGrow() }), habits = useHabits()
   useEffect(() => { if (focus) setCheckin(focus) }, [focus])
 
   const chapter = () => onNavigate('story:chapter')
@@ -46,7 +47,7 @@ export default function Today({ onNavigate, focus }) {
         </span>
       </header>
       {(b.error || fuel.error) && <p role="alert" className="alert mt-2">{b.error || fuel.error}</p>}
-      <Stage physique={b.jack?.physique} pins={pins} part={part} onPart={setPart}
+      <Stage look={g?.look?.(1)} pins={pins} part={part} onPart={setPart}
         panel={part && <PartPanel part={part} pin={pins[part]} notes={b.notes} sets={b.sets} history={b.history} fuel={fuel} habits={habits} onClose={() => setPart(null)} onCheckin={setCheckin} onNavigate={onNavigate} />} />
       <WeightLine kg={b.kg} onOpen={() => onNavigate('you')} />
       <div className="flex gap-2">
@@ -58,9 +59,9 @@ export default function Today({ onNavigate, focus }) {
           {b.jack && !chapterRead(b.jack.date) && <span className="absolute right-2.5 top-2 w-2 h-2 rounded-full bg-acc" aria-label="New" />}
         </button>
       </div>
-      {t && <Why p={b.jack.physique} items={events(t, b.jack.physique)} />}
+      {t && <Why g={g} items={events(t, g)} onOpen={() => onNavigate('story:grow')} />}
       {sheet && <TrackSheet id={sheet} track={b.jack?.tracks?.[sheet]} today={t} onClose={() => setSheet(null)} />}
-      {checkin && <Checkins kind={checkin} onSaved={b.load} onClose={() => setCheckin(null)} onChapter={chapter} />}
+      {checkin && <Checkins kind={checkin} onSaved={() => { b.load(); loadGrow() }} onClose={() => setCheckin(null)} onChapter={chapter} />}
       {fuel.toast && <Toast text={fuel.toast.text} action={fuel.toast.undo && 'Undo'} onAction={fuel.toast.undo} />}
     </div>
   )

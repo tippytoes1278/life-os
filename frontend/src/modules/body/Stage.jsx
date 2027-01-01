@@ -1,9 +1,12 @@
-import { useState, useRef, useLayoutEffect, useCallback } from 'react'
-import Jack from '../../components/Jack'
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
+import JackFigure from '../grow/JackFigure'
+import { TurnBar, useTurn } from '../grow/Turn'
 import { PARTS } from './parts'
 
-// Jack with a label for every part of the day. Tap one and the camera flies to it; `panel` is what opens underneath.
-export default function Stage({ physique, pins, part, onPart, panel }) {
+const PLAIN = { def: 0.2 }
+
+// Jack, as his logs have built him, with a label for every part of the day. Drag him round to see his back. Tap one and the camera flies to it; `panel` is what opens underneath.
+export default function Stage({ look, pins, part, onPart, panel }) {
   const box = useRef(null), body = useRef(null), refs = useRef({})
   const [m, setM] = useState(null) // sizes: stage, picture, and where each label starts
 
@@ -19,14 +22,16 @@ export default function Stage({ physique, pins, part, onPart, panel }) {
     return () => ro.disconnect()
   }, [measure])
 
+  const t = useTurn()
+  useEffect(() => { if (part) t.spin(part === 'back' ? Math.PI : 0) }, [part]) // eslint-disable-line react-hooks/exhaustive-deps
   const p = PARTS[part]
   const fly = p && m ? `translate(${(0.5 - p.at[0]) * m.iw * p.z * 0.55}px,${m.H * 0.2 - m.H / 2 + (0.5 - p.at[1]) * m.ih * p.z}px) scale(${p.z})` : 'none'
   const hide = part ? 'opacity-0 invisible' : ''
   return (
-    <section ref={box} aria-label="Jack" className="relative -mx-3.5 mt-1 h-[calc(100dvh-232px)] min-h-[430px] max-h-[660px] overflow-hidden">
+    <section ref={box} {...t.drag} aria-label="Jack" className="relative select-none -mx-3.5 mt-1 h-[calc(100dvh-232px)] min-h-[430px] max-h-[660px] overflow-hidden">
       <span className="absolute left-1/2 top-1/2 w-[300px] h-[90%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,#dce8cf2e,transparent)] hidden dark:block" aria-hidden="true" />
       {m && (
-        <svg viewBox={`0 0 ${m.W} ${m.H}`} className={`absolute inset-0 w-full h-full z-[1] pointer-events-none transition-opacity duration-200 ${hide}`} aria-hidden="true">
+        <svg viewBox={`0 0 ${m.W} ${m.H}`} className={`absolute inset-0 w-full h-full z-[1] pointer-events-none transition-opacity duration-200 ${hide || (t.front ? '' : 'opacity-0')}`} aria-hidden="true">
           {Object.entries(PARTS).map(([k, { at, side }]) => {
             const b = m.pin[k]
             if (!b) return null
@@ -36,7 +41,7 @@ export default function Stage({ physique, pins, part, onPart, panel }) {
         </svg>
       )}
       <div className="absolute inset-0 transition-transform duration-[550ms] ease-[cubic-bezier(.3,.8,.2,1)]" style={{ transform: fly }} onClick={() => part && onPart(null)}>
-        <Jack ref={body} physique={physique} label="Jack, your avatar" onLoad={measure} className="absolute left-1/2 top-[1.5%] h-[97%] max-w-none -translate-x-1/2 drop-shadow-[0_10px_8px_#14211a33]" />
+        <JackFigure ref={body} look={look || PLAIN} turn={t.turn} label="Jack, your avatar" className="absolute left-1/2 top-[1.5%] h-[97%] -translate-x-1/2 drop-shadow-[0_10px_8px_#14211a33]" />
       </div>
       {Object.entries(PARTS).map(([k, { label, side, y }]) => {
         const pin = pins[k]
@@ -49,6 +54,7 @@ export default function Stage({ physique, pins, part, onPart, panel }) {
           </button>
         )
       })}
+      {!part && <TurnBar t={t} small className="absolute left-1/2 -translate-x-1/2 bottom-0 z-[2]" />}
       {part && panel}
     </section>
   )

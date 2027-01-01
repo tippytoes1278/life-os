@@ -61,7 +61,7 @@ export function useSession(plan, logs) {
   }
 
   return {
-    exercises, setExercises, warmUp, warm, setWarm, idx, setIdx, view, setView, rest, setRest, startedAt, groups, g, goTo, patch, swap, add, clear, after,
+    type: plan.type, exercises, setExercises, warmUp, warm, setWarm, idx, setIdx, view, setView, rest, setRest, startedAt, groups, g, goTo, patch, swap, add, clear, after,
     left: rest ? Math.max(0, Math.ceil((rest.end - now) / 1000)) : 0,
     ms: startedAt ? Math.max(0, now - startedAt - pausedMs) : 0,
     startRest: (secs) => setRest({ end: Date.now() + secs * 1000, len: secs }),

@@ -9,16 +9,20 @@ import ChapterCover from '../modules/story/ChapterCover'
 import ChapterReader from '../modules/story/ChapterReader'
 import PastChapters from '../modules/story/PastChapters'
 import Tonight from '../modules/story/Tonight'
+import GrowPane, { JackTabs } from '../modules/grow/GrowTabs'
 import { chapterRead, markRead } from '../modules/story/read'
 
 
-// The Jack tab: talk to your coach, then today's chapter
+const VIEWS = ['talk', 'grow', 'plan', 'check']
+
+// The Jack tab: your coach and today's chapter, then his body: how it grows, where a plan leads, and the weekly check
 export default function Story({ onNavigate, focus }) {
   const [data, setData]   = useState(null)
   const [body, setBody]   = useState(null)
   const [error, setError] = useState('')
   const [open, setOpen]   = useState(null) // the chapter being read
   const [studio, setStudio] = useState(false)
+  const [view, setView] = useState(VIEWS.includes(focus) ? focus : 'talk')
   const push = usePush(), renders = useRenders()
 
   useEffect(() => {
@@ -30,8 +34,10 @@ export default function Story({ onNavigate, focus }) {
   const chapter = data?.chapter
   const done = () => { if (open.chapter_date === chapter?.chapter_date) markRead(chapter.chapter_date); setOpen(null) }
   const back = (data?.avatar?.gapDays ?? 0) > 2
+  if (view !== 'talk') return <div className="screen"><JackTabs view={view} onView={setView} /><GrowPane key={view} view={view} onNavigate={onNavigate} /></div>
   return (
     <div className="screen">
+      <JackTabs view={view} onView={setView} />
       <JackChat physique={body?.physique} opener={back ? 'Welcome back. Nothing to catch up on. We start from today.' : body ? reaction(body.today) : "I'm here. What do you need?"} />
 
       {error && <p role="alert" className="alert mt-3">{error}</p>}

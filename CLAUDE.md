@@ -37,7 +37,7 @@ All modules use localStorage. Bottom nav wires all four together.
 
 - The repo is public. Never commit personal answers, health details, anyone's plan or keys.
 - The personal plan (meals, portions, sessions and their order, lighter weeks, food-point protein, story background) is one private row in personal_plan, read by backend/src/lib/plan.js and GET /api/plan. components/PlanGate.jsx loads it before App, so the files in frontend/src/data can read it as they load: never import those files from main.jsx, PasscodeGate or PlanGate. No row = an empty plan with no food targets. To change someone's meals or training, update the row, not the code.
-- All 15 tables have row-level security on with no policies. The browser never talks to Supabase: it calls /api through `api()` in frontend/src/lib/api.js, and the backend uses SUPABASE_SERVICE_ROLE_KEY. New tables must enable RLS in their migration.
+- All tables have row-level security on with no policies. The browser never talks to Supabase: it calls /api through `api()` in frontend/src/lib/api.js, and the backend uses SUPABASE_SERVICE_ROLE_KEY. New tables must enable RLS in their migration.
 - One passcode opens the app (backend/src/lib/lock.js, frontend modules/lock). Every /api route except /api/lock, /api/health and /api/cron needs its cookie. Forgotten passcode: `delete from app_lock;`, then he chooses a new one.
 - Get-to-know-you questions: modules/get-to-know/questions.js. Answers sit in user_profile and reach the story, weekly review, meal scan and crons through backend/src/lib/profile.js. Edit them from the You tab.
 
@@ -64,6 +64,14 @@ All modules use localStorage. Bottom nav wires all four together.
 - Water: water_logs, a plain count with no target. Never set calorie or water targets for him automatically.
 - Weigh-in without a check-in: POST /api/checkins/weight updates this morning's check-in, or adds a row with log_type 'weight'.
 - Meal portions and swaps: frontend/src/data/mealDetails.js and `swap` on a meal in personal_plan. Build-then-cut map: lib/phase.js, from the get-to-know answers.
+
+## Jack grows (Jan 2027)
+
+- His body follows the logs: modules/grow/model.js works out weight, lean mass and fat from GET /api/body (backend/src/routes/body.js). The scale sets the weight, sessions with food and sleep build lean mass, fat is what is left; days with no logs count as half. Rates are cautious on purpose. A measured body fat shifts the line.
+- Screens in the Jack tab: Grow, Plan (try habits, changes nothing real) and Weekly (photo beside Jack, tape in body_checks, what he has learned). `useGrow()` is the shared state. Size changes show at true size or ×3, always labelled. Never shame a body or a missed week.
+- The pump (modules/grow/pump.js) shows between sets, on the finish screen and for about two hours after.
+- Drawing: lib/jack/ bends the picture itself and wraps it round a rounded figure to turn it; one hidden WebGL canvas draws every Jack. Don't bring back a separate 3D body. back.webp and headside.webp are stand-ins. Someone's own picture bends but doesn't turn until they have side and back pictures.
+- Nobody's goal, dates or body numbers go in this code: they come from user_profile, avatar_profile (body_fat is their starting estimate) and personal_plan.
 
 ## Training plan (Jan 2027)
 

@@ -7,6 +7,7 @@ import { saveWorkout } from '../modules/fitness-log/saveWorkout'
 import { readLogs, minutesFor } from '../modules/fitness-log/planSession'
 import { rampFor, setsToday } from '../lib/ramp'
 import { muscleOf, setsByMuscle } from '../modules/body/model'
+import { loadGrow } from '../modules/grow/useGrow'
 import TrainHero from '../modules/fitness-log/TrainHero'
 import PlanList from '../modules/fitness-log/PlanList'
 import PlanOrder from '../modules/fitness-log/PlanOrder'
@@ -60,8 +61,8 @@ export default function FitnessLog() {
       setEntries((prev) => [shape(r.row), ...prev])
       setActive(null); setPaused(null)
       setQuick(null)
-      setResult({ id: r.row.id, quick: entry.exercises.length === 0, label, minutes: entry.duration ?? 0, sets: r.sets, volume: r.volume, pbs: r.pbs, exercises: entry.exercises })
-      setPicked(null); loadSchedule()
+      setResult({ id: r.row.id, type: entry.type, quick: entry.exercises.length === 0, label, minutes: entry.duration ?? 0, sets: r.sets, volume: r.volume, pbs: r.pbs, exercises: entry.exercises })
+      setPicked(null); loadSchedule(); loadGrow()
       navigator.vibrate?.([20, 60, 20, 60, 40])
       if (entry.exercises.length) api('fitness/sets').then(setSets).catch(() => {}) // so the next workout starts from this one
       return true
@@ -74,7 +75,7 @@ export default function FitnessLog() {
   // Undo a quick log straight from the done screen
   async function undo() {
     try { await api(`fitness/${result.id}`, { method: 'DELETE' }) } catch { setError("Couldn't undo that. Try again in a moment."); return }
-    setEntries((prev) => prev.filter((e) => e.id !== result.id)); setResult(null); loadSchedule()
+    setEntries((prev) => prev.filter((e) => e.id !== result.id)); setResult(null); loadSchedule(); loadGrow()
   }
 
   function start(plan) {

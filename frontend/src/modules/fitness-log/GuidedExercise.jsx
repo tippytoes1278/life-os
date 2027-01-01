@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Icon from '../../components/Icon'
 import { GUIDE, FEELS, swapsFor, videoFor } from '../../data/exerciseGuide'
 import { rampFor } from '../../lib/ramp'
@@ -6,6 +7,8 @@ import { stepsOf, changeStep, removeDrop, addDrop } from './setSteps'
 import { jackSays, needsWeight } from './jackSays'
 import { SetControls, InjuryNote } from './SetControls'
 import DemoStage from './demo/DemoStage'
+import PumpHero from '../grow/PumpHero'
+import { pumpFrom } from '../grow/pump'
 import JackLine from './JackLine'
 import SetLine from './SetLine'
 import FeelPicker from './FeelPicker'
@@ -14,6 +17,7 @@ import RestDock, { mmss } from './RestDock'
 
 // One exercise: how it's done, the set to do now, then rest
 export default function GuidedExercise({ s, log, history, lastFeel, onSheet, onward, nextLabel }) {
+  const [move, setMove] = useState(false) // between sets Jack shows the pump, unless he asked for the move
   const ex = s.exercises[s.idx], guide = GUIDE[ex.name], ramp = rampFor()
   const steps = stepsOf(ex), now = steps.find((x) => !x.set.done), resting = !!s.rest && s.left > 0
   const step = guide?.step || 2.5, rest = ex.rest || 75
@@ -32,7 +36,11 @@ export default function GuidedExercise({ s, log, history, lastFeel, onSheet, onw
 
   return (
     <>
-      <DemoStage name={ex.name} video={videoFor(ex.name)} />
+      {resting && !move ? (
+        <PumpHero pump={pumpFrom(s.exercises, s.type)} className="h-[240px] short:h-[200px] rounded-[18px] bg-tint">
+          <button onClick={() => setMove(true)} className="tap absolute left-3 bottom-3 h-[42px] px-4 rounded-full bg-tint text-[12px] font-bold">Show the move</button>
+        </PumpHero>
+      ) : <DemoStage name={ex.name} video={videoFor(ex.name)} />}
       <div className="mt-3 pl-1 flex items-center gap-2.5">
         <div className="flex-1 min-w-0">
           <h1 className="text-[17px] leading-[1.08] font-black text-zinc-50">{ex.name}</h1>

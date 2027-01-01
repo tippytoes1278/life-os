@@ -1,14 +1,12 @@
 import { useState, useEffect } from 'react'
 import { api } from '../lib/api'
 import { localDateStr } from '../lib/date'
+import { savePhoto } from '../lib/progressPhotos'
 import { PROGRESS_SHOTS } from '../modules/camera/poses'
 import PoseStrip from '../modules/camera/PoseStrip'
 import PoseCamera from '../modules/camera/PoseCamera'
 import CompareSlider from '../modules/progress/CompareSlider'
 
-const CLOUD_NAME    = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
-const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
-const configured    = CLOUD_NAME && CLOUD_NAME !== 'your_cloud_name'
 const fmt = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 
 export default function Progress() {
@@ -23,15 +21,8 @@ export default function Progress() {
   }, [])
 
   async function save(file, { id: type }) {
-    if (!configured) throw new Error('Photo uploads need Cloudinary settings in Vercel (VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET).')
-    try {
-      const fd = new FormData()
-      fd.append('file', file); fd.append('upload_preset', UPLOAD_PRESET); fd.append('folder', 'life-os/progress')
-      const cloud = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, { method: 'POST', body: fd }).then((r) => r.json())
-      if (!cloud.secure_url) throw new Error(cloud.error?.message || 'upload failed')
-      const data = await api('photos', { method: 'POST', body: { photo_url: cloud.secure_url, photo_type: type, weight_kg: weight || null } })
-      setPhotos((p) => [data, ...p]); setView(type)
-    } catch (e) { throw new Error(`That photo didn't save (${e.message}). Try again.`) }
+    const data = await savePhoto(file, type, weight)
+    setPhotos((p) => [data, ...p]); setView(type)
   }
 
   const today = photos.filter((p) => localDateStr(new Date(p.logged_at)) === localDateStr()).map((p) => p.photo_type)
