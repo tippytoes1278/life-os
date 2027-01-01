@@ -94,9 +94,9 @@ export function warmUpFor(plan) {
 
 // 1 to 5, saved with each exercise. `ramp` is what Jack says in the lighter weeks, `full` after them.
 export const FEELS = [
-  { word: 'Easy', color: '#3DE0A6', ramp: 'Good. Easy is the plan this week. Bank it and move on.', full: 'Then there is more in you. Add a rep, or a little weight next time.' },
-  { word: 'OK', color: '#9BE15D', ramp: 'Good. Keep two or three reps in the tank.', full: 'Good. One more rep next set if the form holds.' },
-  { word: 'Solid', color: '#FFC53D', ramp: 'Right on target. Same again.', full: 'Right where muscle is built. Same again.' },
-  { word: 'Hard', color: '#FF9A62', ramp: 'Too close to the limit for this week.', full: 'That is real work. Rest fully, then match it.' },
-  { word: 'Max', color: '#FF7D9C', ramp: 'Not this week. We are rebuilding, not testing.', full: 'You emptied it. Keep your form, or take a little off.' },
+  { word: 'Easy', color: '#A9C77F', ramp: 'Good. Easy is the plan this week. Bank it and move on.', full: 'Then there is more in you. Add a rep, or a little weight next time.' },
+  { word: 'OK', color: '#CBDCA8', ramp: 'Good. Keep two or three reps in the tank.', full: 'Good. One more rep next set if the form holds.' },
+  { word: 'Solid', color: '#FFD0B5', ramp: 'Right on target. Same again.', full: 'Right where muscle is built. Same again.' },
+  { word: 'Hard', color: '#FF9466', ramp: 'Too close to the limit for this week.', full: 'That is real work. Rest fully, then match it.' },
+  { word: 'Max', color: '#FF4A1C', ramp: 'Not this week. We are rebuilding, not testing.', full: 'You emptied it. Keep your form, or take a little off.' },
 ]

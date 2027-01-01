@@ -1,6 +1,6 @@
 import { POSES } from './poses'
 
-const BLUE = '#2F5BFF', INK = '#1B1020', SKIN = '#E6A878', SHADE = '#C98559', GEAR = '#5B1469', HOT = '#E0186C'
+const BLUE = '#5A6660', INK = '#14211A', SKIN = '#C08052', SHADE = '#A0673E', GEAR = '#5F7466', HOT = '#FF4A1C'
 
 const at = (p, a, r) => [p[0] + r * Math.cos(a), p[1] + r * Math.sin(a)]
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
@@ -47,17 +47,17 @@ export function draw(name, t) {
   const handB = p.front ? (p.both ? mirror(hand) : p.hold) : p.rest || [hand[0] + 4, hand[1] - 3]
   const elbowB = p.front ? (p.both ? mirror(elbow) : joint(shB, handB, 34, 32, 1)) : p.rest ? joint(shB, p.rest, 34, 32, -1) : [elbow[0] + 4, elbow[1] - 3]
 
-  add('M14 202H286', '#1B102040', 5)
+  add('M14 202H286', '#14211A40', 5)
   add(p.gear, GEAR, 8)
   add(p.behind ? line(p.cable, hand) : '', INK, 2.5)
   add(line(shB, elbowB, handB), p.front ? SKIN : SHADE, 12)
-  add(line(shB, mix(shB, elbowB, 0.55)), p.front ? BLUE : '#1E3FC4', 16)
+  add(line(shB, mix(shB, elbowB, 0.55)), p.front ? BLUE : '#47514B', 16)
 
   const bone = p.front ? 40.4 : p.leg || 46
   const leg = (h, f, back) => {
     const knee = joint(h, f, bone, bone, p.lb || -1), u = unit(knee, f), side = p.front ? (back ? -5 : 5) : 11
     add(line(knee, f), back ? SHADE : SKIN, 13)
-    add(line(h, mix(h, knee, 0.92)), back ? '#3A2A4A' : INK, p.front ? 19 : 22)
+    add(line(h, mix(h, knee, 0.92)), back ? '#2B362F' : INK, p.front ? 19 : 22)
     const toe = p.tiptoe || (p.toe ? [f[0] + u[1] * 11, f[1] - u[0] * 11] : [f[0] + side, f[1] + 1])
     add(line([f[0] - (p.toe || p.tiptoe ? 0 : 3), f[1] + (p.toe ? 0 : 1)], toe), '#fff', 10)
     return { knee, u }
@@ -89,7 +89,7 @@ export function draw(name, t) {
 
   // moving machine parts
   add(p.cable && !p.behind ? line(p.cable, hand) + (p.both ? line(mirror(p.cable), handB) : '') : '', INK, 2.5)
-  add(p.arm ? line(p.arm, hand) : p.sled ? line(at(foot, -2.356, 26), at(foot, 0.785, 20)).replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${n1(+x + 6)} ${n1(+y - 6)}`) : '', p.sled ? GEAR : '#8A4A96', 8)
+  add(p.arm ? line(p.arm, hand) : p.sled ? line(at(foot, -2.356, 26), at(foot, 0.785, 20)).replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${n1(+x + 6)} ${n1(+y - 6)}`) : '', p.sled ? GEAR : '#7D9284', 8)
   const shinTop = [foot[0] - shin[0] * 9 + shin[1] * 12, foot[1] - shin[1] * 9 - shin[0] * 12]
   fill(p.pad ? disc(shinTop, 7) : '', GEAR)
 
@@ -100,7 +100,7 @@ export function draw(name, t) {
     } else if (p.w === 'dbv') {
       const a = p.ang ? Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]) + Math.PI / 2 : Math.PI / 2, x = at(w, a, 13), y = at(w, a, -13)
       add(line(x, y), GEAR, 5); fill(disc(x, 7) + disc(y, 7), GEAR)
-    } else if (p.w === 'plate') { add(disc(w, 17), '#3F0D4A', 3, GEAR); fill(disc(w, 5), '#FFC53D')
+    } else if (p.w === 'plate') { add(disc(w, 17), '#0C1611', 3, GEAR); fill(disc(w, 5), '#DCE5CC')
     } else if (p.w === 'bar') add(line([w[0] - 15, w[1] + 5], [w[0] - 8, w[1]], [w[0] + 8, w[1]], [w[0] + 15, w[1] + 5]), GEAR, 7)
     else if (p.w === 'rope') add(line(w, [w[0], w[1] + 11]), '#fff', 6)
     else if (p.w === 'grip') add(line([w[0], w[1] - 7], [w[0], w[1] + 7]), GEAR, 7)
@@ -109,7 +109,7 @@ export function draw(name, t) {
   hold(hand)
 
   add(line(sh, elbow, hand), SKIN, 13)
-  add(line(sh, mix(sh, elbow, 0.5)), '#4A72FF', 17)
+  add(line(sh, mix(sh, elbow, 0.5)), '#7A8880', 17)
   add(p.hot === 'upper' ? line(mix(sh, elbow, 0.5), mix(sh, elbow, 0.88)) : p.hot === 'delt' ? line(mix(sh, elbow, 0.02), mix(sh, elbow, 0.24)) : '', HOT, p.hot === 'delt' ? 17 : 14)
   add(p.both && p.hot === 'delt' ? line(mix(shB, elbowB, 0.02), mix(shB, elbowB, 0.24)) : '', HOT, 17)
   fill(disc(hand, 6.5), SHADE)

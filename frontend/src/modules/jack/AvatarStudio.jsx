@@ -56,7 +56,7 @@ export default function AvatarStudio({ onClose, onDone }) {
 
   const masterDone = s && !s.missing.some((m) => m.kind === 'master')
   const bodyLeft = s ? s.missing.filter((m) => m.kind === 'body').length : 0
-  const btn = 'w-full h-14 rounded-2xl font-black disabled:opacity-50'
+  const btn = 'w-full h-12 rounded-2xl font-black disabled:opacity-50'
 
   return (
     <div className="fixed inset-0 !m-0 z-50 overflow-y-auto bg-zinc-950 px-5 pt-8 pb-12 animate-page-in" role="dialog" aria-modal="true" aria-label="Make Jack look like you">
@@ -80,19 +80,19 @@ export default function AvatarStudio({ onClose, onDone }) {
               <input type="file" accept="image/*" className="sr-only" onChange={addPhoto} disabled={!!busy} />
             </label>
 
-            {s.photo && !masterDone && <button onClick={() => run(true)} disabled={!!busy} className={`${btn} chunk chunk-sun`}>Draw my Jack</button>}
+            {s.photo && !masterDone && <button onClick={() => run(true)} disabled={!!busy} className={`${btn} chunk chunk-acc`}>Draw my Jack</button>}
             {masterDone && bodyLeft > 0 && (
               <div className="space-y-2">
                 <p className="text-zinc-300">Happy with the master look? The 16 body states copy it exactly, so redraw now if the face is off.</p>
-                <button onClick={() => run(false)} disabled={!!busy} className={`${btn} chunk chunk-sun`}>Looks like me. Render all {bodyLeft} bodies</button>
+                <button onClick={() => run(false)} disabled={!!busy} className={`${btn} chunk chunk-acc`}>Looks like me. Render all {bodyLeft} bodies</button>
                 <button onClick={redoMaster} disabled={!!busy} className={`${btn} bg-zinc-800 text-zinc-200`}>Redraw the master</button>
               </div>
             )}
-            {masterDone && bodyLeft === 0 && <p className="text-lifestyle font-semibold">All done. Jack now changes with your logs.</p>}
+            {masterDone && bodyLeft === 0 && <p className="text-sage font-semibold">All done. Jack now changes with your logs.</p>}
           </>
         )}
 
-        {busy && <p className="text-sm text-zinc-300 flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-pink animate-pulse" />{busy}</p>}
+        {busy && <p className="text-sm text-zinc-300 flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-acc animate-pulse" />{busy}</p>}
         {busy && bodyLeft > 0 && masterDone && <button onClick={() => { stop.current = true }} className="text-sm font-semibold text-zinc-400">Pause after this one</button>}
         {shots.length > 0 && (
           <div className="grid grid-cols-2 gap-2">

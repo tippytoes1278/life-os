@@ -18,16 +18,13 @@ export default function Water() {
       api('diet/water', { method: 'PUT', body: { glasses: to } }).then(() => { sent.current = to }).catch(() => { setN(sent.current); setError("That didn't save. Tap again.") })
     }, 500)
   }
-  const btn = 'chunk chunk-white shrink-0 rounded-[20px] leading-none'
+  const btn = 'tap w-11 h-11 shrink-0 rounded-full border-[1.5px] border-zinc-50 text-[20px] leading-none'
   return (
-    <section aria-label="Water" className="mt-3.5 rounded-[26px] bg-gym text-white p-3.5 pl-5 flex items-center gap-3">
-      <div className="flex-1 min-w-0">
-        <h2 className="text-lg font-black">Water</h2>
-        <p aria-live="polite" className="text-[15px] font-bold">{error || (n === null ? '…' : n === 1 ? '1 glass' : `${n} glasses`)}</p>
-        {n > 0 && <div className="mt-1.5 flex flex-wrap gap-1" aria-hidden="true">{Array.from({ length: Math.min(n, 12) }, (_, i) => <span key={i} className="w-3.5 h-5 rounded-[3px] rounded-b-[7px] bg-white animate-pop" />)}</div>}
-      </div>
-      {n > 0 && <button onClick={() => change(n - 1)} aria-label="Take one glass off" className="tap w-11 h-11 rounded-full text-3xl leading-none font-black">−</button>}
-      <button disabled={n === null || n >= MAX} onClick={() => change(n + 1)} aria-label="Add a glass" className={`${btn} w-[54px] h-[54px] text-3xl`} style={{ '--edge': '#1A37A8', color: '#2F5BFF' }}>+</button>
+    <section aria-label="Water" className="panel mt-3 py-1.5 pl-3.5 pr-2 flex items-center gap-2.5 text-zinc-50">
+      <h2 aria-live="polite" className="shrink-0 font-normal">{error || <>Water <b className="num text-[17px]">{n ?? '–'}</b></>}</h2>
+      <span className="flex-1 min-w-0 flex flex-wrap gap-[3px]" aria-hidden="true">{Array.from({ length: Math.min(n || 0, 14) }, (_, i) => <span key={i} className="w-2.5 h-4 rounded-[2px] rounded-b-[5px] bg-zinc-50 animate-pop" />)}</span>
+      <button disabled={!n} onClick={() => change(n - 1)} aria-label="Take one glass off" className={btn}>−</button>
+      <button disabled={n === null || n >= MAX} onClick={() => change(n + 1)} aria-label="Add a glass" className={btn}>+</button>
     </section>
   )
 }

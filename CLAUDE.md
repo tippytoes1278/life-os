@@ -48,10 +48,14 @@ All modules use localStorage. Bottom nav wires all four together.
 - Plan doc: "Life OS 2.0 — Built for Ayush" (Claude Docs). Next sprints: modes (Normal/Sprint/Storm), WhatsApp logging, the Plate + decision journal, CEO dashboard
 - All "today" logic uses IST: backend/src/lib/time.js, frontend/src/lib/date.js
 
-## Look and screens (Jan 2027)
+## Look and screens: "Body" (Jan 2027)
 
+- Jack's body is the dashboard. Today = `modules/body/Stage.jsx`: a label and tiny chart for each part of him, tap one and the camera flies there and `PartPanel.jsx` opens (mood, muscles, food, habits, moves, lights out). Positions live in `modules/body/parts.js` as fractions of his picture; the numbers come from `modules/body/model.js` (last 7 days, from the logs).
+- Train: the chosen exercise's muscle glows (TrainHero). Fuel: Jack fills with colour as protein is logged (FillJack). Food logic shared by both tabs: `modules/diet/useFuel.js`.
+- Lots of information, few words, small type: base 13px, labels 11 to 12px, numbers up to 21px (`num`). Inputs stay at 16px so phones don't zoom. Small charts are in `components/Charts.jsx`.
+- Jack's picture: `components/Jack.jsx`. Built-in 3D man in `public/jack/` (made from a text description) until there are renders; renders are cut off their plain background by `lib/cutout.js`.
 - Tabs: Today, Train, Jack (centre: coach chat + chapter), Fuel, You. Check-ins are one question per screen (modules/daily-checkin/CheckinFlow.jsx); big actions end on components/Celebration.jsx.
-- Colours are CSS variables in frontend/src/index.css, so `zinc-*` flips by itself at night (50 = ink, 950 = ground). Use the named colours and classes there (`chunk`, `panel`, `row`, `field`), not raw Tailwind hues. Text on tints: `text-gym`, `text-lifestyle`, `text-pink`, `text-danger`.
+- Colours are CSS variables in frontend/src/index.css, so `zinc-*` flips by itself at night (50 = ink, 950 = ground). One accent, `acc` (#FF4A1C, always with `text-ink` on it). `tint` is a raised panel, `card` a well inside one, `deep` the dark fill. Classes: `chunk chunk-acc`, `panel`, `row`, `field`, `tick`, `quiet`.
 - Jack chat: POST /api/story/chat (backend/src/controllers/chatController.js). Nothing is stored on the server; the day's messages stay on the device. Keep its safety rules when editing the prompt.
 - Water: water_logs, a plain count with no target. Never set calorie or water targets for him automatically.
 - Weigh-in without a check-in: POST /api/checkins/weight updates this morning's check-in, or adds a row with log_type 'weight'.

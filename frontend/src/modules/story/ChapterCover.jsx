@@ -1,21 +1,17 @@
 import Jack from '../../components/Jack'
-import Workshop from '../../components/Workshop'
+import Icon from '../../components/Icon'
 
-// Cover of today's chapter. Locked until the morning check-in (or last night's on-time shutdown).
+// Today's chapter and its mission. Locked until the morning check-in (or last night's on-time shutdown).
 export default function ChapterCover({ chapter, unlocked, read, physique, onOpen, onUnlock }) {
   return (
-    <button onClick={unlocked ? onOpen : onUnlock} className="tap relative block mt-3.5 w-full h-[340px] rounded-[30px] overflow-hidden bg-dusk text-left text-white">
-      <span className="absolute -right-[30px] top-[34px] w-[210px] h-[210px] rounded-full bg-sun" />
-      <Workshop className="h-[190px]" />
-      <span className="absolute -right-1.5 -bottom-1 w-[220px] h-[220px]"><Jack physique={physique} /></span>
-      <span className="absolute left-5 top-5 right-[110px]">
-        <span className="block text-[15px] font-bold">Episode {chapter.episode}</span>
-        <span className={`block mt-1 leading-none font-black tracking-tight ${chapter.title.length > 22 ? 'text-[30px]' : 'text-[38px]'}`}>{chapter.title}</span>
-      </span>
-      <span className="absolute left-4 bottom-[18px] h-[50px] px-5 rounded-full bg-white text-ink flex items-center gap-2.5 text-base font-black">
-        <svg viewBox="0 0 24 24" className="w-4 h-4" fill="#E0186C" aria-hidden="true">{unlocked ? <path d="M5 3l16 9-16 9Z" /> : <path d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10Zm3 0h6V7a3 3 0 0 0-6 0Z" />}</svg>
-        {!unlocked ? 'Check in to unlock' : read ? 'Read it again' : 'Tap through it'}
-      </span>
-    </button>
+    <section className="panel mt-3 overflow-hidden text-zinc-50">
+      <button onClick={unlocked ? onOpen : onUnlock} className="relative block w-full h-[140px] overflow-hidden text-left bg-ink text-white dark:bg-[#0a110c]">
+        <span className="absolute right-3 top-3 w-[170px] h-[170px] rounded-full bg-acc" aria-hidden="true" />
+        <Jack face physique={physique} className="absolute right-5 bottom-0 w-[130px] h-[134px]" />
+        <span className="absolute left-3.5 top-3 right-[168px]"><span className="block text-[12px] text-white/75">Episode {chapter.episode}</span><b className="block mt-0.5 text-[19px] leading-[1.1] font-black">{chapter.title}</b></span>
+        <span className="absolute left-3.5 bottom-3 h-9 px-3.5 rounded-full bg-white text-ink flex items-center gap-1.5 font-bold"><Icon name={unlocked ? 'play' : 'lock'} className="w-4 h-4" weight={2.2} />{!unlocked ? 'Check in to unlock' : read ? 'Read again' : 'Read'}</span>
+      </button>
+      {chapter.mission && <p className="px-3.5 py-3"><b>Mission </b>{chapter.mission}</p>}
+    </section>
   )
 }

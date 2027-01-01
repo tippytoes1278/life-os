@@ -8,11 +8,11 @@ import BottomBar from './BottomBar'
 
 function Row({ name, demo, text, done, tag, onOpen }) {
   return (
-    <button onClick={onOpen} className="tap w-full rounded-3xl bg-tint p-2 pr-3 flex items-center gap-3.5 text-left">
-      <Thumb name={name} demo={demo} />
-      <span className="flex-1 min-w-0"><span className="block text-[17px] leading-tight font-black text-zinc-50">{tag && <span className="text-pink">{tag} </span>}{name}</span>
+    <button onClick={onOpen} className="w-full py-1.5 pr-1 flex items-center gap-3 text-left border-b border-line">
+      <Thumb name={name} demo={demo} className="w-[58px] h-[44px]" />
+      <span className="flex-1 min-w-0"><span className="block text-[14px] leading-tight font-black text-zinc-50">{tag && <span className="text-acc">{tag} </span>}{name}</span>
         <span className="block mt-0.5 text-sm font-medium text-zinc-400">{text}</span></span>
-      {done && <span className="w-[30px] h-[30px] shrink-0 rounded-full bg-gym text-white grid place-items-center"><Icon name="check" className="w-[17px] h-[17px]" weight={4} label="Done" /></span>}
+      {done && <span className="w-[30px] h-[30px] shrink-0 rounded-full bg-deep text-white grid place-items-center"><Icon name="check" className="w-[17px] h-[17px]" weight={4} label="Done" /></span>}
     </button>
   )
 }
@@ -32,24 +32,17 @@ export default function SessionList({ plan, s, onAdd, onClose }) {
   const chips = [`${s.exercises.length} exercises`, `About ${minutesFor(plan, ramp)} min`]
   return (
     <div className="max-w-md mx-auto pb-[130px]">
-      <section className="bg-gymday text-white px-5 pb-6 rounded-b-[34px]" style={{ paddingTop: 'calc(14px + env(safe-area-inset-top))' }}>
-        <div className="flex items-center justify-between -mr-2">
-          <p className="text-[15px] font-bold">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <button onClick={onClose} aria-label={started ? 'End workout' : 'Close'} className="tap w-11 h-11 grid place-items-center"><Icon name="close" weight={3} /></button>
-        </div>
-        <h1 className="mt-0.5 text-[44px] leading-none font-black">{plan.label}</h1>
-        <div className="mt-3.5 flex flex-wrap gap-1.5 text-sm font-extrabold">
-          {chips.map((c) => <span key={c} className="rounded-2xl bg-[#3A25A8] px-3 py-1.5">{c}</span>)}
-          {ramp && <span className="rounded-2xl bg-sun text-ink px-3 py-1.5">{ramp.chip}</span>}
-        </div>
-        {ramp && <p className="mt-3.5 text-[15px] font-semibold">{ramp.text}</p>}
-      </section>
-      <div className="px-4 pt-4 flex flex-col gap-2.5">
+      <header className="px-4 text-zinc-50" style={{ paddingTop: 'calc(8px + env(safe-area-inset-top))' }}>
+        <div className="flex items-center gap-2"><h1 className="title flex-1">{plan.label}</h1><span>{chips.join(', ')}</span>
+          <button onClick={onClose} aria-label={started ? 'End workout' : 'Close'} className="tap w-11 h-11 -mr-3 grid place-items-center"><Icon name="close" className="w-5 h-5" /></button></div>
+        {ramp && <p className="text-[12px] text-zinc-400"><b className="text-acc">{ramp.chip}.</b> {ramp.text}</p>}
+      </header>
+      <div className="mx-3.5 mt-2.5 panel px-2.5 py-1">
         <Row name="Warm-up" demo={s.warmUp.demo} text={s.warmUp.line} done={s.warm.every(Boolean)} onOpen={() => s.goTo('warm')} />
         {s.exercises.map((e, i) => <Row key={e.name} name={e.name} tag={e.superset} text={describe(e)} done={isDone(e) && !e.skipped} onOpen={() => s.goTo(i)} />)}
-        <button onClick={onAdd} className="tap h-12 rounded-[20px] text-[15px] font-extrabold text-gym">+ Add exercise</button>
+        <button onClick={onAdd} className="tap w-full h-11 font-bold text-acc">+ Add exercise</button>
       </div>
-      <BottomBar color="sun" onClick={go}>{started ? 'Continue' : 'Start workout'}</BottomBar>
+      <BottomBar color="acc" onClick={go}>{started ? 'Continue' : 'Start workout'}</BottomBar>
     </div>
   )
 }

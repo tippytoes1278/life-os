@@ -18,7 +18,7 @@ export function nextAction(t, hour = new Date().getHours()) {
   return { id: 'story', label: "Read today's chapter", hint: 'Everything is logged. Nice work.' }
 }
 
-// Today's events, each with the rule behind it. Keys let us spot what's new since the last visit.
+// Today's events, each with the rule behind it.
 export function events(t, p) {
   const out = []
   if (t.morning) out.push({ key: 'morning', tone: 'good', title: 'Morning check-in done', detail: "+1 lifestyle point, and today's chapter is unlocked." })
@@ -43,14 +43,4 @@ export function reaction(t, hour = new Date().getHours()) {
   if (hour < 12) return "Morning. I'm ready when you are."
   if (hour < 18) return "Quiet day so far. One move changes that."
   return 'Still time to make today count.'
-}
-
-// Which event keys are new since you last looked at Today
-export function newSince(keys, date) {
-  try {
-    const k = `jack_seen_${date}`
-    const seen = JSON.parse(localStorage.getItem(k) || '[]')
-    localStorage.setItem(k, JSON.stringify(keys))
-    return keys.filter((x) => !seen.includes(x))
-  } catch { return [] }
 }

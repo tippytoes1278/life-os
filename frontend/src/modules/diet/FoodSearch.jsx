@@ -26,10 +26,10 @@ export default function FoodSearch({ mine = [], onFill }) {
 
   if (picked) {
     return (
-      <div className="rounded-2xl bg-pink/10 ring-2 ring-pink p-3 space-y-2">
+      <div className="rounded-2xl bg-acc/10 ring-2 ring-acc p-3 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm font-semibold text-zinc-100">{picked.name} <span className="text-zinc-400 font-normal">· {picked.unit}</span></p>
-          <button type="button" onClick={() => { setPicked(null); setQ('') }} className="text-[13px] font-bold text-zinc-400 shrink-0">Change</button>
+          <button type="button" onClick={() => { setPicked(null); setQ('') }} className="text-[11.5px] font-bold text-zinc-400 shrink-0">Change</button>
         </div>
         {picked.src !== 'mine' && (
           <div className="flex gap-2" role="radiogroup" aria-label="Portion">
@@ -46,21 +46,21 @@ export default function FoodSearch({ mine = [], onFill }) {
   return (
     <div className="space-y-2">
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search food, e.g. poha, paneer, 2 roti"
-        className="w-full rounded-2xl bg-tint focus:border-pink px-4 py-3.5 text-base text-zinc-50 placeholder:text-zinc-500 focus:outline-none" />
+        className="w-full rounded-2xl bg-tint focus:border-acc px-4 py-3.5 text-base text-zinc-50 placeholder:text-zinc-500 focus:outline-none" />
       {results.length > 0 && (
         <ul className="max-h-64 overflow-y-auto rounded-2xl bg-tint divide-y divide-line">
           {results.map((f, i) => (
             <li key={f.src + f.name + i}>
               <button type="button" onClick={() => choose(f, 1)} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
                 <span className="min-w-0"><span className="block text-sm font-semibold text-zinc-100 truncate">{f.name}</span>
-                  <span className="block text-[13px] text-zinc-500">{f.src === 'mine' ? 'Your meal' : `per ${f.unit}`}</span></span>
-                <span className="text-[13px] tabular-nums text-zinc-400 shrink-0"><span className="text-pink font-bold">{r1(f.p)}g</span> · {f.kcal} kcal</span>
+                  <span className="block text-[11.5px] text-zinc-500">{f.src === 'mine' ? 'Your meal' : `per ${f.unit}`}</span></span>
+                <span className="text-[11.5px] tabular-nums text-zinc-400 shrink-0"><span className="text-acc font-bold">{r1(f.p)}g</span> · {f.kcal} kcal</span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {q.trim() && db && results.length === 0 && <p className="text-[13px] text-zinc-500 px-1">Not in the list. Snap a photo or type the macros below.</p>}
+      {q.trim() && db && results.length === 0 && <p className="text-[11.5px] text-zinc-500 px-1">Not in the list. Snap a photo or type the macros below.</p>}
     </div>
   )
 }

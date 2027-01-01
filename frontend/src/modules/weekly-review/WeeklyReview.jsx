@@ -2,19 +2,19 @@ import { localDateStr, weekDays } from '../../lib/date'
 
 // Mood and energy per day, side by side, out of 5
 function WeekChart({ days }) {
-  const bar = (v, look, name) => <span className={`w-3.5 rounded-full transition-all duration-700 ${v ? look : 'bg-zinc-700'}`} style={{ height: v ? v * 22 : 14 }} title={v ? `${name} ${v} out of 5` : 'No check-in'} />
+  const bar = (v, look, name) => <span className={`w-2.5 rounded-sm transition-all duration-500 ${v ? look : 'bg-zinc-50/20'}`} style={{ height: v ? v * 11 : 3 }} title={v ? `${name} ${v} out of 5` : 'No check-in'} />
   return (
-    <section className="mt-3 rounded-[26px] bg-tint px-[18px] pt-[18px] pb-3.5">
-      <div className="flex items-baseline justify-between"><h2 className="text-lg font-black text-zinc-50">Mood and energy</h2><p className="text-sm font-extrabold"><span className="text-pink">Mood</span> <span className="ml-2 text-gym">Energy</span></p></div>
-      <div className="mt-4 grid grid-cols-7 gap-1.5">
+    <div className="mt-2.5">
+      <div className="grid grid-cols-7">
         {days.map((d) => (
           <div key={d.key} role="img" aria-label={`${d.date.toLocaleDateString('en-IN', { weekday: 'long' })}: ${d.mood ? `mood ${d.mood}, energy ${d.energy}` : 'no check-in'}`} className="text-center">
-            <div className="h-28 flex items-end justify-center gap-1">{bar(d.mood, 'bg-pink', 'Mood')}{bar(d.energy, 'bg-gym dark:bg-[#6F8BFF]', 'Energy')}</div>
-            <span className={`text-[13px] font-bold ${d.today ? 'text-zinc-50' : 'text-zinc-400'}`}>{d.letter}</span>
+            <div className="h-[56px] flex items-end justify-center gap-[3px]">{bar(d.mood, 'bg-acc', 'Mood')}{bar(d.energy, 'bg-zinc-50', 'Energy')}</div>
+            <span className={`text-[11px] ${d.today ? 'font-black' : 'text-zinc-400'}`}>{d.letter}</span>
           </div>
         ))}
       </div>
-    </section>
+      <p className="mt-1 flex gap-3 text-[11px] text-zinc-400"><span className="flex items-center gap-1"><i className="w-2 h-2 rounded-sm bg-acc" />Mood</span><span className="flex items-center gap-1"><i className="w-2 h-2 rounded-sm bg-zinc-50" />Energy</span></p>
+    </div>
   )
 }
 
@@ -22,16 +22,11 @@ export default function WeekSummary({ checkins, fitness }) {
   const mornings = checkins.filter((c) => c.log_type !== 'evening' && c.mood)
   const days = weekDays().map((d) => { const m = mornings.find((c) => localDateStr(new Date(c.logged_at)) === d.key); return { ...d, mood: m?.mood, energy: m?.energy } })
   const avg = (k) => (mornings.length ? (mornings.reduce((s, c) => s + c[k], 0) / mornings.length).toFixed(1) : '–')
-  const tiles = [
-    [avg('mood'), 'Mood, out of 5', 'bg-pink text-white'], [avg('energy'), 'Energy, out of 5', 'bg-gym text-white'],
-    [fitness.filter((f) => f.type !== 'Rest').length, 'Workouts', 'bg-lifestyle text-ink'], [mornings.length + checkins.filter((c) => c.log_type === 'evening').length, 'Check-ins', 'bg-orange text-ink'],
-  ]
+  const tiles = [[avg('mood'), 'mood', '/5'], [avg('energy'), 'energy', '/5'], [fitness.filter((f) => f.type !== 'Rest').length, 'workouts'], [mornings.length + checkins.filter((c) => c.log_type === 'evening').length, 'check-ins']]
   return (
-    <>
-      <dl className="mt-3.5 grid grid-cols-2 gap-2.5">
-        {tiles.map(([v, l, look]) => <div key={l} className={`rounded-[26px] px-[18px] py-4 ${look}`}><dd className="text-[50px] leading-none font-black tracking-tight">{v}</dd><dt className="mt-1.5 text-[15px] font-extrabold">{l}</dt></div>)}
-      </dl>
+    <section className="panel mt-2 px-3.5 py-3 text-zinc-50">
+      <dl className="grid grid-cols-4">{tiles.map(([v, l, u]) => <div key={l}><dd className="text-[11px]"><b className="num text-[21px]">{v}</b>{u}</dd><dt className="text-[12px] text-zinc-400">{l}</dt></div>)}</dl>
       <WeekChart days={days} />
-    </>
+    </section>
   )
 }

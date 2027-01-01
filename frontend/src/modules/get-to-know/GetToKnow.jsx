@@ -2,17 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { saveProfile } from '../../lib/profile'
 import { SCREENS, summary } from './questions'
 import Jack from '../../components/Jack'
-import Workshop from '../../components/Workshop'
 import Field from './Field'
 
 const LAST = SCREENS.length
-const main = 'chunk chunk-pink w-full h-[62px] shrink-0 rounded-[22px] text-lg'
+const main = 'chunk chunk-acc w-full h-12 shrink-0 rounded-[18px] text-lg'
 
 function Progress({ step }) {
   return (
     <div role="img" aria-label={`Screen ${step + 1} of ${LAST}`} className="flex-1 flex items-center gap-1.5">
-      {SCREENS.map((_, i) => <span key={i} className={`h-2.5 flex-1 rounded-full ${i <= step ? 'bg-pink' : 'bg-zinc-700'}`} />)}
-      <span className="ml-2 text-[15px] font-semibold tabular-nums text-zinc-300">{step + 1} / {LAST}</span>
+      {SCREENS.map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-acc' : 'bg-zinc-700'}`} />)}
+      <span className="ml-2 text-[13px] font-semibold tabular-nums text-zinc-300">{step + 1} / {LAST}</span>
     </div>
   )
 }
@@ -21,12 +20,9 @@ function Welcome({ onStart, onClose }) {
   return (
     <>
       <div className="flex-1 flex flex-col justify-end pb-8">
-        <div className="relative mb-8 h-[260px] rounded-[30px] overflow-hidden bg-sunset" aria-hidden="true">
-          <span className="absolute left-1/2 bottom-5 w-[210px] h-[210px] -ml-[105px] rounded-full bg-[#FFD45C]" /><Workshop className="h-[130px]" />
-          <div className="absolute left-1/2 bottom-0 w-[220px] h-[220px] -ml-[110px] animate-breathe"><Jack /></div>
-        </div>
-        <h1 className="text-[38px] leading-[1.08] font-black text-zinc-50">Let me get to know you properly.</h1>
-        <p className="mt-4 text-[17px] leading-relaxed text-zinc-300">Eight short screens. The first four are already filled in, so just check them. Leave anything blank, and change your answers whenever you like.</p>
+        <div className="relative mb-6 h-[300px] overflow-hidden" aria-hidden="true"><span className="absolute left-1/2 bottom-[-20px] w-[260px] h-[260px] -ml-[130px] rounded-full bg-acc" /><Jack face className="absolute left-1/2 bottom-0 w-[280px] h-[290px] -translate-x-1/2" /></div>
+        <h1 className="text-[20px] leading-[1.08] font-black text-zinc-50">Let me get to know you properly.</h1>
+        <p className="mt-4 text-[14px] leading-relaxed text-zinc-300">Eight short screens. The first four are already filled in, so just check them. Leave anything blank, and change your answers whenever you like.</p>
       </div>
       <button onClick={onStart} className={main}>Start</button>
       <button onClick={onClose} className="tap h-12 shrink-0 mt-3 font-extrabold text-zinc-300">Not now</button>
@@ -37,13 +33,13 @@ function Welcome({ onStart, onClose }) {
 function Summary({ answers, onEdit, onSave, busy, error }) {
   return (
     <>
-      <h1 className="mt-4 text-[32px] leading-tight font-black text-zinc-50">Good. Here's what changes.</h1>
+      <h1 className="mt-4 text-[17px] leading-tight font-black text-zinc-50">Good. Here's what changes.</h1>
       <p className="mt-2 mb-5 text-zinc-300">Tap a line to change your answer.</p>
-      <div className="mb-6 rounded-[26px] bg-tint divide-y divide-line overflow-hidden">
+      <div className="mb-6 rounded-[18px] bg-tint divide-y divide-line overflow-hidden">
         {summary(answers).map((r) => (
           <button key={r.effect} onClick={() => onEdit(r.screen)} className="block w-full px-4 py-3 text-left">
-            <span className="block text-[17px] font-bold leading-snug text-zinc-50">{r.answer || 'Left blank'}</span>
-            <span className="block text-[15px] text-zinc-300">{r.answer ? r.effect : 'Nothing changes here until you answer.'}</span>
+            <span className="block text-[14px] font-bold leading-snug text-zinc-50">{r.answer || 'Left blank'}</span>
+            <span className="block text-[13px] text-zinc-300">{r.answer ? r.effect : 'Nothing changes here until you answer.'}</span>
           </button>
         ))}
       </div>
@@ -86,7 +82,7 @@ export default function GetToKnow({ initial, redo, onClose }) {
               </button>
               <Progress step={step} />
             </div>
-            <h1 className="text-[30px] leading-[1.14] font-black text-zinc-50">{screen.title}</h1>
+            <h1 className="text-[17px] leading-[1.14] font-black text-zinc-50">{screen.title}</h1>
             <p className="mt-2 mb-5 text-zinc-300">{screen.hint}</p>
             <div className="space-y-[22px] mb-6">
               {screen.fields.filter((f) => !f.when || f.when(answers)).map((f) => <Field key={f.id} field={f} answers={answers} value={answers[f.id]} onChange={(v) => setAnswers((a) => ({ ...a, [f.id]: v }))} />)}

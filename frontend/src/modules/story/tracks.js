@@ -1,8 +1,8 @@
 // Jack's three tracks, and what moves each one
 export const TRACKS = [
-  { id: 'gym',       label: 'Gym',       color: '#2F5BFF', on: '#fff' },
-  { id: 'business',  label: 'Business',  color: '#FFC53D', on: '#1B1020' },
-  { id: 'lifestyle', label: 'Lifestyle', color: '#3DE0A6', on: '#1B1020' },
+  { id: 'gym',       label: 'Gym', short: 'Gym' },
+  { id: 'business',  label: 'Business', short: 'Work' },
+  { id: 'lifestyle', label: 'Lifestyle', short: 'Life' },
 ]
 
 export const MOVES = {

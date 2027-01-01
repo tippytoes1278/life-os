@@ -18,25 +18,27 @@ export default function JackChat({ opener, physique }) {
   }
 
   return (
-    <section aria-label="Ask Jack" className="mt-3.5 rounded-[30px] bg-tint p-4">
-      <div className="flex items-end gap-2.5">
-        <span className="w-14 h-14 shrink-0 rounded-full overflow-hidden bg-sun"><Jack face physique={physique} /></span>
-        <div ref={box} aria-live="polite" className="flex-1 min-w-0 max-h-[46dvh] overflow-y-auto flex flex-col gap-2">
-          {[{ from: 'jack', text: opener }, ...lines].map((l, i) => (
-            <p key={i} className={`max-w-[92%] px-3.5 py-2.5 text-base leading-snug font-bold whitespace-pre-line break-words ${l.from === 'you' ? 'self-end rounded-[18px] rounded-br-[4px] bg-pink text-white animate-pop' : 'self-start rounded-[18px] rounded-bl-[4px] bg-card text-zinc-50'}`}>{l.text}</p>
-          ))}
-          {busy && <p className="self-start rounded-[18px] rounded-bl-[4px] bg-card px-4 py-3.5 flex gap-1.5" aria-label="Jack is typing">{[0, 1, 2].map((i) => <span key={i} className="w-2.5 h-2.5 rounded-full bg-zinc-600 animate-pulse" style={{ animationDelay: `${i * 160}ms` }} />)}</p>}
+    <section aria-label="Ask Jack">
+      <div className="relative min-h-[212px] -mx-3.5 pl-[176px] pr-3.5 pt-2 pb-3 flex items-end overflow-hidden">
+        <Jack face physique={physique} label="Jack" className="absolute -left-4 bottom-0 w-[196px] h-[212px]" />
+        <div className="relative w-full flex flex-wrap gap-1.5">
+          <p className="w-full mb-1 rounded-[16px] rounded-bl-[4px] bg-tint px-3.5 py-2.5 text-[15px] leading-snug text-zinc-50 animate-pop">{opener}</p>
+          {ASKS.map((q) => <button key={q} disabled={busy} onClick={() => send(q)} className="tap h-9 px-3 rounded-full border border-zinc-600 text-zinc-50">{q}</button>)}
         </div>
       </div>
-      {error && <p role="alert" className="alert mt-3">{error}</p>}
-      <div className="row gap-2 mt-3.5">
-        {ASKS.map((q) => <button key={q} disabled={busy} onClick={() => send(q)} className="tap shrink-0 h-11 px-4 rounded-full bg-gym text-white text-[15px] font-extrabold">{q}</button>)}
+      <div className="panel relative p-2.5">
+        {(lines.length > 0 || busy) && (
+          <div ref={box} aria-live="polite" className="max-h-[42dvh] overflow-y-auto flex flex-col gap-1.5 pb-2.5">
+            {lines.map((l, i) => <p key={i} className={`max-w-[86%] px-3 py-2 text-[14px] leading-snug whitespace-pre-line break-words rounded-[14px] ${l.from === 'you' ? 'self-end rounded-br-[4px] bg-deep text-white animate-pop' : 'self-start rounded-bl-[4px] bg-card text-zinc-50'}`}>{l.text}</p>)}
+            {busy && <p className="self-start rounded-[14px] rounded-bl-[4px] bg-card px-3.5 py-3 flex gap-1.5" aria-label="Jack is typing">{[0, 1, 2].map((i) => <span key={i} className="w-2 h-2 rounded-full bg-zinc-600 animate-pulse" style={{ animationDelay: `${i * 160}ms` }} />)}</p>}
+          </div>
+        )}
+        {error && <p role="alert" className="alert mb-2">{error}</p>}
+        <form onSubmit={(e) => { e.preventDefault(); send(text) }} className="flex gap-2">
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={600} placeholder="Ask Jack anything" aria-label="Message Jack" enterKeyHint="send" className="field !bg-card !py-2 h-11 flex-1 min-w-0" />
+          <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="tap w-11 h-11 shrink-0 rounded-2xl bg-acc text-ink grid place-items-center"><Icon name="send" className="w-5 h-5" /></button>
+        </form>
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(text) }} className="mt-3 flex gap-2">
-        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={600} placeholder="Ask Jack anything" aria-label="Message Jack" enterKeyHint="send"
-          className="flex-1 min-w-0 h-[52px] rounded-full bg-card px-5 text-base font-semibold text-zinc-50 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-pink" />
-        <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="tap w-[52px] h-[52px] shrink-0 rounded-full bg-pink text-white grid place-items-center"><Icon name="send" weight={3} /></button>
-      </form>
     </section>
   )
 }

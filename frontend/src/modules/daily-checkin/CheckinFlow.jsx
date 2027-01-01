@@ -2,19 +2,21 @@ import { useState, useEffect } from 'react'
 import { useDraftPersistence } from '../../hooks/useDraftPersistence'
 import Full from '../../components/Full'
 import Icon from '../../components/Icon'
+import Jack from '../../components/Jack'
 import { Mood, Energy, Weight, Moves, Ticks, Wins, Rate, Better } from './steps'
 
-const INK = '#1B1020'
 const STEPS = {
-  mood:   { title: 'How do you feel?',             bg: '#FFC53D', fg: INK, View: Mood },
-  energy: { title: "How's the tank?",              bg: '#3DE0A6', fg: INK, View: Energy },
-  weight: { title: 'Weight this morning?',         bg: '#2F5BFF', fg: '#fff', View: Weight, btn: "That's right" },
-  moves:  { title: 'Three moves that matter today', bg: '#FF8A5C', fg: INK, View: Moves },
-  ticks:  { title: 'Which moves got done?',        bg: '#E0186C', fg: '#fff', View: Ticks },
-  wins:   { title: "What was today's win?",        bg: '#8C4DF0', fg: '#fff', View: Wins, ready: (v) => v.wins.some((w) => w?.trim()) },
-  rate:   { title: 'Rate the day',                 bg: '#2B1460', fg: '#fff', View: Rate, ready: (v) => v.rating !== null },
-  better: { title: 'One thing to do better tomorrow?', bg: '#7B22D9', fg: '#fff', View: Better },
+  mood:   { title: 'How do you feel?', View: Mood },
+  energy: { title: "How's the tank?", View: Energy },
+  weight: { title: 'Weight this morning?', View: Weight, btn: "That's right" },
+  moves:  { title: 'Three moves that matter today', View: Moves },
+  ticks:  { title: 'Which moves got done?', View: Ticks },
+  wins:   { title: "What was today's win?", View: Wins, ready: (v) => v.wins.some((w) => w?.trim()) },
+  rate:   { title: 'Rate the day', View: Rate, ready: (v) => v.rating !== null },
+  better: { title: 'One thing to do better tomorrow?', View: Better },
 }
+// What the camera looks at while you answer: how far down Jack, and how close
+const LOOK = { mood: [0, 1], energy: [0.12, 1], weight: [0.2, 0.8], moves: [0.45, 0.9], ticks: [0.45, 0.9], wins: [0.04, 1], rate: [0, 0.8], better: [0, 1] }
 const FLOWS = {
   morning: { steps: ['mood', 'energy', 'weight', 'moves'], end: 'Open the workshop', draft: 'draft_morning_checkin', blank: { mood: null, energy: null, todos: ['', '', ''], weight: '' },
     body: (v) => ({ mood: v.mood, energy: v.energy, todos: v.todos.filter((t) => t.trim()), weight_kg: Number(v.weight) || null }) },
@@ -53,25 +55,26 @@ export default function CheckinFlow({ kind, todos = [], lastWeight, onSave, onCl
     clear()
   }
 
-  const dark = s.fg === '#fff'
   const auto = id === 'mood' || id === 'energy' // tapping an answer moves on by itself
+  const [down, near] = LOOK[id]
   return (
-    <Full label={kind === 'weigh' ? 'Log weight' : `${kind} check-in`} bg={s.bg} color={s.fg} className="flex flex-col" onEscape={onClose}>
-      <div className="flex items-center gap-2 pl-2 pr-4" style={{ paddingTop: 'calc(14px + env(safe-area-inset-top))' }}>
-        <button onClick={() => { setError(''); i ? setI(i - 1) : onClose() }} aria-label={i ? 'Back' : 'Close'} className="tap w-12 h-12 grid place-items-center"><Icon name={i ? 'back' : 'close'} weight={3} /></button>
-        <div role="img" aria-label={`Question ${i + 1} of ${steps.length}`} className="flex-1 flex gap-1.5">
-          {steps.map((x, k) => <span key={x} className="flex-1 h-2.5 rounded-full transition-colors" style={{ background: k <= i ? s.fg : dark ? '#FFFFFF4D' : '#1B102033' }} />)}
+    <Full label={kind === 'weigh' ? 'Log weight' : `${kind} check-in`} className="flex flex-col" onEscape={onClose}>
+      <div className="relative z-10 flex items-center gap-2 pl-1 pr-4" style={{ paddingTop: 'calc(6px + env(safe-area-inset-top))' }}>
+        <button onClick={() => { setError(''); i ? setI(i - 1) : onClose() }} aria-label={i ? 'Back' : 'Close'} className="tap w-11 h-11 grid place-items-center"><Icon name={i ? 'back' : 'close'} className="w-5 h-5" /></button>
+        <div role="img" aria-label={`Question ${i + 1} of ${steps.length}`} className="flex-1 flex gap-1">
+          {steps.map((x, k) => <span key={x} className={`flex-1 h-1 rounded-full transition-colors ${k <= i ? 'bg-acc' : 'bg-zinc-50/20'}`} />)}
         </div>
       </div>
-      <h2 key={id} className="mt-5 px-[22px] text-[38px] leading-[1.05] font-black animate-page-in">{flow.title || s.title}</h2>
-      <div key={`${id}-body`} className="flex-1 flex flex-col justify-center px-5 py-6 animate-page-in"><s.View v={v} set={set} next={next} start={start} todos={todos} /></div>
-      {error && <p role="alert" className="mx-5 mb-3 rounded-2xl bg-white text-[#B81C1C] font-bold px-4 py-3">{error}</p>}
-      {!auto && (
-        <div className="px-5" style={{ paddingBottom: 'calc(26px + env(safe-area-inset-bottom))' }}>
-          <button onClick={next} disabled={busy || (s.ready && !s.ready(v))} className="chunk chunk-ink w-full h-[66px] rounded-3xl text-xl">{busy ? 'Saving…' : last ? flow.end : s.btn || 'Next'}</button>
-          {id === 'weight' && kind === 'morning' && <button onClick={() => next(true)} className="tap mt-3 w-full h-11 font-extrabold">Skip weight today</button>}
-        </div>
-      )}
+      <div className="relative flex-1 min-h-[120px] overflow-hidden" aria-hidden="true">
+        <Jack className="absolute left-1/2 top-0 h-[820px] w-auto max-w-none origin-top transition-transform duration-500 ease-[cubic-bezier(.3,.8,.2,1)]" style={{ transform: `translate(-50%,${-down * 820 * near}px) scale(${near})` }} />
+      </div>
+      <div className="relative rounded-t-[22px] bg-zinc-950 px-4 pt-4" style={{ paddingBottom: 'calc(16px + env(safe-area-inset-bottom))' }}>
+        <h2 key={id} className="mb-3 text-[20px] leading-tight font-black animate-page-in">{flow.title || s.title}</h2>
+        <div key={`${id}-body`} className="animate-page-in"><s.View v={v} set={set} next={next} start={start} todos={todos} /></div>
+        {error && <p role="alert" className="alert mt-3">{error}</p>}
+        {!auto && <button onClick={next} disabled={busy || (s.ready && !s.ready(v))} className="chunk chunk-acc mt-3 w-full h-12 rounded-[16px] text-[15px]">{busy ? 'Saving…' : last ? flow.end : s.btn || 'Next'}</button>}
+        {id === 'weight' && kind === 'morning' && <button onClick={() => next(true)} className="tap w-full h-11 font-bold text-zinc-300">Skip weight today</button>}
+      </div>
     </Full>
   )
 }

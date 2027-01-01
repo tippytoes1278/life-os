@@ -13,7 +13,7 @@ import CheckinFlow from '../modules/daily-checkin/CheckinFlow'
 import Icon from '../components/Icon'
 import Toast from '../components/Toast'
 
-const VIEWS = [{ id: 'week', label: 'Your week' }, { id: 'photos', label: 'Progress photos' }]
+const VIEWS = [{ id: 'week', label: 'Week' }, { id: 'photos', label: 'Photos' }]
 
 // Your plan, your week and your numbers
 export default function You() {
@@ -40,24 +40,24 @@ export default function You() {
   const weight = Number(data?.checkins.find((c) => c.weight_kg)?.weight_kg) || null
   return (
     <div className="screen">
-      <h1 className="title">You</h1>
-      <div role="tablist" className="mt-3.5 grid grid-cols-2 rounded-full bg-tint p-[5px]">
-        {VIEWS.map((v) => <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} className={`tap h-11 rounded-full text-[15px] font-extrabold ${view === v.id ? 'bg-zinc-50 text-zinc-950' : 'text-zinc-50'}`}>{v.label}</button>)}
-      </div>
+      <header className="h-9 flex items-center justify-between"><h1 className="title">You</h1>
+        <div role="tablist" className="flex rounded-full bg-tint p-[3px]">
+          {VIEWS.map((v) => <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} className={`tap h-8 px-3.5 rounded-full font-bold ${view === v.id ? 'bg-deep text-white' : 'text-zinc-50'}`}>{v.label}</button>)}
+        </div></header>
 
       {view === 'photos' ? <Progress /> : (
         <>
           {error && <p role="alert" className="alert mt-3.5">{error}</p>}
           <BuildMap weight={weight} onWeigh={() => setWeigh(true)} />
-          {data ? <WeekSummary checkins={week(data.checkins)} fitness={week(data.fitness)} /> : !error && <div className="mt-3.5 h-64 rounded-[26px] bg-tint animate-pulse" />}
+          {data ? <WeekSummary checkins={week(data.checkins)} fitness={week(data.fitness)} /> : !error && <div className="mt-3.5 h-64 rounded-[18px] bg-tint animate-pulse" />}
           <ReviewCard />
           {data && <WeightGraph entries={data.checkins} />}
           {data && <CheckinHistory entries={data.checkins} />}
         </>
       )}
       {profile && (
-        <button onClick={() => setAsking(true)} className="tap mt-7 w-full rounded-[26px] bg-tint px-5 py-4 flex items-center text-left text-zinc-50">
-          <span className="flex-1"><span className="block text-[17px] font-black">About you</span><span className="block text-sm text-zinc-400">{profile.completed ? 'See or change your answers' : 'Eight short questions'}</span></span><Icon name="right" />
+        <button onClick={() => setAsking(true)} className="tap panel mt-3 w-full px-3.5 h-[52px] flex items-center text-left text-zinc-50">
+          <span className="flex-1"><b className="block text-[14px]">About you</b><span className="block text-[12px] text-zinc-400">{profile.completed ? 'See or change your answers' : 'Eight short questions'}</span></span><Icon name="right" className="w-4 h-4" />
         </button>
       )}
       {asking && <GetToKnow initial={profile.answers} redo={profile.completed} onClose={() => setAsking(false)} />}

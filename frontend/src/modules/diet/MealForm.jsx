@@ -5,16 +5,16 @@ import { CATEGORIES, categoryNow } from '../../data/nutritionTargets'
 import FoodSearch from './FoodSearch'
 import Icon from '../../components/Icon'
 
-const field = 'w-full rounded-2xl bg-tint focus:border-pink px-4 py-3.5 text-base text-zinc-50 placeholder:text-zinc-500 focus:outline-none transition-colors'
+const field = 'w-full rounded-2xl bg-tint focus:border-acc px-4 py-3.5 text-base text-zinc-50 placeholder:text-zinc-500 focus:outline-none transition-colors'
 
 function Macro({ label, unit, value, onChange, strong }) {
   return (
-    <label className={`rounded-2xl px-3 py-2.5 ${strong ? 'bg-pink/10 ring-2 ring-pink' : 'bg-tint'}`}>
-      <span className="block text-[13px] text-zinc-400">{label}</span>
+    <label className={`rounded-2xl px-3 py-2.5 ${strong ? 'bg-acc/10 ring-2 ring-acc' : 'bg-tint'}`}>
+      <span className="block text-[11.5px] text-zinc-400">{label}</span>
       <span className="flex items-baseline gap-1">
         <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="0"
           className="w-full bg-transparent text-2xl font-extrabold tabular-nums text-zinc-50 placeholder:text-zinc-600 focus:outline-none" />
-        <span className="text-[13px] text-zinc-500">{unit}</span>
+        <span className="text-[11.5px] text-zinc-500">{unit}</span>
       </span>
     </label>
   )
@@ -59,24 +59,24 @@ export default function MealForm({ onSave, onClose, startWithCamera, mine }) {
   return (
     <form onSubmit={submit} className="pt-2 space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-[28px] font-black text-zinc-50">Log a meal</h2>
+        <h2 className="text-[17px] font-black text-zinc-50">Log a meal</h2>
         <button type="button" onClick={onClose} className="h-10 px-3 rounded-full text-sm font-semibold text-zinc-400 hover:bg-zinc-800">Close</button>
       </div>
 
       {!startWithCamera && <FoodSearch mine={mine} onFill={(f) => setM((x) => ({ ...x, ...f }))} />}
 
       <button type="button" onClick={() => fileRef.current?.click()} disabled={scanning}
-        className="relative w-full h-36 rounded-[22px] overflow-hidden border-2 border-dashed border-pink/50 bg-pink/5 grid place-items-center">
+        className="relative w-full h-36 rounded-[18px] overflow-hidden border-2 border-dashed border-acc/50 bg-acc/5 grid place-items-center">
         {photo && <img src={photo} alt="" className="absolute inset-0 w-full h-full object-cover opacity-60" />}
         <span className="relative text-center">
-          <Icon name="camera" className="w-9 h-9 mx-auto text-pink" />
+          <Icon name="camera" className="w-9 h-9 mx-auto text-acc" />
           <span className="block mt-1 font-bold text-zinc-50">{scanning ? 'Reading your plate…' : photo ? 'Scan another photo' : 'Snap your plate'}</span>
-          {!photo && <span className="block text-[13px] text-zinc-400">Type the dish name first for better accuracy</span>}
+          {!photo && <span className="block text-[11.5px] text-zinc-400">Type the dish name first for better accuracy</span>}
         </span>
       </button>
       <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} />
 
-      <p className="text-[13px] text-zinc-500 -mt-1">Food data: Indian Nutrient Databank and standard values. Portions vary, so adjust if needed.</p>
+      <p className="text-[11.5px] text-zinc-500 -mt-1">Food data: Indian Nutrient Databank and standard values. Portions vary, so adjust if needed.</p>
       {(error || scanError) && <p role="alert" className="text-sm text-danger">{error || scanError}</p>}
 
       <input value={m.name} onChange={(e) => set('name')(e.target.value)} placeholder="What did you eat?" className={field} />
@@ -93,7 +93,7 @@ export default function MealForm({ onSave, onClose, startWithCamera, mine }) {
         <Macro label="Fat" unit="g" value={m.fat} onChange={set('fat')} />
       </div>
       <button type="submit" disabled={!m.name.trim() || saving || scanning}
-        className="chunk chunk-pink w-full h-[60px] rounded-[22px] text-lg">
+        className="chunk chunk-acc w-full h-12 rounded-[18px] text-lg">
         {saving ? 'Saving…' : 'Save meal'}
       </button>
     </form>

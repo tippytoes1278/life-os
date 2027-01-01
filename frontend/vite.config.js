@@ -20,8 +20,8 @@ export default defineConfig({
         description: 'Personal OS: daily check-ins, habits, fitness, diet',
         start_url: '/',
         display: 'standalone',
-        background_color: '#FFFFFF',
-        theme_color: '#FFFFFF',
+        background_color: '#E3EAD6',
+        theme_color: '#E3EAD6',
         orientation: 'portrait-primary',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -37,7 +37,7 @@ export default defineConfig({
         importScripts: ['push-sw.js'],
 
         // Precache everything Vite emits (including hashed JS/CSS chunks)
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2}'],
 
         // Serve index.html for any navigation miss (SPA fallback)
         navigateFallback: '/index.html',

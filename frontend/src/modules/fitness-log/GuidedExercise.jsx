@@ -35,14 +35,14 @@ export default function GuidedExercise({ s, log, history, lastFeel, onSheet, onw
       <DemoStage name={ex.name} video={videoFor(ex.name)} />
       <div className="mt-3 pl-1 flex items-center gap-2.5">
         <div className="flex-1 min-w-0">
-          <h1 className="text-[26px] leading-[1.08] font-black text-zinc-50">{ex.name}</h1>
+          <h1 className="text-[17px] leading-[1.08] font-black text-zinc-50">{ex.name}</h1>
           <p className="mt-0.5 text-sm font-semibold text-zinc-400">{ex.sets.length} {ex.sets.length === 1 ? 'set' : 'sets'}{ex.range ? `, ${ex.range} reps` : ''}, rest {mmss(rest)}</p>
         </div>
-        {swapsFor(ex, s.exercises).length > 0 && <button onClick={() => onSheet('swap')} className="quiet shrink-0 h-[46px] px-4 rounded-full text-[15px] flex items-center gap-1.5"><Icon name="swap" className="w-[18px] h-[18px]" weight={2.8} />Swap</button>}
+        {swapsFor(ex, s.exercises).length > 0 && <button onClick={() => onSheet('swap')} className="quiet shrink-0 h-[46px] px-4 rounded-full text-[13px] flex items-center gap-1.5"><Icon name="swap" className="w-[18px] h-[18px]" weight={2.8} />Swap</button>}
       </div>
       <JackLine {...says} onDrop={() => update({ dropped: true, sets: changeStep(ex, now, { weight_kg: String(Math.max(0, Number(now.set.weight_kg) - step)) }) })} />
 
-      <p className="px-1 pt-3 pb-2 text-sm font-bold text-gym">{lastLine}</p>
+      <p className="px-1 pt-3 pb-2 text-sm font-bold text-zinc-50">{lastLine}</p>
       <div className="flex flex-col gap-2">
         {steps.map((x) => (
           <SetLine key={`${x.i}-${x.k}`} n={x.i + 1} drop={x.k !== null} set={x.set} active={x === now} step={step}
@@ -54,16 +54,16 @@ export default function GuidedExercise({ s, log, history, lastFeel, onSheet, onw
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
         <SetControls ex={ex} onChange={update} />
         {ex.sets.some((x) => x.done) && now?.k == null && <button onClick={() => { s.setRest(null); update({ sets: addDrop(ex) }) }} className="h-11 text-sm font-bold text-danger">Drop set</button>}
-        {s.exercises.length > 1 && !ex.sets.some((x) => x.done) && <button onClick={() => onSheet('pair')} className="h-11 text-sm font-bold text-pink">Superset</button>}
+        {s.exercises.length > 1 && !ex.sets.some((x) => x.done) && <button onClick={() => onSheet('pair')} className="h-11 text-sm font-bold text-acc">Superset</button>}
       </div>
       <InjuryNote name={ex.name} />
       {ex.sets.some((x) => x.done) && <FeelPicker value={ex.feel} onPick={(feel) => update({ feel, dropped: false })} />}
-      <button onClick={() => onSheet('hurt')} className="tap block mx-auto mt-2 h-11 px-4 text-[15px] font-extrabold text-zinc-400 underline underline-offset-4">Something hurts</button>
+      <button onClick={() => onSheet('hurt')} className="tap block mx-auto mt-2 h-11 px-4 text-[13px] font-extrabold text-zinc-400 underline underline-offset-4">Something hurts</button>
 
       {resting ? <RestDock left={s.left} len={s.rest.len} next={now ? `Then ${setName.toLowerCase()}` : nextLabel.replace('Next:', 'Then')} skip={now ? 'Skip' : 'Next'}
         onMore={() => s.setRest({ end: s.rest.end + 30000, len: Math.max(s.rest.len, s.left + 30) })} onSkip={() => (now ? s.setRest(null) : onward())} />
         : now ? <BottomBar disabled={blocked} onClick={tick}>{blocked ? 'Set your weight first' : `${setName} done`}</BottomBar>
-          : <BottomBar color="sun" onClick={onward}>{nextLabel}</BottomBar>}
+          : <BottomBar color="acc" onClick={onward}>{nextLabel}</BottomBar>}
     </>
   )
 }

@@ -32,7 +32,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen pb-36">
+    <div className="min-h-screen pb-24">
       <main key={tab} className="animate-page-in">
         {tab === 'story' && <Story onNavigate={go} focus={focus} />}
         {tab === 'today' && <Today onNavigate={go} focus={focus} />}

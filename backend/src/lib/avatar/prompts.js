@@ -17,7 +17,9 @@ const GRID = Object.keys(MUSCLE).flatMap((m) => Object.keys(FAT).map((f) => ({ m
 
 const STYLE = 'a single 3D animated movie character in a Pixar-like stylized feature-film look: slightly larger expressive eyes, softly exaggerated friendly proportions, smooth stylized skin with a warm subsurface glow, soft cinematic studio lighting with a gentle rim light'
 const KEEP = 'Keep his likeness clearly recognisable: face shape and features, big tight black curly hair, full black beard, warm brown skin, the black tribal tattoo over his right shoulder, upper arm and upper chest, and his rings'
-const FRAME = 'He wears dark grey boxer shorts, standing front-facing, relaxed and confident, arms by his sides. Full body from head to feet, centred, plain dark violet background, no text, no other people.'
+// The app cuts him off the flat background (frontend/src/lib/cutout.js) and stands him in the same place as the
+// built-in Jack, so the pose and the plain background matter.
+const FRAME = 'He wears dark grey boxer shorts, standing front-facing, relaxed and confident, arms straight and slightly away from his body, feet shoulder-width apart. Full body from head to feet, centred, filling the height of the picture, on one perfectly flat bright mid-green background (#5FC46B, like a green screen) with no green light on him, no shadow on the floor, no gradient, no text, no other people.'
 
 const masterPrompt = () => `Turn the man in the reference photo into ${STYLE}. ${KEEP}. Body exactly as in the photo. ${FRAME}`
 

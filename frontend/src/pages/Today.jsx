@@ -1,35 +1,29 @@
-import { useState, useEffect, useCallback } from 'react'
-import { api } from '../lib/api'
+import { useState, useEffect } from 'react'
 import { useSchedule } from '../lib/schedule'
-import { nextAction, events, reaction, newSince } from '../modules/jack/jackLogic'
+import { useFuel } from '../modules/diet/useFuel'
+import { useHabits } from '../modules/habit-tracker/useHabits'
+import { useBody } from '../modules/body/useBody'
+import { buildPins } from '../modules/body/pins'
+import Stage from '../modules/body/Stage'
+import PartPanel from '../modules/body/PartPanel'
+import WeightLine from '../modules/body/WeightLine'
+import Why from '../modules/body/Why'
+import { nextAction, events } from '../modules/jack/jackLogic'
 import { chapterRead } from '../modules/story/read'
-import JackHero from '../modules/jack/JackHero'
-import RingRow from '../modules/jack/RingRow'
-import DayTiles from '../modules/jack/DayTiles'
-import PhaseStrip from '../modules/jack/PhaseStrip'
-import PhysiqueMeters from '../modules/jack/PhysiqueMeters'
-import WhyList from '../modules/jack/WhyList'
-import Habits from '../modules/habit-tracker/Habits'
+import { TRACKS } from '../modules/story/tracks'
 import TrackSheet from '../modules/story/TrackSheet'
 import Checkins from '../modules/daily-checkin/Checkins'
+import { Meter } from '../components/Charts'
+import Toast from '../components/Toast'
+import Icon from '../components/Icon'
 
-const greeting = (h = new Date().getHours()) => (h < 12 ? 'Good morning, Ayush' : h < 17 ? 'Good afternoon, Ayush' : 'Evening, Ayush')
-
-// Home: Jack, your next move, and the day in four taps
+// Home: Jack's body is the dashboard. Tap a part of him to zoom in on it.
 export default function Today({ onNavigate, focus }) {
-  const [data, setData]       = useState(null)
-  const [error, setError]     = useState('')
-  const [fresh, setFresh]     = useState([])
+  const [part, setPart]       = useState(null)
   const [checkin, setCheckin] = useState(focus || null)
   const [sheet, setSheet]     = useState(null)
-
   useSchedule() // redraw when the next session is known
-
-  const load = useCallback(() => api('story/jack').then((d) => {
-    setError(''); setData(d)
-    setFresh(newSince(events(d.today, d.physique).map((e) => e.key), d.date))
-  }).catch(() => setError("Jack couldn't load. Your logs are safe; check your connection and reopen the app.")), [])
-  useEffect(() => { load() }, [load])
+  const b = useBody(), fuel = useFuel(b.loadJack), habits = useHabits()
   useEffect(() => { if (focus) setCheckin(focus) }, [focus])
 
   const chapter = () => onNavigate('story:chapter')
@@ -39,26 +33,35 @@ export default function Today({ onNavigate, focus }) {
     else onNavigate(id)
   }
 
-  const t = data?.today
+  const t = b.jack?.today, next = t && nextAction(t), pins = buildPins({ ...b, fuel, habits })
   return (
     <div className="screen">
-      <p className="px-1 text-sm font-semibold text-zinc-400">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      <h1 className="px-1 text-[32px] leading-tight font-black text-zinc-50">{greeting()}</h1>
-      {error && <p role="alert" className="alert mt-3">{error}</p>}
-      {!t && !error && <div className="mt-28 h-[348px] rounded-[30px] bg-tint animate-pulse" aria-label="Loading Jack" />}
-      {t && (
-        <>
-          <RingRow tracks={data.tracks} physique={data.physique} chapterRead={chapterRead(data.date)} onChapter={chapter} onTrack={setSheet} />
-          <JackHero physique={data.physique} says={reaction(t)} action={nextAction(t)} cheer={fresh.some((k) => k !== 'pending')} onAction={act} />
-          <DayTiles t={t} onTap={act} />
-        </>
-      )}
-      <PhaseStrip onOpen={() => onNavigate('you')} />
-      <Habits />
-      {t && <WhyList items={events(t, data.physique)} fresh={fresh} />}
-      {t && <PhysiqueMeters p={data.physique} />}
-      {sheet && <TrackSheet id={sheet} track={data.tracks?.[sheet]} today={t} onClose={() => setSheet(null)} />}
-      {checkin && <Checkins kind={checkin} onSaved={load} onClose={() => setCheckin(null)} onChapter={chapter} />}
+      <header className="h-8 flex items-center justify-between gap-3">
+        <h1 className="title">{new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}</h1>
+        <span className="flex">
+          {TRACKS.map((x) => {
+            const s = b.jack?.tracks?.[x.id]
+            return <button key={x.id} onClick={() => setSheet(x.id)} aria-label={`${x.label}: level ${s?.level ?? 1}, form ${s?.form ?? 0}%`} className="tap w-[62px] h-11 px-1.5 text-left text-[12px] text-zinc-50">{x.short} <b>L{s?.level ?? 1}</b><Meter value={(s?.form ?? 0) / 100} /></button>
+          })}
+        </span>
+      </header>
+      {(b.error || fuel.error) && <p role="alert" className="alert mt-2">{b.error || fuel.error}</p>}
+      <Stage physique={b.jack?.physique} pins={pins} part={part} onPart={setPart}
+        panel={part && <PartPanel part={part} pin={pins[part]} notes={b.notes} sets={b.sets} history={b.history} fuel={fuel} habits={habits} onClose={() => setPart(null)} onCheckin={setCheckin} onNavigate={onNavigate} />} />
+      <WeightLine kg={b.kg} onOpen={() => onNavigate('you')} />
+      <div className="flex gap-2">
+        <button disabled={!next} onClick={() => { navigator.vibrate?.(12); act(next.id) }} className="tap flex-1 min-w-0 h-[52px] rounded-[16px] bg-tint px-3.5 flex items-center gap-2.5 text-left text-zinc-50">
+          <span className="flex-1 min-w-0"><b className="block text-[15px] leading-tight truncate">{next?.label || 'One moment…'}</b><span className="block text-[12px] text-zinc-400 truncate">{next?.hint}</span></span><Icon name="next" className="w-5 h-5 text-acc" weight={2} />
+        </button>
+        <button onClick={chapter} className="tap relative w-[64px] h-[52px] rounded-[16px] bg-tint text-zinc-50 flex flex-col items-center justify-center gap-0.5">
+          <Icon name="book" className="w-5 h-5" weight={2} /><span className="text-[11px]">Chapter</span>
+          {b.jack && !chapterRead(b.jack.date) && <span className="absolute right-2.5 top-2 w-2 h-2 rounded-full bg-acc" aria-label="New" />}
+        </button>
+      </div>
+      {t && <Why p={b.jack.physique} items={events(t, b.jack.physique)} />}
+      {sheet && <TrackSheet id={sheet} track={b.jack?.tracks?.[sheet]} today={t} onClose={() => setSheet(null)} />}
+      {checkin && <Checkins kind={checkin} onSaved={b.load} onClose={() => setCheckin(null)} onChapter={chapter} />}
+      {fuel.toast && <Toast text={fuel.toast.text} action={fuel.toast.undo && 'Undo'} onAction={fuel.toast.undo} />}
     </div>
   )
 }

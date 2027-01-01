@@ -3,31 +3,27 @@ import { phaseFrom } from '../../lib/phase'
 
 // A point along one cubic curve
 const cubic = (p, t) => [0, 1].map((k) => (1 - t) ** 3 * p[0][k] + 3 * (1 - t) ** 2 * t * p[1][k] + 3 * (1 - t) * t * t * p[2][k] + t ** 3 * p[3][k])
-const BUILD = [[0, 160], [70, 150], [110, 52], [196, 48]], CUT = [[196, 48], [262, 45], [268, 120], [358, 126]]
-const T = { fontWeight: 900, fontFamily: 'Figtree, sans-serif' }
+const BUILD = [[0, 72], [70, 68], [110, 22], [196, 20]], CUT = [[196, 20], [262, 19], [268, 54], [358, 58]]
 
 // The road: build up to the month you chose, then cut. The pin is today. Your weight is a fact, never a target.
 export default function BuildMap({ weight, onWeigh }) {
   const p = phaseFrom(useProfile()?.answers)
-  const at = p ? Math.min(1.92, Math.max(0.09, p.at)) : 0
+  const at = p ? Math.min(1.97, Math.max(0.02, p.at)) : 0
   const [x, y] = at <= 1 ? cubic(BUILD, at) : cubic(CUT, at - 1)
   return (
-    <section className={`relative mt-3.5 rounded-[30px] overflow-hidden bg-road text-white ${p ? 'h-[332px]' : 'px-5 pt-5 pb-6'}`}>
-      <div className={p ? 'absolute inset-x-5 top-[18px] flex justify-between' : 'flex justify-between mb-5'}>
-        <h2 className="text-[28px] leading-[1.05] font-black">{!p ? 'Your weight' : p.cut ? <>Cutting now,<br />keep the muscle</> : <>Build now,<br />{p.month ? `cut in ${p.month}` : 'then cut'}</>}</h2>
-        <p className="text-right"><span className="block text-[32px] leading-none font-black">{weight ? weight.toFixed(1) : '–'}</span><span className="text-sm font-bold">{weight ? 'kg now' : 'no weigh-in yet'}</span></p>
+    <section className="panel mt-2 px-3.5 py-3 text-zinc-50">
+      <div className="flex items-center gap-3">
+        <p className="flex-1"><b className="num text-[26px] leading-none">{weight ? weight.toFixed(1) : '–'}</b> {weight ? 'kg' : 'no weigh-in yet'}{p && <span className="block text-zinc-400">{p.cut ? 'Cutting, keep the muscle' : `Building${p.month ? `, cut in ${p.month}` : ', then cut'}`}</span>}</p>
+        <button onClick={onWeigh} className="chunk chunk-acc h-10 px-4 rounded-full">Log weight</button>
       </div>
       {p && (
-        <svg viewBox="0 0 358 252" preserveAspectRatio="none" className="absolute left-0 bottom-0 w-full h-[252px]" role="img" aria-label={`Build up${p.month ? ` until ${p.month}` : ''}, then the cut${p.bodyFat ? ` down to ${p.bodyFat}% body fat` : ''}. You are ${p.cut ? 'on the cut' : 'building'}.`}>
-          <path d="M0 160C70 150 110 52 196 48V252H0Z" fill="#2F5BFF" /><path d="M196 48C262 45 268 120 358 126V252H196Z" fill="#FFC53D" />
-          <path d="M0 160C70 150 110 52 196 48C262 45 268 120 358 126" fill="none" stroke="#fff" strokeWidth="6" />
-          <path d="M196 48V14h34l-8 9 8 9h-34" fill="#fff" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
-          <text x="98" y="150" fill="#fff" fontSize="20" style={T}>Build</text><text x="210" y="118" fill="#1B1020" fontSize="20" style={T}>Cut</text>
-          {p.bodyFat && <text x="342" y="158" textAnchor="end" fill="#1B1020" fontSize="16" style={T}>{p.bodyFat}% body fat</text>}
-          <circle cx={x} cy={y} r="17" fill="#fff" /><circle cx={x} cy={y} r="9" fill="#E0186C" />
+        <svg viewBox="-6 0 370 96" className="mt-1 w-full" role="img" aria-label={`Build up${p.month ? ` until ${p.month}` : ''}, then the cut${p.bodyFat ? ` down to ${p.bodyFat}% body fat` : ''}. You are ${p.cut ? 'on the cut' : 'building'}.`}>
+          <path d="M0 72C70 68 110 22 196 20V80H0Z" className="fill-zinc-50" opacity=".1" /><path d="M196 20C262 19 268 54 358 58V80H196Z" fill="#FF4A1C" opacity=".2" />
+          <path d="M0 72C70 68 110 22 196 20" fill="none" className="stroke-zinc-50" strokeWidth="3" strokeLinecap="round" /><path d="M196 20C262 19 268 54 358 58" fill="none" stroke="#FF4A1C" strokeWidth="3" strokeLinecap="round" />
+          <circle cx={x} cy={y} r="6.5" className="fill-tint stroke-zinc-50" strokeWidth="3" />
+          <g className="fill-zinc-400" fontSize="11"><text x="0" y="93">Build</text><text x="196" y="93" textAnchor="middle">{p.month || 'Cut'}</text>{p.bodyFat && <text x="358" y="93" textAnchor="end">{p.bodyFat}% body fat</text>}</g>
         </svg>
       )}
-      <button onClick={onWeigh} className={`chunk chunk-white h-14 rounded-[20px] text-[17px] ${p ? 'absolute inset-x-4 bottom-[18px]' : 'w-full'}`} style={{ '--edge': '#1B102066' }}>Log weight</button>
     </section>
   )
 }

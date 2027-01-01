@@ -5,52 +5,50 @@
 @layer base {
   :root {
     color-scheme: light;
-    --z50: 27 16 32;    --z100: 42 29 48;   --z200: 58 45 65;    --z300: 82 71 92;    --z400: 104 95 113; --z500: 112 102 121;
-    --z600: 148 136 155; --z700: 224 205 215; --z800: 244 228 237; --z900: 251 240 245; --z950: 255 255 255;
-    --card: 255 255 255; --tint: 251 240 245; --line: 240 226 234;
-    --pink-text: 201 18 94; --blue-text: 36 72 216; --mint-text: 8 114 78; --sun-text: 138 90 0; --red-text: 184 28 28;
+    --z50: 20 33 26;    --z100: 29 44 35;   --z200: 42 58 48;    --z300: 58 74 64;    --z400: 76 91 80;  --z500: 82 97 86;
+    --z600: 135 149 134; --z700: 196 207 183; --z800: 211 221 197; --z900: 220 229 207; --z950: 227 234 214;
+    --card: 237 242 227; --tint: 255 255 255; --line: 226 231 220; --deep: 20 33 26;
+    --acc-text: 192 44 5; --sage-text: 61 102 32; --red-text: 176 24 24;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --z50: 255 255 255;  --z100: 244 238 247; --z200: 226 217 232; --z300: 207 196 216; --z400: 185 174 196; --z500: 165 153 177;
-      --z600: 122 105 138; --z700: 76 59 92;    --z800: 58 42 74;    --z900: 39 26 52;    --z950: 18 10 26;
-      --card: 28 18 38; --tint: 39 26 52; --line: 58 42 74;
-      --pink-text: 255 125 176; --blue-text: 157 178 255; --mint-text: 61 224 166; --sun-text: 255 197 61; --red-text: 255 150 150;
+      --z50: 236 243 229; --z100: 222 231 215; --z200: 205 216 198; --z300: 186 199 180; --z400: 163 178 160; --z500: 150 166 148;
+      --z600: 104 121 106; --z700: 66 82 70;    --z800: 52 67 56;    --z900: 40 54 44;    --z950: 16 25 19;
+      --card: 43 58 48; --tint: 28 40 32; --line: 52 67 56; --deep: 62 80 67;
+      --acc-text: 255 138 102; --sage-text: 178 208 138; --red-text: 255 150 140;
     }
   }
   * { -webkit-tap-highlight-color: transparent; }
   html, body { background: rgb(var(--z950)); }
-  body { font-family: Figtree, system-ui, sans-serif; color: rgb(var(--z50)); -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { letter-spacing: -0.02em; }
+  body { font: 13px/1.35 Archivo, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: rgb(var(--z50)); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { letter-spacing: -0.01em; }
+  summary { list-style: none; cursor: pointer; }
   summary::-webkit-details-marker { display: none; }
-  :focus-visible { outline: 3px solid #2F5BFF; outline-offset: 2px; }
+  :focus-visible { outline: 2px solid #FF4A1C; outline-offset: 2px; }
   input[type='number']::-webkit-inner-spin-button,
   input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; }
 }
 
 @layer components {
-  .screen { @apply mx-auto max-w-md px-4; padding-top: calc(22px + env(safe-area-inset-top)); }
-  .title  { @apply px-1 text-[38px] leading-none font-black text-zinc-50; letter-spacing: -0.03em; }
-  .head   { @apply px-1 mt-7 mb-3 text-[22px] leading-tight font-black text-zinc-50; }
-  .panel  { @apply rounded-[26px] bg-tint; }
+  .screen { @apply mx-auto max-w-md px-3.5; padding-top: calc(10px + env(safe-area-inset-top)); }
+  .title  { @apply text-xl font-black text-zinc-50; }
+  .head   { @apply mt-5 mb-2 text-lg font-black text-zinc-50; }
+  .panel  { @apply rounded-[20px] bg-tint; }
+  .num    { @apply font-black text-zinc-50; font-stretch: 88%; }
   .tap    { @apply transition-transform duration-150 active:scale-[.96] disabled:opacity-50; }
-  .row    { @apply -mx-4 px-4 flex overflow-x-auto; scrollbar-width: none; }
+  .row    { @apply -mx-3.5 px-3.5 flex overflow-x-auto; scrollbar-width: none; }
   .row::-webkit-scrollbar { display: none; }
-  /* Chunky button: a solid face on a darker edge, sinks when pressed */
-  .chunk  { @apply font-black transition-transform duration-100 disabled:opacity-50; --edge: #8F0C43; box-shadow: 0 5px 0 var(--edge); }
-  .chunk:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
-  .chunk-pink  { @apply bg-pink text-white; }
-  .chunk-sun   { @apply bg-sun; color: #1B1020; --edge: #B87A00; }
-  .chunk-blue  { @apply bg-gym; color: #fff; --edge: #1A37A8; }
-  .chunk-white { @apply bg-white; color: #1B1020; --edge: #2C0834; }
-  .chunk-ink   { background: #1B1020; color: #fff; --edge: rgb(0 0 0 / .35); }
-  .quiet  { @apply bg-tint font-extrabold text-zinc-50 transition-transform duration-150 active:scale-[.97] disabled:opacity-50; }
-  .alert  { @apply rounded-2xl px-4 py-3 text-[15px] font-semibold text-danger; background: rgb(var(--red-text) / .1); }
-  .field  { @apply w-full rounded-2xl bg-tint border-2 border-transparent px-4 py-3.5 text-base font-semibold text-zinc-50 placeholder:text-zinc-400 placeholder:font-medium focus:outline-none focus:border-pink transition-colors; }
+  .tick   { @apply w-5 h-5 shrink-0 rounded-full border-[1.5px] border-zinc-50 grid place-items-center text-transparent; }
+  [aria-pressed='true'] > .tick, .tick.on { @apply bg-zinc-50 text-zinc-950; }
+  .chunk  { @apply font-black transition-transform duration-100 active:scale-[.97] disabled:opacity-50; }
+  .chunk-acc   { background: #FF4A1C; color: #14211A; }
+  .chunk-deep  { @apply bg-deep text-white; }
+  .chunk-white { background: #fff; color: #14211A; }
+  .quiet  { @apply bg-tint font-bold text-zinc-50 transition-transform duration-150 active:scale-[.97] disabled:opacity-50; }
+  .alert  { @apply rounded-2xl px-3.5 py-2.5 font-semibold text-danger; background: rgb(var(--red-text) / .1); }
+  .field  { @apply w-full rounded-2xl bg-tint border border-transparent px-3.5 py-3 text-[16px] font-medium text-zinc-50 placeholder:text-zinc-400 focus:outline-none focus:border-acc transition-colors; }
 }
-
-@keyframes fall { from { opacity: 0; translate: 0 -160px; } to { opacity: 1; translate: 0 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
@@ -58,3 +56,6 @@
 
 /* Focus mode (workout session): no tab bar */
 body[data-focus] nav[aria-label='Main'] { display: none; }
+
+@keyframes fillup { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes burst { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }

@@ -29,16 +29,16 @@ export default function Checkins({ kind, onSaved, onClose, onChapter }) {
     setWon({ onTime: onTime() }); onSaved()
   }
 
-  if (won && kind === 'morning') return <Celebration kind="morning" title="Workshop is open" text="+1 lifestyle point. Today's chapter is unlocked." button="Read today's chapter" onDone={onChapter} second="Later" onSecond={onClose} />
+  if (won && kind === 'morning') return <Celebration title="Workshop is open" text="+1 lifestyle point. Today's chapter is unlocked." button="Read today's chapter" onDone={onChapter} second="Later" onSecond={onClose} />
   if (won) return (
-    <Celebration kind="evening" title="Lights are out" button="Good night" onDone={onClose}
+    <Celebration title="Lights are out" button="Good night" onDone={onClose}
       text={won.onTime ? '+2 lifestyle points. Put the phone down. Tomorrow is already unlocked.' : '+1 lifestyle point. Phone down now. Beat 9:45pm tomorrow for the bonus.'} />
   )
   if (data?.done) return <DoneSheet entry={data.done} onClose={onClose} />
   if (data) return <CheckinFlow kind={kind} todos={data.todos} lastWeight={data.lastWeight} onSave={save} onClose={onClose} />
   return (
-    <Full label="Check-in" bg={kind === 'morning' ? '#FFC53D' : '#8C4DF0'} color={kind === 'morning' ? '#1B1020' : '#fff'} className="grid place-content-center px-8 text-center" onEscape={onClose}>
-      {error && <><p role="alert" className="text-xl font-extrabold">{error}</p><button onClick={onClose} className="chunk chunk-white mt-6 h-14 rounded-2xl">Close</button></>}
+    <Full label="Check-in" className="grid place-content-center px-8 text-center" onEscape={onClose}>
+      {error && <><p role="alert" className="text-xl font-extrabold">{error}</p><button onClick={onClose} className="chunk chunk-acc mt-6 h-12 rounded-2xl">Close</button></>}
     </Full>
   )
 }

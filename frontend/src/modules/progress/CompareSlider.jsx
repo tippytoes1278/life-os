@@ -11,7 +11,7 @@ export default function CompareSlider({ before, after }) {
 
   return (
     <section>
-      <div ref={box} className="relative aspect-[3/4] rounded-[26px] overflow-hidden select-none touch-none bg-zinc-900"
+      <div ref={box} className="relative aspect-[3/4] rounded-[18px] overflow-hidden select-none touch-none bg-zinc-900"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e.clientX) }}
         onPointerMove={(e) => e.buttons && move(e.clientX)}>
         <img src={after.photo_url} alt={`Latest, ${fmt(after.logged_at)}`} className="absolute inset-0 w-full h-full object-cover" draggable="false" />
@@ -20,13 +20,13 @@ export default function CompareSlider({ before, after }) {
         <div className="absolute inset-y-0 w-1 bg-white" style={{ left: `${pos}%` }}>
           <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-11 h-11 rounded-full bg-white text-ink grid place-items-center text-sm font-black shadow-xl">‹ ›</span>
         </div>
-        <span className="absolute top-3 left-3 rounded-full bg-ink px-3 py-1 text-[13px] font-semibold text-white">{fmt(before.logged_at)}</span>
-        <span className="absolute top-3 right-3 rounded-full bg-ink px-3 py-1 text-[13px] font-semibold text-white">{fmt(after.logged_at)}</span>
+        <span className="absolute top-3 left-3 rounded-full bg-ink px-3 py-1 text-[11.5px] font-semibold text-white">{fmt(before.logged_at)}</span>
+        <span className="absolute top-3 right-3 rounded-full bg-ink px-3 py-1 text-[11.5px] font-semibold text-white">{fmt(after.logged_at)}</span>
         <input type="range" min="0" max="100" value={pos} onChange={(e) => setPos(Number(e.target.value))} aria-label="Compare first and latest photo" className="sr-only" />
       </div>
       {diff !== null && (
         <p className="mt-3 text-center text-sm text-zinc-300">
-          {before.weight_kg} kg → {after.weight_kg} kg <span className={`font-bold ${diff <= 0 ? 'text-lifestyle' : 'text-business'}`}>({diff > 0 ? '+' : ''}{diff} kg)</span>
+          {before.weight_kg} kg → {after.weight_kg} kg <span className={`font-bold ${diff <= 0 ? 'text-sage' : 'text-acc'}`}>({diff > 0 ? '+' : ''}{diff} kg)</span>
         </p>
       )}
     </section>

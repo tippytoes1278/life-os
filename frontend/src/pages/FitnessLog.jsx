@@ -4,9 +4,13 @@ import { localDateStr } from '../lib/date'
 import { PLANS } from '../data/workoutTemplates'
 import { useSchedule, loadSchedule } from '../lib/schedule'
 import { saveWorkout } from '../modules/fitness-log/saveWorkout'
-import { readLogs } from '../modules/fitness-log/planSession'
-import PlanCard from '../modules/fitness-log/PlanCard'
-import NextUp from '../modules/fitness-log/NextUp'
+import { readLogs, minutesFor } from '../modules/fitness-log/planSession'
+import { rampFor, setsToday } from '../lib/ramp'
+import { muscleOf, setsByMuscle } from '../modules/body/model'
+import TrainHero from '../modules/fitness-log/TrainHero'
+import PlanList from '../modules/fitness-log/PlanList'
+import PlanOrder from '../modules/fitness-log/PlanOrder'
+import TrainWeek from '../modules/fitness-log/TrainWeek'
 import Session from '../modules/fitness-log/Session'
 import QuickLogSheet from '../modules/fitness-log/QuickLogSheet'
 import SessionDone from '../modules/fitness-log/SessionDone'
@@ -37,6 +41,7 @@ export default function FitnessLog() {
   const [result, setResult]     = useState(null)
   const [error, setError]       = useState('')
   const [quick, setQuick]       = useState(null)
+  const [at, setAt]             = useState(0) // the exercise shown on Jack
 
   useEffect(() => {
     Promise.all([
@@ -85,20 +90,29 @@ export default function FitnessLog() {
   }
 
   const doneToday = entries.some((e) => e.type !== 'Rest' && localDateStr(new Date(e.date)) === localDateStr())
+  const plan = PLANS.find((p) => p.id === (picked || (schedule.done ? schedule.next : schedule.plan).id)) || PLANS[0], ex = plan.exercises[at] || plan.exercises[0]
+  const pick = (id) => { setPicked(id); setAt(0) }
+  const planned = plan.exercises.reduce((n, e) => n + setsToday(e.sets.length, rampFor()), 0)
+  const toMuscle = (m) => { const i = plan.exercises.findIndex((e) => muscleOf(e.name) === m); if (i >= 0) setAt(i) }
   return (
     <div className="screen">
-      <h1 className="title">Train</h1>
-      {error && <p role="alert" className="alert mt-3.5">{error}</p>}
+      <header className="h-8 flex items-center gap-2 text-zinc-50">
+        <h1 className="title">{plan.label}</h1><span className="flex-1 text-[12px] text-zinc-400 truncate">{doneToday ? 'Trained today' : !picked && plan.kind !== 'rest' ? 'Next' : ''}</span>
+        {plan.kind === 'lift' && <span><b className="text-[15px]">{planned}</b> sets, <b className="text-[15px]">{minutesFor(plan)}</b> min</span>}
+      </header>
+      {error && <p role="alert" className="alert mt-2">{error}</p>}
       {paused && (
-        <div className="mt-3.5 rounded-[26px] bg-sun text-ink pl-5 pr-3 py-3 flex items-center gap-1">
-          <p className="flex-1"><span className="block font-black">{paused.label} is paused</span><span className="text-sm font-semibold">Your sets are kept on this phone</span></p>
-          <button onClick={() => { if (window.confirm(`Discard the paused ${paused.label} session? Its sets won't be saved.`)) { localStorage.removeItem('draft_session'); setPaused(null) } }} className="tap h-11 px-3 text-sm font-bold">Discard</button>
-          <button onClick={() => setActive(paused)} className="tap h-11 px-4 rounded-full bg-ink text-white text-[15px] font-black">Resume</button>
+        <div className="panel my-2 pl-3.5 pr-1.5 h-[52px] flex items-center text-zinc-50">
+          <p className="flex-1 min-w-0"><b className="block truncate">{paused.label} is paused</b><span className="text-[12px] text-zinc-400">Sets kept on this phone</span></p>
+          <button onClick={() => { if (window.confirm(`Discard the paused ${paused.label} session? Its sets won't be saved.`)) { localStorage.removeItem('draft_session'); setPaused(null) } }} className="tap h-11 px-3 text-zinc-400">Discard</button>
+          <button onClick={() => setActive(paused)} className="chunk chunk-acc h-10 px-4 rounded-xl">Resume</button>
         </div>
       )}
-      <PlanCard planId={picked || (schedule.done ? schedule.next : schedule.plan).id} onPick={setPicked} onStart={start} loading={loading} doneToday={doneToday} isNext={!picked || picked === schedule.next.id} />
-      <NextUp entries={entries} history={history} onPick={(id) => { setPicked(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
-      {loading ? <div className="mt-7 h-40 rounded-[26px] bg-tint animate-pulse" /> : <WorkoutHistory entries={entries} exerciseHistory={history} />}
+      <TrainHero plan={plan} name={ex?.name} range={ex?.range} history={history} sets={setsByMuscle(entries)} onMuscle={toMuscle} />
+      <PlanList plan={plan} at={at} onAt={setAt} history={history} loading={loading} onStart={start} />
+      <PlanOrder planId={plan.id} onPick={pick} />
+      <TrainWeek entries={entries} />
+      {loading ? <div className="mt-5 h-40 panel animate-pulse" /> : <WorkoutHistory entries={entries} exerciseHistory={history} />}
       {quick && <QuickLogSheet plan={quick} onSave={(e) => record(e, quick.label)} onClose={() => setQuick(null)} />}
       {result && <SessionDone result={result} onClose={() => setResult(null)} onUndo={result.quick ? undo : null} />}
     </div>

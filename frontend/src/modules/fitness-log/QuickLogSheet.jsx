@@ -5,7 +5,7 @@ export default function QuickLogSheet({ plan, onSave, onClose }) {
   const [mins, setMins]     = useState(Number(plan.duration) || 20)
   const [saving, setSaving] = useState(false)
   const rest = plan.kind === 'rest'
-  const btn = 'w-full h-14 rounded-2xl font-extrabold active:scale-[.98] transition disabled:opacity-50'
+  const btn = 'w-full h-12 rounded-2xl text-[15px] font-bold active:scale-[.98] transition disabled:opacity-50'
 
   async function save() {
     setSaving(true)
@@ -15,18 +15,18 @@ export default function QuickLogSheet({ plan, onSave, onClose }) {
 
   return (
     <div className="fixed inset-0 !m-0 z-50" role="dialog" aria-modal="true" aria-label={`Log ${plan.label}`}>
-      <button aria-label="Cancel" className="absolute inset-0 bg-[#1B1020]/70" onClick={onClose} />
-      <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto rounded-t-[32px] bg-card p-6 pb-10 space-y-4 animate-sheet-up">
+      <button aria-label="Cancel" className="absolute inset-0 bg-[#14211A]/70" onClick={onClose} />
+      <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto rounded-t-[22px] bg-zinc-950 px-4 pt-5 pb-8 space-y-4 animate-sheet-up">
         <h2 className="text-2xl font-extrabold text-zinc-50">{rest ? 'Log a rest day?' : `Log ${plan.label} for today?`}</h2>
         {rest ? <p className="text-zinc-400">Recovery counts. It shows in your week, without gym points.</p> : (
-          <div className="flex items-center justify-between rounded-2xl bg-zinc-800 p-2">
+          <div className="flex items-center justify-between rounded-2xl bg-tint p-2">
             <button onClick={() => setMins((m) => Math.max(5, m - 5))} aria-label="5 minutes less" className="w-12 h-12 rounded-xl text-2xl text-zinc-200">−</button>
-            <p className="text-center"><span className="block text-3xl font-extrabold tabular-nums text-zinc-50">{mins}</span><span className="text-[13px] text-zinc-400">minutes</span></p>
+            <p className="text-center"><span className="block text-3xl font-extrabold tabular-nums text-zinc-50">{mins}</span><span className="text-[11.5px] text-zinc-400">minutes</span></p>
             <button onClick={() => setMins((m) => Math.min(240, m + 5))} aria-label="5 minutes more" className="w-12 h-12 rounded-xl text-2xl text-zinc-200">+</button>
           </div>
         )}
-        <button onClick={save} disabled={saving} className={`${btn} chunk chunk-blue`}>{saving ? 'Saving…' : rest ? 'Save rest day' : `Save ${mins} min ${plan.label}`}</button>
-        <button onClick={onClose} className={`${btn} bg-zinc-800 text-zinc-200`}>Cancel</button>
+        <button onClick={save} disabled={saving} className={`${btn} chunk chunk-deep`}>{saving ? 'Saving…' : rest ? 'Save rest day' : `Save ${mins} min ${plan.label}`}</button>
+        <button onClick={onClose} className={`${btn} bg-tint text-zinc-50`}>Cancel</button>
       </div>
     </div>
   )

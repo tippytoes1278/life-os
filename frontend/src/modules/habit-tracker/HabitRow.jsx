@@ -1,28 +1,18 @@
 import Icon from '../../components/Icon'
-import { weekDays } from '../../lib/date'
+import { lastDays } from '../body/model'
 
-const COLORS = ['#FF7A45', '#3DE0A6', '#FFC53D', '#8FB0FF', '#FF9CC4']
-
-// One habit: tap to tick it. The seven bars are this week, Monday first. No streaks, by design.
-export default function HabitRow({ habit, index, editing, onToggle, onDelete }) {
-  const color = COLORS[index % COLORS.length]
-  const days = weekDays()
-  const done = habit.completedDates.includes(days.find((d) => d.today).key)
-  const count = days.filter((d) => habit.completedDates.includes(d.key)).length
+// One habit: tap to tick it. The seven marks are the last seven days. No streaks, by design.
+export default function HabitRow({ habit, editing, onToggle, onDelete }) {
+  const days = lastDays(), hit = days.map((d) => habit.completedDates.includes(d.key)), done = hit[6]
   return (
-    <div className="flex items-center gap-2">
-      <button aria-pressed={done} aria-label={`${habit.name}, done ${count} of 7 days this week`} onClick={() => { navigator.vibrate?.(8); onToggle(habit.id) }}
-        className={`tap flex-1 min-w-0 min-h-[72px] rounded-3xl px-4 py-2.5 flex items-center gap-3.5 text-left ${done ? 'text-ink' : 'bg-tint text-zinc-50'}`} style={done ? { background: color } : undefined}>
-        <span className={`w-[38px] h-[38px] shrink-0 rounded-full border-[3px] grid place-items-center ${done ? 'bg-ink border-ink text-white animate-pop' : 'text-transparent'}`} style={done ? undefined : { borderColor: color }}><Icon name="check" className="w-5 h-5" weight={4} /></span>
-        <span className="flex-1 min-w-0 text-[17px] leading-tight font-extrabold break-words">{habit.name}</span>
-        <span className="flex gap-1" aria-hidden="true">
-          {days.map((d) => {
-            const hit = habit.completedDates.includes(d.key)
-            return <span key={d.key} className={`w-2 h-[22px] rounded ${hit || done ? '' : 'bg-zinc-700'}`} style={hit ? { background: done ? '#1B1020' : color } : done ? { background: '#1B102033' } : undefined} />
-          })}
-        </span>
+    <div className="flex items-center border-t border-line">
+      <button aria-pressed={done} aria-label={`${habit.name}, done ${hit.filter(Boolean).length} of the last 7 days`} onClick={() => { navigator.vibrate?.(8); onToggle(habit.id) }}
+        className="tap flex-1 min-w-0 min-h-[44px] py-1.5 flex items-center gap-2.5 text-left text-zinc-50">
+        <span className="tick"><Icon name="check" className="w-3 h-3" weight={3.5} /></span>
+        <span className="flex-1 min-w-0 break-words">{habit.name}</span>
+        <span className="flex gap-[3px]" aria-hidden="true">{hit.map((x, i) => <span key={i} className={`w-[5px] h-3.5 rounded-sm ${x ? (i === 6 ? 'bg-acc' : 'bg-zinc-50') : 'bg-zinc-50/20'}`} />)}</span>
       </button>
-      {editing && <button onClick={() => onDelete(habit)} aria-label={`Delete ${habit.name}`} className="tap w-12 h-12 shrink-0 rounded-full bg-tint text-danger grid place-items-center"><Icon name="close" className="w-5 h-5" weight={3} /></button>}
+      {editing && <button onClick={() => onDelete(habit)} aria-label={`Delete ${habit.name}`} className="tap w-11 h-11 shrink-0 text-danger grid place-items-center"><Icon name="close" className="w-4 h-4" /></button>}
     </div>
   )
 }

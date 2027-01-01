@@ -57,9 +57,9 @@ export default function Session({ plan, error, logs, lastFeel, exerciseHistory, 
         <div className="-ml-2.5 flex items-center">
           <button onClick={() => s.setView('list')} aria-label="All exercises" className="tap w-[46px] h-[46px] grid place-items-center text-zinc-50"><Icon name="back" weight={3} /></button>
           <p className="flex-1 font-extrabold text-zinc-50">{warming ? 'Warm-up' : `Exercise ${here} of ${s.groups.length}`}</p>
-          <p className="font-extrabold tabular-nums text-gym">{mmss(Math.floor(s.ms / 1000))}</p>
+          <p className="font-extrabold tabular-nums text-zinc-50">{mmss(Math.floor(s.ms / 1000))}</p>
         </div>
-        <div className="flex gap-1.5" aria-hidden="true">{bars.map((d, i) => <span key={i} className={`flex-1 h-2 rounded ${d ? 'bg-gym' : i === here ? 'bg-sun' : 'bg-line'}`} />)}</div>
+        <div className="flex gap-1.5" aria-hidden="true">{bars.map((d, i) => <span key={i} className={`flex-1 h-1 rounded ${d ? 'bg-zinc-50' : i === here ? 'bg-acc' : 'bg-zinc-50/20'}`} />)}</div>
       </header>
       <div key={warming ? 'warm' : `${s.g}-${ex.name}`} className="animate-fade-in">
         {error && <p role="alert" className="alert mb-3">{error}</p>}

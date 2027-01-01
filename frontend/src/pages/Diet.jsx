@@ -1,88 +1,58 @@
-import { useState, useEffect, useRef } from 'react'
-import { api } from '../lib/api'
-import { localDateStr } from '../lib/date'
-import { useSchedule } from '../lib/schedule'
-import { todayTargets, categoryNow } from '../data/nutritionTargets'
-import { useUsualMeals } from '../modules/diet/useUsualMeals'
-import FuelWeek from '../modules/diet/FuelWeek'
-import FuelHero from '../modules/diet/FuelHero'
-import MealCards from '../modules/diet/MealCards'
+import { useState } from 'react'
+import { useFuel } from '../modules/diet/useFuel'
+import { proteinByDay, lastDays } from '../modules/body/model'
+import FillJack from '../modules/diet/FillJack'
+import MealRow from '../modules/diet/MealRow'
 import PortionSheet from '../modules/diet/PortionSheet'
 import Water from '../modules/diet/Water'
 import EatenToday from '../modules/diet/EatenToday'
 import MealForm from '../modules/diet/MealForm'
+import { Bars, Meter } from '../components/Charts'
 import Sheet from '../components/Sheet'
 import Toast from '../components/Toast'
 import Icon from '../components/Icon'
 
-const sum = (meals, k) => meals.reduce((s, m) => s + Number(m[k] || 0), 0)
-const body = (m) => ({ meal_name: m.meal_name, category: m.category || categoryNow(), protein_g: Number(m.protein_g) || 0, calories: m.calories ?? null, carbs_g: Number(m.carbs_g) || 0, fat_g: Number(m.fat_g) || 0 })
+const num = (n) => Math.round(n).toLocaleString('en-IN')
 
+// Jack fills up as you eat. The plan stands beside him; tick a meal when it's eaten.
 export default function Diet() {
-  const [meals, setMeals]   = useState([])
-  const [recent, setRecent] = useState([])
-  const [loading, setLoad]  = useState(true)
-  const [error, setError]   = useState('')
-  const [form, setForm]     = useState(null) // null | 'type' | 'camera'
-  const [plate, setPlate]   = useState(null) // the meal whose portions are open
-  const [toast, setToast]   = useState(null)
-  const [busy, setBusy]     = useState(false)
-  const timer = useRef(null)
-  const targets = todayTargets(useSchedule())
-  const usual = useUsualMeals(recent, targets.kind)
+  const f = useFuel()
+  const [form, setForm]   = useState(null) // null | 'type' | 'camera'
+  const [plate, setPlate] = useState(null) // the meal whose portions are open
+  const { totals, targets } = f, left = targets.calories - totals.calories
+  const low = !f.loading && !f.error && new Date().getHours() >= 14 && (f.meals.length < 2 || totals.protein < targets.protein * 0.35)
+  const plan = f.planned.filter((m) => m.plan), others = f.planned.filter((m) => !m.plan)
 
-  useEffect(() => {
-    Promise.all([api('diet'), api('diet/recent').catch(() => [])]).then(([today, hist]) => { setMeals(today); setRecent(hist) })
-      .catch(() => setError("Today's meals couldn't load. Check your connection and reopen this tab.")).finally(() => setLoad(false))
-  }, [])
-
-  function flash(t) { setToast(t); clearTimeout(timer.current); timer.current = setTimeout(() => setToast(null), 5000) }
-
-  async function save(meal) {
-    const row = await api('diet', { method: 'POST', body: meal }).catch(() => null)
-    if (!row) return false
-    setMeals((p) => [...p, row]); setForm(null); navigator.vibrate?.([8, 30, 12])
-    flash({ text: `+${Math.round(row.protein_g)} g protein`, undo: () => remove(row, true) })
-    return true
-  }
-  async function eat(m) {
-    setBusy(true)
-    if (await save(body(m))) setPlate(null)
-    else { setPlate(null); flash({ text: "Couldn't log that. Check your connection and try again." }) }
-    setBusy(false)
-  }
-  async function remove(m, silent) {
-    try { await api(`diet/${m.id}`, { method: 'DELETE' }) } catch { return flash({ text: "Couldn't remove that. Try again in a moment." }) }
-    setMeals((p) => p.filter((x) => x.id !== m.id))
-    silent ? setToast(null) : flash({ text: 'Removed', undo: () => save(body(m)) })
-  }
-  function swap() { usual.swap(plate); setPlate(null); flash({ text: plate.swapped ? 'Back to the plan' : 'Swapped for today' }) }
-
-  const totals = { calories: sum(meals, 'calories'), protein: sum(meals, 'protein_g'), carbs: sum(meals, 'carbs_g'), fat: sum(meals, 'fat_g') }
-  const logged = new Set([...recent, ...meals].filter((m) => m.logged_at).map((m) => localDateStr(new Date(m.logged_at))))
-  if (!loading && !error) meals.length ? logged.add(localDateStr()) : logged.delete(localDateStr())
-  const low = new Date().getHours() >= 14 && (meals.length < 2 || totals.protein < targets.protein * 0.35)
+  const save = async (m) => { const ok = await f.save(m); if (ok) setForm(null); return ok }
+  const eat = async (m) => { await f.eat(m); setPlate(null) }
+  function swap() { f.swap(plate); setPlate(null); f.flash({ text: plate.swapped ? 'Back to the plan' : 'Swapped for today' }) }
 
   return (
     <div className="screen">
-      <header className="flex items-end justify-between"><h1 className="title">Fuel</h1><p className="px-1 text-sm font-bold text-zinc-400">{targets.label}</p></header>
-      <FuelWeek loggedDays={logged} />
-      {error && <p role="alert" className="alert mt-3.5">{error}</p>}
-      {loading ? <div className="mt-3.5 h-[340px] rounded-[30px] bg-tint animate-pulse" /> : <FuelHero totals={totals} targets={targets} />}
-      {!loading && !error && low && <p className="mt-3.5 rounded-[22px] bg-sun text-ink font-bold leading-snug px-[18px] py-3.5">Running low for this time of day. Get a protein meal in now, even a small one.</p>}
-
-      <div className="mt-4 mb-1.5 grid grid-cols-[1fr_auto] gap-2.5">
-        <button onClick={() => setForm('camera')} className="chunk chunk-pink h-[62px] rounded-[22px] text-lg flex items-center justify-center gap-2.5"><Icon name="camera" />Snap a meal</button>
-        <button onClick={() => setForm('type')} className="quiet h-[62px] px-5 rounded-[22px]">Search food</button>
+      <header className="h-8 flex items-center gap-2 text-zinc-50"><h1 className="title">Fuel</h1><span className="flex-1 text-[12px] text-zinc-400 truncate">{targets.label}</span><span><b className="num text-[17px]">{num(Math.abs(left))}</b> kcal {left < 0 ? 'over' : 'left'}</span></header>
+      {f.error && <p role="alert" className="alert mt-2">{f.error}</p>}
+      <div className="mt-1.5 flex items-center gap-3">
+        <FillJack protein={totals.protein} goal={targets.protein} empty={f.loading} />
+        <div className="flex-1 min-w-0">
+          <p className="flex justify-between text-[12px] text-zinc-400"><span>{low ? 'Running low' : 'Plan'}</span><span className="whitespace-nowrap">protein, g</span></p>
+          <ul>{plan.map((m) => <MealRow key={m.meal_name} meal={m} had={f.had(m).length > 0} busy={f.busy || f.loading} onToggle={() => f.toggle(m)} onOpen={() => setPlate(m)} />)}</ul>
+          <div className="mt-2.5 flex gap-3.5">{[['Carbs g', 'carbs'], ['Fat g', 'fat']].map(([n, k]) => <span key={k} className="flex-1 text-[12px] whitespace-nowrap text-zinc-50">{n} <b>{Math.round(totals[k])}</b>/{targets[k]}<span className="block mt-1"><Meter value={totals[k] / targets[k]} /></span></span>)}</div>
+        </div>
       </div>
-      {targets.extra.map((m) => <p key={m.name} className="px-1 pt-2 text-sm text-zinc-400">After {targets.extraFor}, {m.calories} kcal is added here for: {m.name.replace('After HIIT: ', '').toLowerCase()}.</p>)}
-      <MealCards meals={usual.meals} eaten={new Set(meals.map((m) => m.meal_name))} busy={busy} onOpen={setPlate} onAdd={eat} />
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button onClick={() => setForm('camera')} className="chunk chunk-acc h-12 rounded-[16px] text-[15px] flex items-center justify-center gap-2"><Icon name="camera" className="w-5 h-5" weight={2} />Snap a meal</button>
+        <button onClick={() => setForm('type')} className="quiet h-12 rounded-[16px] text-[15px]">Search food</button>
+      </div>
+      {targets.extra.map((m) => <p key={m.name} className="pt-2 text-[12px] text-zinc-400">After {targets.extraFor}, {m.calories} kcal is added here for: {m.name.replace('After HIIT: ', '').toLowerCase()}.</p>)}
+      {others.length > 0 && <div className="row gap-1.5 mt-2.5" aria-label="Meals you log often">{others.map((m) => <button key={m.meal_name} onClick={() => setPlate(m)} className="tap shrink-0 max-w-[200px] h-10 px-3.5 rounded-full bg-tint text-zinc-50 flex items-center gap-2"><span className="truncate">{m.meal_name}</span><b>{Math.round(m.protein_g)}</b></button>)}</div>}
       <Water />
-      {!loading && <EatenToday meals={meals} onDelete={(m) => remove(m)} />}
+      <section className="panel mt-2 px-3.5 pt-2.5 pb-1.5 text-zinc-50"><p className="mb-1.5 flex justify-between text-[12px]"><span>Protein, last 7 days</span><span className="text-zinc-400">full bar is {targets.protein} g</span></p>
+        <Bars values={proteinByDay(f.recent, totals.protein)} hi={targets.protein} h={38} labels={lastDays().map((d) => d.letter)} today color="#FF4A1C" /></section>
+      {!f.loading && <EatenToday meals={f.meals} onDelete={(m) => f.remove(m)} />}
 
-      {plate && <PortionSheet meal={plate} busy={busy} onEat={() => eat(plate)} onSwap={swap} onClose={() => setPlate(null)} />}
-      {form && <Sheet label="Log a meal" onClose={() => setForm(null)}><MealForm onSave={save} onClose={() => setForm(null)} startWithCamera={form === 'camera'} mine={usual.meals} /></Sheet>}
-      {toast && <Toast text={toast.text} action={toast.undo && 'Undo'} onAction={toast.undo} />}
+      {plate && <PortionSheet meal={plate} had={f.had(plate).length > 0} busy={f.busy} onEat={() => eat(plate)} onSwap={swap} onClose={() => setPlate(null)} />}
+      {form && <Sheet label="Log a meal" onClose={() => setForm(null)}><MealForm onSave={save} onClose={() => setForm(null)} startWithCamera={form === 'camera'} mine={f.planned} /></Sheet>}
+      {f.toast && <Toast text={f.toast.text} action={f.toast.undo && 'Undo'} onAction={f.toast.undo} />}
     </div>
   )
 }
