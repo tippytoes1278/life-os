@@ -56,6 +56,7 @@ All modules use localStorage. Bottom nav wires all four together.
 - Jack's picture: `components/Jack.jsx`. Built-in 3D man in `public/jack/` (made from a text description) until there are renders; renders are cut off their plain background by `lib/cutout.js`.
 - Tabs: Today, Train, Jack (centre: coach chat + chapter), Fuel, You. Check-ins are one question per screen (modules/daily-checkin/CheckinFlow.jsx); big actions end on components/Celebration.jsx.
 - Colours are CSS variables in frontend/src/index.css, so `zinc-*` flips by itself at night (50 = ink, 950 = ground). One accent, `acc` (#FF4A1C, always with `text-ink` on it). `tint` is a raised panel, `card` a well inside one, `deep` the dark fill. Classes: `chunk chunk-acc`, `panel`, `row`, `field`, `tick`, `quiet`.
+- Photos of him: `modules/camera/` (pose cards → live camera with an outline, back camera first; poses and outlines in poses.js). Used by AvatarStudio (day1.jpg + face1-3.jpg in the `avatar` bucket) and pages/Progress.jsx (front, side, back).
 - Jack chat: POST /api/story/chat (backend/src/controllers/chatController.js). Nothing is stored on the server; the day's messages stay on the device. Keep its safety rules when editing the prompt.
 - Water: water_logs, a plain count with no target. Never set calorie or water targets for him automatically.
 - Weigh-in without a check-in: POST /api/checkins/weight updates this morning's check-in, or adds a row with log_type 'weight'.

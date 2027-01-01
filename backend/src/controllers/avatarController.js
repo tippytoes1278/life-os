@@ -30,7 +30,10 @@ async function status(req, res) {
   ])
   const have = new Set((rows || []).map((r) => `${r.kind}:${r.muscle}:${r.fat}`))
   const missing = [{ kind: 'master', muscle: 50, fat: 40 }, ...GRID.map((g) => ({ kind: 'body', ...g }))].filter((r) => !have.has(`${r.kind}:${r.muscle}:${r.fat}`))
-  res.json({ hasKey: hasKey(), model, keyError, photo: (files || []).some((f) => f.name === PHOTO), faces: (files || []).filter((f) => FACES.includes(f.name)).length, done: (rows || []).length, total: GRID.length + 1, missing })
+  const at = (name) => { const f = (files || []).find((x) => x.name === name); return f ? new Date(f.updated_at || f.created_at).getTime() : 0 }
+  const master = at('master.png')
+  res.json({ recent: at(PHOTO) > Date.now() - 30 * 864e5, stale: !!master && [PHOTO, ...FACES].some((n) => at(n) > master), // stale: photos newer than the picture
+    hasKey: hasKey(), model, keyError, photo: (files || []).some((f) => f.name === PHOTO), faces: [0, 1, 2].filter((i) => (files || []).some((f) => f.name === FACES[i])), done: (rows || []).length, total: GRID.length + 1, missing })
 }
 
 async function list(req, res) {
@@ -39,16 +42,12 @@ async function list(req, res) {
   res.json({ renders: await signed(data || []) })
 }
 
-// The full-length photo, or face photo number `face` (0 to 2; 0 starts a fresh set). Already resized by the app.
+// The full-length photo, or a face photo: `face` is 0 straight on, 1 turned left, 2 turned right. Already resized by the app.
 async function photo(req, res) {
   const { mime, data, face } = req.body || {}
   const isFace = face !== undefined
-  if (isFace && !FACES[face]) return res.status(400).json({ error: 'Add up to three face photos.' })
+  if (isFace && !FACES[face]) return res.status(400).json({ error: 'Face photos are 0, 1 or 2.' })
   if (!data || !/^image\//.test(mime || '')) return res.status(400).json({ error: 'Send a photo (JPEG or PNG).' })
-  if (face === 0) {
-    const { error } = await store().remove(FACES)
-    if (error) return res.status(500).json({ error: error.message })
-  }
   const { error } = await store().upload(isFace ? FACES[face] : PHOTO, Buffer.from(data, 'base64'), { contentType: mime, upsert: true })
   if (error) return res.status(500).json({ error: error.message })
   if (!isFace) await supabase.from('avatar_profile').update({ photo_path: `${BUCKET}/${PHOTO}` }).eq('id', 1)

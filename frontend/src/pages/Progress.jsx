@@ -1,5 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { api } from '../lib/api'
+import { localDateStr } from '../lib/date'
+import { PROGRESS_SHOTS } from '../modules/camera/poses'
+import PoseStrip from '../modules/camera/PoseStrip'
+import PoseCamera from '../modules/camera/PoseCamera'
 import CompareSlider from '../modules/progress/CompareSlider'
 
 const CLOUD_NAME    = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
@@ -12,38 +16,32 @@ export default function Progress() {
   const [loading, setLoading]     = useState(true)
   const [view, setView]           = useState('front')
   const [weight, setWeight]       = useState('')
-  const [uploading, setUploading] = useState(null)
-  const [error, setError]         = useState('')
-  const fileRef = useRef(null)
-  const typeRef = useRef('front')
+  const [shot, setShot]           = useState(null) // the pose the camera is open on
 
   useEffect(() => {
     api('photos').then(setPhotos).catch(() => {}).finally(() => setLoading(false))
   }, [])
 
-  async function upload(file) {
-    const type = typeRef.current
-    if (!file) return
-    if (!configured) return setError('Photo uploads need Cloudinary settings in Vercel (VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET).')
-    setUploading(type); setError('')
+  async function save(file, { id: type }) {
+    if (!configured) throw new Error('Photo uploads need Cloudinary settings in Vercel (VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET).')
     try {
       const fd = new FormData()
       fd.append('file', file); fd.append('upload_preset', UPLOAD_PRESET); fd.append('folder', 'life-os/progress')
       const cloud = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, { method: 'POST', body: fd }).then((r) => r.json())
       if (!cloud.secure_url) throw new Error(cloud.error?.message || 'upload failed')
       const data = await api('photos', { method: 'POST', body: { photo_url: cloud.secure_url, photo_type: type, weight_kg: weight || null } })
-      setPhotos((p) => [data, ...p]); setView(type); navigator.vibrate?.([10, 40, 20])
-    } catch (e) { setError(`That photo didn't save (${e.message}). Try again.`) }
-    setUploading(null)
+      setPhotos((p) => [data, ...p]); setView(type)
+    } catch (e) { throw new Error(`That photo didn't save (${e.message}). Try again.`) }
   }
 
+  const today = photos.filter((p) => localDateStr(new Date(p.logged_at)) === localDateStr()).map((p) => p.photo_type)
   const ofType = photos.filter((p) => p.photo_type === view)
   const pair = ofType.length >= 2 ? { before: ofType[ofType.length - 1], after: ofType[0] } : null
 
   return (
     <div className="mt-4 space-y-5">
       <div role="tablist" className="flex gap-2">
-        {['front', 'side'].map((t) => (
+        {['front', 'side', 'back'].map((t) => (
           <button key={t} role="tab" aria-selected={view === t} onClick={() => setView(t)}
             className={`tap h-11 px-5 rounded-full text-[13px] font-extrabold capitalize ${view === t ? 'bg-zinc-50 text-zinc-950' : 'bg-tint text-zinc-50'}`}>{t}</button>
         ))}
@@ -63,16 +61,8 @@ export default function Progress() {
           <span className="flex items-baseline gap-1"><input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="66.0"
             className="w-16 bg-transparent text-right text-xl font-extrabold tabular-nums text-zinc-50 placeholder:text-zinc-600 focus:outline-none" /><span className="text-[11.5px] text-zinc-500">kg</span></span>
         </label>
-        <div className="grid grid-cols-2 gap-2">
-          {['front', 'side'].map((t) => (
-            <button key={t} disabled={!!uploading} onClick={() => { typeRef.current = t; fileRef.current?.click() }}
-              className={`chunk ${t === 'front' ? 'chunk-acc' : 'chunk-deep'} h-12 rounded-[18px] text-[14px]`}>
-              {uploading === t ? 'Uploading…' : `Add ${t}`}
-            </button>
-          ))}
-        </div>
-        <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = '' }} />
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        <PoseStrip shots={PROGRESS_SHOTS} done={today} onPick={setShot} />
+        <p className="text-[11.5px] text-zinc-400">Tap a pose, line up with the outline, take the photo. Same spot, light and distance each time, so the change is you.</p>
       </section>
 
       {ofType.length > 0 && (
@@ -82,12 +72,13 @@ export default function Progress() {
             {ofType.map((p) => (
               <figure key={p.id} className="relative rounded-2xl overflow-hidden aspect-[3/4] bg-zinc-900">
                 <img src={p.photo_url} alt={`${view} photo, ${fmt(p.logged_at)}`} className="w-full h-full object-cover" loading="lazy" />
-                <figcaption className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 px-2 pb-1.5 pt-4 text-[11.5px] font-semibold text-zinc-50">{fmt(p.logged_at)}{p.weight_kg ? ` · ${p.weight_kg}kg` : ''}</figcaption>
+                <figcaption className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 px-2 pb-1.5 pt-4 text-[11.5px] font-semibold text-white">{fmt(p.logged_at)}{p.weight_kg ? ` · ${p.weight_kg}kg` : ''}</figcaption>
               </figure>
             ))}
           </div>
         </section>
       )}
+      {shot && <PoseCamera shots={PROGRESS_SHOTS} first={shot} done={today} onSave={save} onClose={() => setShot(null)} />}
     </div>
   )
 }
