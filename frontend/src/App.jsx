@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Story from './pages/Story'
 import Today from './pages/Today'
 import FitnessLog from './pages/FitnessLog'
 import Diet from './pages/Diet'
 import You from './pages/You'
 import Dock, { TABS } from './components/Dock'
+import GetToKnow from './modules/get-to-know/GetToKnow'
+import { loadProfile, useProfile } from './lib/profile'
+import { localDateStr } from './lib/date'
 
 const LEGACY = { checkin: 'today', habits: 'today', fitness: 'train', diet: 'fuel', progress: 'you', review: 'you' }
 
@@ -13,9 +16,14 @@ function initialTab() {
   return TABS.some((x) => x.id === t) ? t : LEGACY[t] || 'today'
 }
 
+const LATER = 'get_to_know_later' // "Not now" hides the questions until tomorrow
+
 export default function App() {
   const [tab, setTab]     = useState(initialTab)
   const [focus, setFocus] = useState(null)
+  const profile = useProfile()
+  const [later, setLater] = useState(() => localStorage.getItem(LATER) === localDateStr())
+  useEffect(() => { loadProfile() }, [])
   // 'today:evening' opens Today with the evening check-in in view
   const go = (target) => {
     const [t, f] = target.split(':')
@@ -32,6 +40,9 @@ export default function App() {
         {tab === 'you'   && <You />}
       </main>
       <Dock tab={tab} onChange={go} />
+      {profile && !profile.completed && !later && (
+        <GetToKnow initial={profile.answers} onClose={() => { localStorage.setItem(LATER, localDateStr()); setLater(true) }} />
+      )}
     </div>
   )
 }

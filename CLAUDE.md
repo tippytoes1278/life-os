@@ -32,6 +32,13 @@ All modules use localStorage. Bottom nav wires all four together.
 - Crons (UTC): /api/cron/morning 23:30 (≈5am IST: writes the day's story chapter, push + WhatsApp; keeps Supabase awake), /api/cron/evening 15:30 (≈9pm IST shutdown nudge)
 - Web push is zero-dependency (backend/src/lib/push.js, empty push → SW fetches /api/story/notification). VAPID keys derive from SUPABASE_SERVICE_ROLE_KEY (override with VAPID_PRIVATE_KEY).
 
+## Access and personal answers
+
+- The repo is public. Never commit personal answers, health details or keys.
+- All 14 tables have row-level security on with no policies. The browser never talks to Supabase: it calls /api through `api()` in frontend/src/lib/api.js, and the backend uses SUPABASE_SERVICE_ROLE_KEY. New tables must enable RLS in their migration.
+- One passcode opens the app (backend/src/lib/lock.js, frontend modules/lock). Every /api route except /api/lock, /api/health and /api/cron needs its cookie. Forgotten passcode: `delete from app_lock;`, then he chooses a new one.
+- Get-to-know-you questions: modules/get-to-know/questions.js. Answers sit in user_profile and reach the story, weekly review, meal scan and crons through backend/src/lib/profile.js. Edit them from the You tab.
+
 ## Life OS 2.0 — The Story
 
 - Avatar "Jack" with three tracks (Gym, Business, Lifestyle). Daily process points 0–3 per track: backend/src/lib/story/score.js

@@ -38,12 +38,13 @@ function describe(s) {
   ].join('\n')
 }
 
-async function writeChapter({ episode, yesterday, gapDays, avatar, recent, todayDate }) {
+async function writeChapter({ episode, yesterday, gapDays, avatar, recent, todayDate, about }) {
   const levels = Object.entries(avatar.tracks).map(([t, v]) => `${t}: level ${v.level}, form ${v.form}%`).join(', ')
   const prompt = [
     `Episode ${episode} (Season 1). Today is ${todayDate}; today's planned training: ${planFor(todayDate)} + 15 min mobility.`,
     gapDays && gapDays > 2 ? `COMEBACK: he was away for ${gapDays} days and is back.` : '',
     `Avatar now — ${levels}.`,
+    about ? `WHAT HE TOLD US ABOUT HIMSELF (let it shape Jack's struggles, the tone and the mission; do not quote it or reveal private details):\n${about}` : '',
     `YESTERDAY:\n${describe(yesterday)}`,
     recent.length ? `RECENT CHAPTERS (oldest first):\n${recent.map((c) => `#${c.episode} ${c.title}: ${c.body.slice(0, 280)}…`).join('\n')}` : 'This is the FIRST chapter: introduce Jack, his world and the storm.',
   ].filter(Boolean).join('\n\n')

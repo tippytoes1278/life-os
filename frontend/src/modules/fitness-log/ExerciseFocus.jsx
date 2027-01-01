@@ -1,5 +1,15 @@
 import SetRow from './SetRow'
 import ExerciseSparkline from './ExerciseSparkline'
+import { useProfile } from '../../lib/profile'
+import { loadsInjury } from '../get-to-know/questions'
+
+// Shown on exercises that load an injury he named in the get-to-know-you questions
+export function InjuryNote({ name }) {
+  const profile = useProfile()
+  const part = profile?.completed ? loadsInjury(name, profile.answers.injury) : null
+  if (!part) return null
+  return <p className="mt-2 rounded-xl bg-business/15 px-3 py-2 text-sm font-semibold text-business">Mind your {part.toLowerCase()} on {name}. Keep it light, and stop if it hurts.</p>
+}
 
 export function ExerciseHeader({ ex, history, children }) {
   const pb = history?.pbWeight
@@ -14,6 +24,7 @@ export function ExerciseHeader({ ex, history, children }) {
         <ExerciseSparkline sessions={history?.sessions} />
         {ex.range && <span className="ml-auto shrink-0">Goal {ex.range} reps</span>}
       </div>
+      <InjuryNote name={ex.name} />
     </div>
   )
 }

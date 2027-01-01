@@ -1,5 +1,6 @@
 const { generateText } = require('../lib/ai')
 const { supabase } = require('../lib/supabase')
+const { answersOrEmpty, promptLines } = require('../lib/profile')
 
 if (!process.env.ANTHROPIC_API_KEY) {
   console.error('[reviewController] WARNING: ANTHROPIC_API_KEY is not set')
@@ -131,7 +132,8 @@ async function fetchWeekData() {
 
 async function generateReviewText() {
   const { mornings, evenings, habits, completions, fitness, weekLabel } = await fetchWeekData()
-  const prompt  = buildPrompt(mornings, evenings, habits, completions, fitness, weekLabel)
+  const about   = promptLines(await answersOrEmpty())
+  const prompt  = (about ? `About him, in his own answers:\n${about}\n\n` : '') + buildPrompt(mornings, evenings, habits, completions, fitness, weekLabel)
   return generateText({
     max_tokens: 1500,
     system: [

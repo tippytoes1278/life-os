@@ -1,5 +1,5 @@
 import SetRow from './SetRow'
-import { SetControls } from './ExerciseFocus'
+import { SetControls, InjuryNote } from './ExerciseFocus'
 import ExerciseSparkline from './ExerciseSparkline'
 
 // Two or more exercises back to back: round by round, rest only after the last one in each round
@@ -23,6 +23,8 @@ export default function SupersetFocus({ group, letter, lastSession, exerciseHist
             <ExerciseSparkline sessions={exerciseHistory[ex.name]?.sessions} /></p>
         ))}
       </div>
+
+      {group.map(({ ex }) => <InjuryNote key={ex.name} name={ex.name} />)}
 
       {Array.from({ length: rounds }, (_, r) => (
         <div key={r} className={`space-y-2 rounded-[26px] p-2 border ${roundDone(r) ? 'border-gym/40' : 'border-dashed border-zinc-800'}`}>

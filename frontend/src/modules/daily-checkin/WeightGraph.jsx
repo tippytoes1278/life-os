@@ -1,3 +1,5 @@
+import { useProfile } from '../../lib/profile'
+
 const W = 320
 const H = 100
 const PAD = { top: 8, right: 10, bottom: 4, left: 36 }
@@ -5,6 +7,8 @@ const iW  = W - PAD.left - PAD.right
 const iH  = H - PAD.top  - PAD.bottom
 
 export default function WeightGraph({ entries }) {
+  const profile = useProfile()
+  const goal = profile?.completed ? Number(profile.answers.target) || null : null
   const pts = entries
     .filter((e) => e.weight_kg != null)
     .slice(0, 30)
@@ -19,8 +23,9 @@ export default function WeightGraph({ entries }) {
   }
 
   const weights = pts.map((e) => Number(e.weight_kg))
-  const minW    = Math.min(...weights)
-  const maxW    = Math.max(...weights)
+  const scale   = goal ? [...weights, goal] : weights // the goal line always fits
+  const minW    = Math.min(...scale)
+  const maxW    = Math.max(...scale)
   const range   = maxW - minW || 0.5
   const latest  = weights[weights.length - 1]
   const delta   = latest - weights[0]
@@ -56,6 +61,7 @@ export default function WeightGraph({ entries }) {
         {/* Y-axis labels */}
         <text x={PAD.left - 4} y={PAD.top + 4}    textAnchor="end" fill="#71717a" fontSize="9">{maxW.toFixed(1)}</text>
         <text x={PAD.left - 4} y={PAD.top + iH + 4} textAnchor="end" fill="#71717a" fontSize="9">{minW.toFixed(1)}</text>
+        {goal && <line x1={PAD.left} x2={W - PAD.right} y1={cy(goal)} y2={cy(goal)} stroke="#34C9A0" strokeWidth="1.5" strokeDasharray="5 4" />}
         {/* Line */}
         <polyline points={linePts} fill="none" stroke="#8b5cf6" strokeWidth="2"
           strokeLinejoin="round" strokeLinecap="round" />
@@ -68,7 +74,7 @@ export default function WeightGraph({ entries }) {
         <circle cx={cx(pts.length - 1)} cy={cy(latest)} r="7" fill="#8b5cf6" fillOpacity="0.2" />
       </svg>
 
-      <p className="text-xs text-zinc-600 text-right mt-1">{pts.length} entries</p>
+      <p className="text-xs text-zinc-400 flex justify-between mt-1"><span className="text-lifestyle font-semibold">{goal ? `Goal ${goal} kg` : ''}</span><span>{pts.length} entries</span></p>
     </div>
   )
 }

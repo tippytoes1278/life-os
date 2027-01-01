@@ -1,5 +1,6 @@
 const { generateText, jsonFrom } = require('../lib/ai')
 const { supabase } = require('../lib/supabase')
+const { answersOrEmpty } = require('../lib/profile')
 const { istDateStr, istDayRange } = require('../lib/time')
 
 async function list(req, res) {
@@ -56,7 +57,11 @@ async function remove(req, res) {
   res.status(204).send()
 }
 
-const SCAN_PROMPT = (hint) => `You are a nutrition assistant for a user in Agra, India who eats vegetarian food plus eggs.
+const eats = (a) => {
+  const avoid = (a.allergy || []).filter((x) => x !== 'None')
+  return `${a.diet?.length ? a.diet.join(', ').toLowerCase() : 'vegetarian'} food${a.foods?.length ? ` and enjoys ${a.foods.join(', ').toLowerCase()}` : ' plus eggs'}${avoid.length ? `. Allergies: ${avoid.join(', ').toLowerCase()}` : ''}`
+}
+const SCAN_PROMPT = (hint, a) => `You are a nutrition assistant for a user in Agra, India who eats ${eats(a)}.
 Most meals are Indian home cooking, street food or sweets (e.g. dal, roti, paneer, poha, chole, idli, gulab jamun, jalebi, samosa).
 Identify the food in this photo, judge the portion size from the plate/bowl, and estimate macros for the portion shown.
 Look closely before deciding: syrup-soaked brown balls are gulab jamun, not chips; flat golden discs may be puri, not crackers.${hint ? `\nThe user says this is: "${hint}". Trust that name and estimate macros for it.` : ''}
@@ -68,13 +73,14 @@ async function scanPhoto(req, res) {
   if (!image) return res.status(400).json({ error: 'No image provided' })
 
   try {
+    const about = await answersOrEmpty()
     const text = await generateText({
       max_tokens: 1200,
       messages: [{
         role: 'user',
         content: [
           { type: 'image', source: { type: 'base64', media_type, data: image } },
-          { type: 'text', text: SCAN_PROMPT(typeof hint === 'string' ? hint.trim().slice(0, 80) : '') },
+          { type: 'text', text: SCAN_PROMPT(typeof hint === 'string' ? hint.trim().slice(0, 80) : '', about) },
         ],
       }],
     })
