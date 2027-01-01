@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { supabase } from '../lib/supabase'
-import { API_URL } from '../lib/api'
+import { api, API_URL } from '../lib/api'
 import { localDateStr } from '../lib/date'
 import { mealsFor } from '../data/mealTemplates'
 import { todayTargets, categoryNow } from '../data/nutritionTargets'
@@ -31,11 +30,10 @@ export default function Diet() {
   const targets = todayTargets()
 
   useEffect(() => {
-    const since = new Date(Date.now() - 60 * 864e5).toISOString()
     Promise.all([
       fetch(`${API_URL}/api/diet`).then((r) => r.json()).catch(() => []),
-      supabase.from('diet_logs').select('meal_name,protein_g,calories,carbs_g,fat_g').gte('logged_at', since).limit(500),
-    ]).then(([today, hist]) => { setMeals(Array.isArray(today) ? today : []); setUsual(usualMeals(hist.data || [])) })
+      api('diet/recent').catch(() => []),
+    ]).then(([today, hist]) => { setMeals(Array.isArray(today) ? today : []); setUsual(usualMeals(hist)) })
       .finally(() => setLoad(false))
   }, [])
 

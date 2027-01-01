@@ -1,10 +1,13 @@
 const { supabase } = require('../lib/supabase')
 
+// GET /api/fitness?limit=60, newest first
 async function list(req, res) {
+  const limit = Math.min(Number(req.query.limit) || 1000, 1000)
   const { data, error } = await supabase
     .from('fitness_logs')
     .select('*, workout_exercises(*)')
     .order('logged_at', { ascending: false })
+    .limit(limit)
   if (error) return res.status(500).json({ error: error.message })
   res.json(data)
 }
@@ -136,4 +139,49 @@ async function exerciseHistory(req, res) {
   res.json({ sessions, pbWeight, pbReps, lastSession })
 }
 
-module.exports = { list, create, allHistory, exerciseHistory }
+const pick = (row, keys) => Object.fromEntries(keys.map((k) => [k, row[k] ?? null]))
+const LOG_KEYS = ['type', 'duration_minutes', 'body_weight_kg', 'notes']
+const EXERCISE_KEYS = ['name', 'sets', 'reps', 'weight_kg', 'order_index', 'superset_group']
+const SET_KEYS = ['exercise_name', 'set_number', 'weight_kg', 'reps', 'superset_group', 'drop_index']
+
+// POST /api/fitness/workout: one finished session with its exercises and sets. All of it saves, or none of it.
+async function saveWorkout(req, res) {
+  const { log, exercises = [], sets = [] } = req.body || {}
+  if (!log?.type) return res.status(400).json({ error: 'type is required' })
+  const { data, error } = await supabase.from('fitness_logs').insert(pick(log, LOG_KEYS)).select().single()
+  if (error) return res.status(500).json({ error: error.message })
+
+  const link = { fitness_log_id: data.id }
+  const steps = [
+    ['workout_exercises', exercises.map((e) => ({ ...pick(e, EXERCISE_KEYS), ...link }))],
+    ['workout_sets', sets.map((s) => ({ ...pick(s, SET_KEYS), kind: s.kind === 'drop' ? 'drop' : 'main', ...link }))],
+  ]
+  for (const [table, rows] of steps) {
+    if (!rows.length) continue
+    const { error: err } = await supabase.from(table).insert(rows)
+    if (err) {
+      await supabase.from('fitness_logs').delete().eq('id', data.id)
+      return res.status(500).json({ error: err.message })
+    }
+  }
+  res.status(201).json(data)
+}
+
+// GET /api/fitness/sets: recent sets, newest first, to show "last time" in a session
+async function recentSets(req, res) {
+  const { data, error } = await supabase
+    .from('workout_sets')
+    .select('exercise_name, set_number, weight_kg, reps, created_at, kind')
+    .order('created_at', { ascending: false })
+    .limit(1000)
+  if (error) return res.status(500).json({ error: error.message })
+  res.json(data)
+}
+
+async function remove(req, res) {
+  const { error } = await supabase.from('fitness_logs').delete().eq('id', req.params.id)
+  if (error) return res.status(500).json({ error: error.message })
+  res.status(204).send()
+}
+
+module.exports = { list, create, saveWorkout, recentSets, remove, allHistory, exerciseHistory }

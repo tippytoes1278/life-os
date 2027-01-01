@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
-import { supabase } from '../lib/supabase'
-import { API_URL } from '../lib/api'
+import { api, API_URL } from '../lib/api'
 import WeekSummary from '../modules/weekly-review/WeeklyReview'
 
 function weekBounds() {
@@ -33,10 +32,9 @@ export default function WeeklyReview() {
   const { monday, sunday }  = weekBounds()
 
   useEffect(() => {
-    Promise.all([
-      supabase.from('checkins').select('mood, energy, log_type, logged_at').gte('logged_at', monday.toISOString()).lte('logged_at', sunday.toISOString()),
-      supabase.from('fitness_logs').select('type').gte('logged_at', monday.toISOString()).lte('logged_at', sunday.toISOString()),
-    ]).then(([c, f]) => setData({ checkins: c.data || [], fitness: f.data || [] }))
+    const thisWeek = (rows) => rows.filter((r) => { const t = new Date(r.logged_at); return t >= monday && t <= sunday })
+    Promise.all([api('checkins').catch(() => []), api('fitness?limit=60').catch(() => [])])
+      .then(([c, f]) => setData({ checkins: thisWeek(c), fitness: thisWeek(f) }))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function generate() {

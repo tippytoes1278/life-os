@@ -17,6 +17,17 @@ async function list(req, res) {
   res.json(data)
 }
 
+// GET /api/diet/recent: the last 60 days of meals, to suggest the usual ones
+async function recent(req, res) {
+  const { data, error } = await supabase
+    .from('diet_logs')
+    .select('meal_name,protein_g,calories,carbs_g,fat_g')
+    .gte('logged_at', new Date(Date.now() - 60 * 864e5).toISOString())
+    .limit(500)
+  if (error) return res.status(500).json({ error: error.message })
+  res.json(data)
+}
+
 async function create(req, res) {
   const { meal_name, protein_g, calories, carbs_g, fat_g, category } = req.body
   if (!meal_name?.trim()) return res.status(400).json({ error: 'meal_name is required' })
@@ -73,4 +84,4 @@ async function scanPhoto(req, res) {
   }
 }
 
-module.exports = { list, create, remove, scanPhoto }
+module.exports = { list, recent, create, remove, scanPhoto }

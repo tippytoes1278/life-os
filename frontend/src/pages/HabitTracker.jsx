@@ -1,6 +1,6 @@
 import { localDateStr } from '../lib/date'
 import { useState, useEffect } from 'react'
-import { supabase } from '../lib/supabase'
+import { api } from '../lib/api'
 import HabitList from '../modules/habit-tracker/HabitList'
 
 function toHabitShape(row) {
@@ -16,22 +16,15 @@ export default function HabitTracker() {
   const [newName, setNewName] = useState('')
 
   useEffect(() => {
-    supabase
-      .from('habits')
-      .select('*, habit_completions(completed_date)')
-      .order('created_at', { ascending: true })
-      .then(({ data }) => {
-        setHabits((data || []).map(toHabitShape))
-        setLoading(false)
-      })
+    api('habits').then((rows) => setHabits(rows.map(toHabitShape))).catch(() => {}).finally(() => setLoading(false))
   }, [])
 
   async function addHabit(e) {
     e.preventDefault()
     const name = newName.trim()
     if (!name) return
-    const { data, error } = await supabase.from('habits').insert({ name }).select().single()
-    if (!error) setHabits((prev) => [...prev, toHabitShape(data)])
+    const row = await api('habits', { method: 'POST', body: { name } }).catch(() => null)
+    if (row) setHabits((prev) => [...prev, toHabitShape(row)])
     setNewName('')
   }
 
@@ -43,16 +36,15 @@ export default function HabitTracker() {
       ...h,
       completedDates: done ? h.completedDates.filter((d) => d !== today) : [...h.completedDates, today],
     }))
-    if (done) {
-      supabase.from('habit_completions').delete().eq('habit_id', id).eq('completed_date', today)
-    } else {
-      supabase.from('habit_completions').insert({ habit_id: id, completed_date: today })
-    }
+    const call = done
+      ? api(`habits/${id}/completions/${today}`, { method: 'DELETE' })
+      : api(`habits/${id}/completions`, { method: 'POST', body: { date: today } })
+    call.catch(() => setHabits((prev) => prev.map((h) => (h.id === id ? habit : h)))) // put it back if it didn't save
   }
 
   async function deleteHabit(id) {
     setHabits((prev) => prev.filter((h) => h.id !== id))
-    await supabase.from('habits').delete().eq('id', id)
+    await api(`habits/${id}`, { method: 'DELETE' }).catch(() => {})
   }
 
 

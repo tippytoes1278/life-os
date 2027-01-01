@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { supabase } from '../lib/supabase'
+import { api } from '../lib/api'
 import CompareSlider from '../modules/progress/CompareSlider'
 
 const CLOUD_NAME    = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
@@ -18,8 +18,7 @@ export default function Progress() {
   const typeRef = useRef('front')
 
   useEffect(() => {
-    supabase.from('progress_photos').select('*').order('logged_at', { ascending: false })
-      .then(({ data }) => setPhotos(data || [])).finally(() => setLoading(false))
+    api('photos').then(setPhotos).catch(() => {}).finally(() => setLoading(false))
   }, [])
 
   async function upload(file) {
@@ -32,9 +31,7 @@ export default function Progress() {
       fd.append('file', file); fd.append('upload_preset', UPLOAD_PRESET); fd.append('folder', 'life-os/progress')
       const cloud = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, { method: 'POST', body: fd }).then((r) => r.json())
       if (!cloud.secure_url) throw new Error(cloud.error?.message || 'upload failed')
-      const { data, error: dbErr } = await supabase.from('progress_photos')
-        .insert({ photo_url: cloud.secure_url, photo_type: type, weight_kg: weight || null }).select().single()
-      if (dbErr) throw new Error(dbErr.message)
+      const data = await api('photos', { method: 'POST', body: { photo_url: cloud.secure_url, photo_type: type, weight_kg: weight || null } })
       setPhotos((p) => [data, ...p]); setView(type); navigator.vibrate?.([10, 40, 20])
     } catch (e) { setError(`That photo didn't save (${e.message}). Try again.`) }
     setUploading(null)

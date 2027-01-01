@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
-import { supabase } from '../lib/supabase'
-import { API_URL } from '../lib/api'
+import { api } from '../lib/api'
 import { localDateStr } from '../lib/date'
 import { PLANS, todayPlanId } from '../data/workoutTemplates'
 import { saveWorkout } from '../modules/fitness-log/saveWorkout'
@@ -41,13 +40,12 @@ export default function FitnessLog() {
   const [quick, setQuick]       = useState(null)
 
   useEffect(() => {
-    const names = [...new Set(PLANS.flatMap((p) => p.exercises.map((e) => e.name)))]
     Promise.all([
-      supabase.from('fitness_logs').select('*, workout_exercises(*)').order('logged_at', { ascending: false }).limit(60),
-      supabase.from('workout_sets').select('exercise_name, set_number, weight_kg, reps, created_at, kind').in('exercise_name', names).order('created_at', { ascending: false }).limit(800),
-      fetch(`${API_URL}/api/fitness/history`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+      api('fitness?limit=60').catch(() => []),
+      api('fitness/sets').catch(() => []),
+      api('fitness/history').catch(() => ({})),
     ]).then(([logs, sets, hist]) => {
-      setEntries((logs.data || []).map(shape)); setLast(lastSessionMap(sets.data || [])); setHistory(hist || {})
+      setEntries(logs.map(shape)); setLast(lastSessionMap(sets)); setHistory(hist || {})
     }).finally(() => setLoading(false))
   }, [])
 
@@ -69,8 +67,7 @@ export default function FitnessLog() {
 
   // Undo a quick log straight from the done screen
   async function undo() {
-    const { error: err } = await supabase.from('fitness_logs').delete().eq('id', result.id)
-    if (err) { setError("Couldn't undo that. Try again in a moment."); return }
+    try { await api(`fitness/${result.id}`, { method: 'DELETE' }) } catch { setError("Couldn't undo that. Try again in a moment."); return }
     setEntries((prev) => prev.filter((e) => e.id !== result.id)); setResult(null)
   }
 
