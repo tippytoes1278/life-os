@@ -20,8 +20,8 @@ export default defineConfig({
         description: 'Personal OS: daily check-ins, habits, fitness, diet',
         start_url: '/',
         display: 'standalone',
-        background_color: '#110F1A',
-        theme_color: '#110F1A',
+        background_color: '#FFFFFF',
+        theme_color: '#FFFFFF',
         orientation: 'portrait-primary',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

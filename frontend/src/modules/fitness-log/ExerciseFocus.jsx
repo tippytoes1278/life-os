@@ -8,7 +8,7 @@ export function InjuryNote({ name }) {
   const profile = useProfile()
   const part = profile?.completed ? loadsInjury(name, profile.answers.injury) : null
   if (!part) return null
-  return <p className="mt-2 rounded-xl bg-business/15 px-3 py-2 text-sm font-semibold text-business">Mind your {part.toLowerCase()} on {name}. Keep it light, and stop if it hurts.</p>
+  return <p className="mt-2 rounded-xl bg-business/25 px-3 py-2 text-sm font-semibold text-business">Mind your {part.toLowerCase()} on {name}. Keep it light, and stop if it hurts.</p>
 }
 
 export function ExerciseHeader({ ex, history, children }) {
@@ -47,7 +47,7 @@ export default function ExerciseFocus({ ex, lastSets, history, onChange, onSetDo
   return (
     <section key={ex.name} className="animate-page-in space-y-5">
       <ExerciseHeader ex={ex} history={history}>
-        {onSuperset && <button type="button" onClick={onSuperset} className="shrink-0 mt-1.5 h-9 px-3 rounded-full bg-violet-600/20 text-violet-300 text-sm font-bold">Superset</button>}
+        {onSuperset && <button type="button" onClick={onSuperset} className="shrink-0 mt-1.5 h-9 px-3 rounded-full bg-pink/10 text-pink text-sm font-bold">Superset</button>}
       </ExerciseHeader>
       <div className="space-y-2.5">
         {ex.sets.map((s, i) => (

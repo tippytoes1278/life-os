@@ -23,7 +23,7 @@ function scoreDay({ checkins = [], workouts = [], meals = [] }) {
     gym, business, lifestyle,
     trained, protein: Math.round(protein), meals: meals.length, calories: Math.round(calories),
     session: session ? (session.notes || session.type) : null,
-    weight: Number(morning?.weight_kg) || null,
+    weight: Number(morning?.weight_kg || checkins.find((c) => c.log_type === 'weight')?.weight_kg) || null,
     morning: !!morning, evening: !!evening,
     shutdownOnTime: !!evening && istTime(evening.logged_at) <= SHUTDOWN,
     evening_at: evening ? istTime(evening.logged_at) : null,

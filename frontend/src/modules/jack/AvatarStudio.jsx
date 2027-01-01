@@ -56,7 +56,7 @@ export default function AvatarStudio({ onClose, onDone }) {
 
   const masterDone = s && !s.missing.some((m) => m.kind === 'master')
   const bodyLeft = s ? s.missing.filter((m) => m.kind === 'body').length : 0
-  const btn = 'w-full h-14 rounded-2xl font-extrabold active:scale-[.98] transition disabled:opacity-50'
+  const btn = 'w-full h-14 rounded-2xl font-black disabled:opacity-50'
 
   return (
     <div className="fixed inset-0 !m-0 z-50 overflow-y-auto bg-zinc-950 px-5 pt-8 pb-12 animate-page-in" role="dialog" aria-modal="true" aria-label="Make Jack look like you">
@@ -66,25 +66,25 @@ export default function AvatarStudio({ onClose, onDone }) {
           <button onClick={() => { stop.current = true; onClose() }} className="h-11 px-3 text-sm font-semibold text-zinc-400">Close</button>
         </header>
         {!s && !error && <div className="h-40 rounded-2xl bg-zinc-900 animate-pulse" />}
-        {error && <p role="alert" className="rounded-2xl bg-red-500/10 text-red-300 text-sm px-4 py-3">{error}</p>}
+        {error && <p role="alert" className="alert">{error}</p>}
 
         {s && !s.hasKey && <p className="text-zinc-300">The image key isn't set yet. Add <code>GEMINI_API_KEY</code> in Vercel → Settings → Environment Variables, then reopen this.</p>}
-        {s?.keyError && <p className="text-red-300 text-sm">Gemini refused the key: {s.keyError}</p>}
+        {s?.keyError && <p className="text-danger text-sm">Gemini refused the key: {s.keyError}</p>}
 
         {s?.model && (
           <>
             <p className="text-sm text-zinc-500">Gemini key works · {s.model} · {s.done} of {s.total} renders made</p>
-            <label className="block rounded-2xl border border-dashed border-white/15 p-4 cursor-pointer">
+            <label className="block rounded-2xl border border-dashed border-zinc-600 p-4 cursor-pointer">
               <span className="block font-bold text-zinc-100">{s.photo ? 'Day 1 photo saved' : 'Add your Day 1 photo'}</span>
               <span className="block text-sm text-zinc-400">{s.photo ? 'Tap to replace it.' : 'Full body, front-facing, good light. Kept privately in your app.'}</span>
               <input type="file" accept="image/*" className="sr-only" onChange={addPhoto} disabled={!!busy} />
             </label>
 
-            {s.photo && !masterDone && <button onClick={() => run(true)} disabled={!!busy} className={`${btn} bg-business text-zinc-950`}>Draw my Jack</button>}
+            {s.photo && !masterDone && <button onClick={() => run(true)} disabled={!!busy} className={`${btn} chunk chunk-sun`}>Draw my Jack</button>}
             {masterDone && bodyLeft > 0 && (
               <div className="space-y-2">
                 <p className="text-zinc-300">Happy with the master look? The 16 body states copy it exactly, so redraw now if the face is off.</p>
-                <button onClick={() => run(false)} disabled={!!busy} className={`${btn} bg-business text-zinc-950`}>Looks like me. Render all {bodyLeft} bodies</button>
+                <button onClick={() => run(false)} disabled={!!busy} className={`${btn} chunk chunk-sun`}>Looks like me. Render all {bodyLeft} bodies</button>
                 <button onClick={redoMaster} disabled={!!busy} className={`${btn} bg-zinc-800 text-zinc-200`}>Redraw the master</button>
               </div>
             )}
@@ -92,7 +92,7 @@ export default function AvatarStudio({ onClose, onDone }) {
           </>
         )}
 
-        {busy && <p className="text-sm text-zinc-300 flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-business animate-pulse" />{busy}</p>}
+        {busy && <p className="text-sm text-zinc-300 flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-pink animate-pulse" />{busy}</p>}
         {busy && bodyLeft > 0 && masterDone && <button onClick={() => { stop.current = true }} className="text-sm font-semibold text-zinc-400">Pause after this one</button>}
         {shots.length > 0 && (
           <div className="grid grid-cols-2 gap-2">

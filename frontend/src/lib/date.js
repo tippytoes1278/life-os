@@ -6,3 +6,13 @@ export function localDateStr(d = new Date()) {
   const day = String(d.getDate()).padStart(2, '0')
   return `${y}-${m}-${day}`
 }
+
+// This week, Monday first
+export function weekDays(now = new Date()) {
+  const today = localDateStr(now)
+  return ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((letter, i) => {
+    const date = new Date(now); date.setDate(now.getDate() - ((now.getDay() + 6) % 7) + i)
+    const key = localDateStr(date)
+    return { letter, date, key, n: date.getDate(), today: key === today, future: key > today }
+  })
+}

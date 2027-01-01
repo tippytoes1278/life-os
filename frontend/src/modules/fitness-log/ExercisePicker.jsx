@@ -17,17 +17,17 @@ function Row({ e, onPick }) {
   const [open, setOpen] = useState(false)
   async function toggle() { if (!how) setHow(await exerciseHow(e.id)); setOpen(!open) }
   return (
-    <li className="rounded-2xl bg-zinc-950/50">
+    <li className="rounded-2xl bg-tint">
       <div className="flex items-center gap-3 p-2 pr-1">
         <button type="button" onClick={() => onPick(e.name)} className="flex flex-1 items-center gap-3 text-left min-w-0">
           {e.img ? <img src={imgUrl(e.img)} alt="" loading="lazy" className="w-14 h-14 rounded-xl object-cover bg-zinc-800 shrink-0" />
             : <span className="w-14 h-14 rounded-xl bg-zinc-800 shrink-0 grid place-items-center text-xl">🏋️</span>}
           <span className="min-w-0">
             <span className="block font-semibold text-zinc-100 truncate">{e.name}</span>
-            <span className="block text-xs text-zinc-400 capitalize truncate">{[e.mus[0], e.eq].filter(Boolean).join(' · ')}</span>
+            <span className="block text-[13px] text-zinc-400 capitalize truncate">{[e.mus[0], e.eq].filter(Boolean).join(' · ')}</span>
           </span>
         </button>
-        {e.id && <button type="button" onClick={toggle} aria-expanded={open} className="h-10 px-3 rounded-full text-sm font-semibold text-violet-300">{open ? 'Hide' : 'How'}</button>}
+        {e.id && <button type="button" onClick={toggle} aria-expanded={open} className="h-10 px-3 rounded-full text-sm font-semibold text-pink">{open ? 'Hide' : 'How'}</button>}
       </div>
       {open && how && (
         <div className="px-3 pb-3 space-y-3">
@@ -50,15 +50,15 @@ export default function ExercisePicker({ mine = [], exclude = [], onPick, onClos
 
   return (
     <div className="fixed inset-0 !m-0 z-50" role="dialog" aria-modal="true" aria-label="Add an exercise">
-      <button aria-label="Close" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto h-[88dvh] flex flex-col rounded-t-[28px] bg-zinc-900 border-t border-white/10 animate-sheet-up">
+      <button aria-label="Close" className="absolute inset-0 bg-[#1B1020]/70" onClick={onClose} />
+      <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto h-[88dvh] flex flex-col rounded-t-[32px] bg-card animate-sheet-up">
         <div className="p-5 pb-3 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-extrabold text-zinc-50">Add exercise</h2>
             <button onClick={onClose} className="h-10 px-3 rounded-full text-sm font-semibold text-zinc-400 hover:bg-zinc-800">Close</button>
           </div>
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search 880 exercises, e.g. incline db press"
-            className="w-full rounded-2xl bg-zinc-950/60 border border-white/5 focus:border-gym/60 px-4 py-3.5 text-base text-zinc-50 placeholder:text-zinc-500 focus:outline-none" />
+            className="w-full rounded-2xl bg-tint focus:border-pink px-4 py-3.5 text-base text-zinc-50 placeholder:text-zinc-500 focus:outline-none" />
           <Chips label="Muscle" options={Object.keys(MUSCLES)} value={muscle} onChange={setMuscle} />
           <Chips label="Equipment" options={Object.keys(EQUIPMENT)} value={equip} onChange={setEquip} />
         </div>
@@ -76,7 +76,7 @@ export default function ExercisePicker({ mine = [], exclude = [], onPick, onClos
             <h3 className="text-sm font-bold text-zinc-400 mb-2">{db ? `Library · ${results.length === 60 ? '60+' : results.length} matches` : 'Loading library…'}</h3>
             <ul className="space-y-2">{results.map((e) => <Row key={e.id} e={e} onPick={onPick} />)}</ul>
           </section>
-          <p className="text-xs text-zinc-500">Exercise library: free-exercise-db (public domain).</p>
+          <p className="text-[13px] text-zinc-500">Exercise library: free-exercise-db (public domain).</p>
         </div>
       </div>
     </div>

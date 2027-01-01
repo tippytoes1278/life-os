@@ -1,36 +1,68 @@
-import { useState } from 'react'
-import Progress from './Progress'
-import WeeklyReview from './WeeklyReview'
-import GetToKnow from '../modules/get-to-know/GetToKnow'
+import { useState, useEffect } from 'react'
+import { api } from '../lib/api'
+import { localDateStr, weekDays } from '../lib/date'
 import { useProfile } from '../lib/profile'
+import Progress from './Progress'
+import GetToKnow from '../modules/get-to-know/GetToKnow'
+import BuildMap from '../modules/progress/BuildMap'
+import WeekSummary from '../modules/weekly-review/WeeklyReview'
+import ReviewCard from '../modules/weekly-review/ReviewCard'
+import WeightGraph from '../modules/daily-checkin/WeightGraph'
+import CheckinHistory from '../modules/daily-checkin/CheckinHistory'
+import CheckinFlow from '../modules/daily-checkin/CheckinFlow'
+import Icon from '../components/Icon'
+import Toast from '../components/Toast'
 
-const VIEWS = [{ id: 'review', label: 'Your week' }, { id: 'progress', label: 'Progress photos' }]
+const VIEWS = [{ id: 'week', label: 'Your week' }, { id: 'photos', label: 'Progress photos' }]
 
+// Your plan, your week and your numbers
 export default function You() {
-  const [view, setView] = useState('review')
+  const [view, setView]     = useState('week')
   const [asking, setAsking] = useState(false)
+  const [weigh, setWeigh]   = useState(false)
+  const [data, setData]     = useState(null) // { checkins, fitness }
+  const [error, setError]   = useState('')
+  const [saved, setSaved]   = useState(false)
   const profile = useProfile()
+
+  const load = () => Promise.all([api('checkins'), api('fitness?limit=60')]).then(([checkins, fitness]) => { setData({ checkins, fitness }); setError('') })
+    .catch(() => setError("Your week couldn't load. Check your connection and reopen this tab."))
+  useEffect(() => { load() }, [])
+  useEffect(() => { if (!saved) return; const t = setTimeout(() => setSaved(false), 4000); return () => clearTimeout(t) }, [saved])
+
+  async function saveWeight(body) {
+    try { await api('checkins/weight', { method: 'POST', body }) } catch { return false }
+    navigator.vibrate?.([10, 40, 20]); setWeigh(false); setSaved(true); load()
+  }
+
+  const monday = weekDays()[0].key
+  const week = (rows) => rows.filter((r) => localDateStr(new Date(r.logged_at)) >= monday)
+  const weight = Number(data?.checkins.find((c) => c.weight_kg)?.weight_kg) || null
   return (
-    <>
-      <div className="max-w-md mx-auto px-5 pt-8 space-y-5">
-        <h1 className="text-[34px] leading-tight font-extrabold text-zinc-50">You</h1>
-        {profile && (
-          <button onClick={() => setAsking(true)} className="w-full flex items-center justify-between rounded-2xl bg-zinc-900 border border-white/5 px-5 py-4 text-left">
-            <span><span className="block font-bold text-zinc-50">About you</span><span className="block text-sm text-zinc-300">{profile.completed ? 'See or change your answers' : 'Eight short questions'}</span></span>
-            <svg viewBox="0 0 24 24" className="w-5 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-          </button>
-        )}
-        {asking && <GetToKnow initial={profile.answers} redo={profile.completed} onClose={() => setAsking(false)} />}
-        <div role="tablist" className="grid grid-cols-2 rounded-full bg-zinc-900 border border-white/5 p-1">
-          {VIEWS.map((v) => (
-            <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)}
-              className={`h-10 rounded-full text-sm font-bold transition-colors ${view === v.id ? 'bg-zinc-700 text-zinc-50' : 'text-zinc-400'}`}>
-              {v.label}
-            </button>
-          ))}
-        </div>
+    <div className="screen">
+      <h1 className="title">You</h1>
+      <div role="tablist" className="mt-3.5 grid grid-cols-2 rounded-full bg-tint p-[5px]">
+        {VIEWS.map((v) => <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} className={`tap h-11 rounded-full text-[15px] font-extrabold ${view === v.id ? 'bg-zinc-50 text-zinc-950' : 'text-zinc-50'}`}>{v.label}</button>)}
       </div>
-      <div key={view} className="animate-page-in">{view === 'review' ? <WeeklyReview /> : <Progress />}</div>
-    </>
+
+      {view === 'photos' ? <Progress /> : (
+        <>
+          {error && <p role="alert" className="alert mt-3.5">{error}</p>}
+          <BuildMap weight={weight} onWeigh={() => setWeigh(true)} />
+          {data ? <WeekSummary checkins={week(data.checkins)} fitness={week(data.fitness)} /> : !error && <div className="mt-3.5 h-64 rounded-[26px] bg-tint animate-pulse" />}
+          <ReviewCard />
+          {data && <WeightGraph entries={data.checkins} />}
+          {data && <CheckinHistory entries={data.checkins} />}
+        </>
+      )}
+      {profile && (
+        <button onClick={() => setAsking(true)} className="tap mt-7 w-full rounded-[26px] bg-tint px-5 py-4 flex items-center text-left text-zinc-50">
+          <span className="flex-1"><span className="block text-[17px] font-black">About you</span><span className="block text-sm text-zinc-400">{profile.completed ? 'See or change your answers' : 'Eight short questions'}</span></span><Icon name="right" />
+        </button>
+      )}
+      {asking && <GetToKnow initial={profile.answers} redo={profile.completed} onClose={() => setAsking(false)} />}
+      {weigh && <CheckinFlow kind="weigh" lastWeight={weight} onSave={saveWeight} onClose={() => setWeigh(false)} />}
+      {saved && <Toast text="Weight saved" />}
+    </div>
   )
 }

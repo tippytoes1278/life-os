@@ -9,7 +9,7 @@ import GetToKnow from './modules/get-to-know/GetToKnow'
 import { loadProfile, useProfile } from './lib/profile'
 import { localDateStr } from './lib/date'
 
-const LEGACY = { checkin: 'today', habits: 'today', fitness: 'train', diet: 'fuel', progress: 'you', review: 'you' }
+const LEGACY = { checkin: 'today', habits: 'today', fitness: 'train', diet: 'fuel', progress: 'you', review: 'you', jack: 'story' }
 
 function initialTab() {
   const t = new URLSearchParams(window.location.search).get('tab')
@@ -24,16 +24,16 @@ export default function App() {
   const profile = useProfile()
   const [later, setLater] = useState(() => localStorage.getItem(LATER) === localDateStr())
   useEffect(() => { loadProfile() }, [])
-  // 'today:evening' opens Today with the evening check-in in view
+  // 'today:evening' opens Today with the evening check-in, 'story:chapter' opens today's chapter
   const go = (target) => {
     const [t, f] = target.split(':')
     setFocus(f || null); setTab(LEGACY[t] || t); window.scrollTo({ top: 0 })
   }
 
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-36">
       <main key={tab} className="animate-page-in">
-        {tab === 'story' && <Story onNavigate={go} />}
+        {tab === 'story' && <Story onNavigate={go} focus={focus} />}
         {tab === 'today' && <Today onNavigate={go} focus={focus} />}
         {tab === 'train' && <FitnessLog />}
         {tab === 'fuel'  && <Diet />}

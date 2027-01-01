@@ -1,111 +1,86 @@
 import { useState, useEffect, useRef } from 'react'
-import { api, API_URL } from '../lib/api'
+import { api } from '../lib/api'
 import { localDateStr } from '../lib/date'
-import { mealsFor } from '../data/mealTemplates'
 import { todayTargets, categoryNow } from '../data/nutritionTargets'
+import { useUsualMeals } from '../modules/diet/useUsualMeals'
+import FuelWeek from '../modules/diet/FuelWeek'
 import FuelHero from '../modules/diet/FuelHero'
-import QuickAdd from '../modules/diet/QuickAdd'
-import MealTimeline from '../modules/diet/MealTimeline'
+import MealCards from '../modules/diet/MealCards'
+import PortionSheet from '../modules/diet/PortionSheet'
+import Water from '../modules/diet/Water'
+import EatenToday from '../modules/diet/EatenToday'
 import MealForm from '../modules/diet/MealForm'
+import Sheet from '../components/Sheet'
+import Toast from '../components/Toast'
+import Icon from '../components/Icon'
 
 const sum = (meals, k) => meals.reduce((s, m) => s + Number(m[k] || 0), 0)
-
-// The current meal plan first, then the other meals logged most in the last 60 days
-function usualMeals(rows) {
-  const byName = {}
-  rows.forEach((r) => { const k = r.meal_name.trim(); (byName[k] ||= { ...r, n: 0 }).n++ })
-  const plan = mealsFor(todayTargets().kind, localDateStr()).map((p) => ({ meal_name: p.name, category: p.category, protein_g: p.protein, calories: p.calories, carbs_g: p.carbs, fat_g: p.fat }))
-  const learned = Object.values(byName).filter((r) => !plan.some((p) => p.meal_name === r.meal_name.trim())).sort((a, b) => b.n - a.n)
-  return [...plan, ...learned.slice(0, 5)]
-}
+const body = (m) => ({ meal_name: m.meal_name, category: m.category || categoryNow(), protein_g: Number(m.protein_g) || 0, calories: m.calories ?? null, carbs_g: Number(m.carbs_g) || 0, fat_g: Number(m.fat_g) || 0 })
 
 export default function Diet() {
   const [meals, setMeals]   = useState([])
-  const [usual, setUsual]   = useState([])
+  const [recent, setRecent] = useState([])
   const [loading, setLoad]  = useState(true)
-  const [sheet, setSheet]   = useState(null) // null | 'type' | 'camera'
+  const [error, setError]   = useState('')
+  const [form, setForm]     = useState(null) // null | 'type' | 'camera'
+  const [plate, setPlate]   = useState(null) // the meal whose portions are open
   const [toast, setToast]   = useState(null)
   const [busy, setBusy]     = useState(false)
-  const toastTimer = useRef(null)
+  const timer = useRef(null)
   const targets = todayTargets()
+  const usual = useUsualMeals(recent)
 
   useEffect(() => {
-    Promise.all([
-      fetch(`${API_URL}/api/diet`).then((r) => r.json()).catch(() => []),
-      api('diet/recent').catch(() => []),
-    ]).then(([today, hist]) => { setMeals(Array.isArray(today) ? today : []); setUsual(usualMeals(hist)) })
-      .finally(() => setLoad(false))
+    Promise.all([api('diet'), api('diet/recent').catch(() => [])]).then(([today, hist]) => { setMeals(today); setRecent(hist) })
+      .catch(() => setError("Today's meals couldn't load. Check your connection and reopen this tab.")).finally(() => setLoad(false))
   }, [])
 
-  function flash(t) { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(null), 5000) }
+  function flash(t) { setToast(t); clearTimeout(timer.current); timer.current = setTimeout(() => setToast(null), 5000) }
 
-  async function add(meal) {
-    const res = await fetch(`${API_URL}/api/diet`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meal) }).catch(() => null)
-    const row = res?.ok ? await res.json() : null
-    if (!row || row.error) return false
-    setMeals((p) => [...p, row]); setSheet(null)
-    navigator.vibrate?.([8, 30, 12])
-    flash({ text: `+${Math.round(row.protein_g)}g protein · ${row.meal_name}`, undo: row })
+  async function save(meal) {
+    const row = await api('diet', { method: 'POST', body: meal }).catch(() => null)
+    if (!row) return false
+    setMeals((p) => [...p, row]); setForm(null); navigator.vibrate?.([8, 30, 12])
+    flash({ text: `+${Math.round(row.protein_g)} g protein`, undo: () => remove(row, true) })
     return true
   }
-
-  async function quick(m) {
+  async function eat(m) {
     setBusy(true)
-    const ok = await add({ meal_name: m.meal_name, category: m.category || categoryNow(), protein_g: Number(m.protein_g) || 0, calories: m.calories ?? null, carbs_g: Number(m.carbs_g) || 0, fat_g: Number(m.fat_g) || 0 })
-    if (!ok) flash({ text: "Couldn't log that. Check your connection and try again." })
+    if (await save(body(m))) setPlate(null)
+    else { setPlate(null); flash({ text: "Couldn't log that. Check your connection and try again." }) }
     setBusy(false)
   }
-
   async function remove(m, silent) {
+    try { await api(`diet/${m.id}`, { method: 'DELETE' }) } catch { return flash({ text: "Couldn't remove that. Try again in a moment." }) }
     setMeals((p) => p.filter((x) => x.id !== m.id))
-    await fetch(`${API_URL}/api/diet/${m.id}`, { method: 'DELETE' }).catch(() => {})
-    if (!silent) flash({ text: `Removed ${m.meal_name}` })
+    silent ? setToast(null) : flash({ text: 'Removed', undo: () => save(body(m)) })
   }
+  function swap() { usual.swap(plate); setPlate(null); flash({ text: plate.swapped ? 'Back to the plan' : 'Swapped for today' }) }
 
   const totals = { calories: sum(meals, 'calories'), protein: sum(meals, 'protein_g'), carbs: sum(meals, 'carbs_g'), fat: sum(meals, 'fat_g') }
-  const lowFuel = new Date().getHours() >= 14 && (meals.length < 2 || totals.protein < targets.protein * 0.35)
+  const logged = new Set([...recent, ...meals].filter((m) => m.logged_at).map((m) => localDateStr(new Date(m.logged_at))))
+  if (!loading && !error) meals.length ? logged.add(localDateStr()) : logged.delete(localDateStr())
+  const low = new Date().getHours() >= 14 && (meals.length < 2 || totals.protein < targets.protein * 0.35)
 
   return (
-    <div className="max-w-md mx-auto px-5 pt-8 space-y-8">
-      <header className="flex items-end justify-between">
-        <h1 className="text-[34px] leading-tight font-extrabold text-zinc-50">Fuel</h1>
-        <p className="text-sm text-zinc-400 pb-1.5">{targets.label} · {targets.calories} kcal</p>
-      </header>
+    <div className="screen">
+      <header className="flex items-end justify-between"><h1 className="title">Fuel</h1><p className="px-1 text-sm font-bold text-zinc-400">{targets.label}</p></header>
+      <FuelWeek loggedDays={logged} />
+      {error && <p role="alert" className="alert mt-3.5">{error}</p>}
+      {loading ? <div className="mt-3.5 h-[340px] rounded-[30px] bg-tint animate-pulse" /> : <FuelHero totals={totals} targets={targets} />}
+      {!loading && !error && low && <p className="mt-3.5 rounded-[22px] bg-sun text-ink font-bold leading-snug px-[18px] py-3.5">Running low for this time of day. Get a protein meal in now, even a small one.</p>}
 
-      {loading ? <div className="h-96 rounded-[28px] bg-zinc-900/60 animate-pulse" /> : <FuelHero totals={totals} targets={targets} />}
-
-      {!loading && lowFuel && (
-        <p className="rounded-2xl bg-business/10 text-business text-sm font-medium px-4 py-3">
-          Running low for this time of day. Under-eating is what drains your energy, so get a protein meal in now, even a small one.
-        </p>
-      )}
-
-      <div className="grid grid-cols-[1fr_auto] gap-2">
-        <button onClick={() => setSheet('camera')} className="h-14 rounded-2xl bg-gym text-white font-extrabold text-lg active:scale-[.98] transition">📸 Snap a meal</button>
-        <button onClick={() => setSheet('type')} className="h-14 px-5 rounded-2xl bg-zinc-900 border border-white/5 font-bold text-zinc-200">Search food</button>
+      <div className="mt-4 mb-1.5 grid grid-cols-[1fr_auto] gap-2.5">
+        <button onClick={() => setForm('camera')} className="chunk chunk-pink h-[62px] rounded-[22px] text-lg flex items-center justify-center gap-2.5"><Icon name="camera" />Snap a meal</button>
+        <button onClick={() => setForm('type')} className="quiet h-[62px] px-5 rounded-[22px]">Search food</button>
       </div>
+      <MealCards meals={usual.meals} eaten={new Set(meals.map((m) => m.meal_name))} busy={busy} onOpen={setPlate} onAdd={eat} />
+      <Water />
+      {!loading && <EatenToday meals={meals} onDelete={(m) => remove(m)} />}
 
-      <QuickAdd meals={usual} onPick={quick} busy={busy} />
-      {!loading && <MealTimeline meals={meals} onDelete={(m) => remove(m)} />}
-
-      {sheet && (
-        <div className="fixed inset-0 !m-0 z-50" role="dialog" aria-modal="true" aria-label="Log a meal">
-          <button aria-label="Close" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSheet(null)} />
-          <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto max-h-[92dvh] overflow-y-auto rounded-t-[28px] bg-zinc-900 border-t border-white/10 animate-sheet-up">
-            <div className="w-10 h-1 rounded-full bg-zinc-700 mx-auto mt-3 mb-2" />
-            <MealForm onSave={add} onClose={() => setSheet(null)} startWithCamera={sheet === 'camera'} mine={usual} />
-          </div>
-        </div>
-      )}
-
-      {toast && (
-        <div className="fixed bottom-24 inset-x-0 !m-0 z-40 flex justify-center px-4 animate-sheet-up" role="status">
-          <div className="flex items-center gap-3 rounded-full bg-zinc-50 text-zinc-950 pl-5 pr-2 py-2 shadow-2xl max-w-full">
-            <span className="text-sm font-semibold truncate">{toast.text}</span>
-            {toast.undo && <button onClick={() => { remove(toast.undo, true); setToast(null) }} className="h-9 px-4 rounded-full bg-zinc-950 text-zinc-50 text-sm font-bold shrink-0">Undo</button>}
-          </div>
-        </div>
-      )}
+      {plate && <PortionSheet meal={plate} busy={busy} onEat={() => eat(plate)} onSwap={swap} onClose={() => setPlate(null)} />}
+      {form && <Sheet label="Log a meal" onClose={() => setForm(null)}><MealForm onSave={save} onClose={() => setForm(null)} startWithCamera={form === 'camera'} mine={usual.meals} /></Sheet>}
+      {toast && <Toast text={toast.text} action={toast.undo && 'Undo'} onAction={toast.undo} />}
     </div>
   )
 }

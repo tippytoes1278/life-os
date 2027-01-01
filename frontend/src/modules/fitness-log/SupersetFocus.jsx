@@ -11,14 +11,14 @@ export default function SupersetFocus({ group, letter, lastSession, exerciseHist
     <section className="animate-page-in space-y-5">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-sm font-bold text-violet-300">Superset {letter}</p>
+          <p className="text-sm font-bold text-pink">Superset {letter}</p>
           <h2 className="text-[26px] leading-tight font-extrabold text-zinc-50">{group.map(({ ex }) => ex.name).join(' + ')}</h2>
         </div>
-        <button type="button" onClick={onUnlink} className="shrink-0 mt-1 h-9 px-3 rounded-full bg-zinc-900 text-zinc-300 text-sm font-semibold">Unlink</button>
+        <button type="button" onClick={onUnlink} className="shrink-0 mt-1 h-9 px-3 rounded-full bg-tint text-zinc-50 text-sm font-semibold">Unlink</button>
       </div>
       <div className="space-y-1 text-sm text-zinc-400">
         {group.map(({ ex }, k) => (
-          <p key={ex.name} className="flex items-center gap-2"><span className="font-bold text-violet-300">{letter}{k + 1}</span>
+          <p key={ex.name} className="flex items-center gap-2"><span className="font-bold text-pink">{letter}{k + 1}</span>
             {exerciseHistory[ex.name]?.pbWeight ? <>Best {exerciseHistory[ex.name].pbWeight.weight_kg} kg × {exerciseHistory[ex.name].pbWeight.reps ?? '–'}</> : 'No history yet'}
             <ExerciseSparkline sessions={exerciseHistory[ex.name]?.sessions} /></p>
         ))}
@@ -28,7 +28,7 @@ export default function SupersetFocus({ group, letter, lastSession, exerciseHist
 
       {Array.from({ length: rounds }, (_, r) => (
         <div key={r} className={`space-y-2 rounded-[26px] p-2 border ${roundDone(r) ? 'border-gym/40' : 'border-dashed border-zinc-800'}`}>
-          <p className="px-2 pt-1 text-xs font-bold text-zinc-400">Round {r + 1}</p>
+          <p className="px-2 pt-1 text-[13px] font-bold text-zinc-400">Round {r + 1}</p>
           {group.map(({ ex, index }, k) => ex.sets[r] && (
             <SetRow key={ex.name} n={r + 1} tag={`${letter}${k + 1}`} set={ex.sets[r]} lastSet={lastSession[ex.name]?.[r + 1]} history={exerciseHistory[ex.name]}
               onChange={(u) => onChange(index, { ...ex, sets: ex.sets.map((x, j) => (j === r ? u : x)) })}
@@ -38,7 +38,7 @@ export default function SupersetFocus({ group, letter, lastSession, exerciseHist
       ))}
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         {group.map(({ ex, index }, k) => (
-          <span key={ex.name} className="text-xs text-zinc-500">{letter}{k + 1}: <SetControls ex={ex} onChange={(u) => onChange(index, u)} /></span>
+          <span key={ex.name} className="text-[13px] text-zinc-500">{letter}{k + 1}: <SetControls ex={ex} onChange={(u) => onChange(index, u)} /></span>
         ))}
       </div>
     </section>

@@ -1,104 +1,47 @@
-import WeightGraph from './WeightGraph'
+import { useState } from 'react'
+import { localDateStr } from '../../lib/date'
+import { Face, Battery } from './scales'
 
-const MOOD_E   = ['', '😞', '😕', '😐', '🙂', '😄']
-const ENERGY_E = ['', '🪫', '😴', '⚡', '🔥', '🚀']
+const date = (iso) => new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-}
-
-function ratingColor(n) {
-  return n <= 3 ? 'text-red-400' : n <= 6 ? 'text-amber-400' : 'text-green-400'
-}
-
-function DayCard({ morning, evening }) {
-  const entry   = morning || evening
-  const dateStr = entry ? formatDate(entry.logged_at) : ''
-  const isLegacy = entry?.log_type === 'legacy' || (!entry?.log_type)
-
-  return (
-    <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-4 mb-3">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-semibold text-zinc-500">{dateStr}</span>
-        <div className="flex items-center gap-2">
-          {morning?.weight_kg && <span className="text-xs font-semibold text-violet-400 tabular-nums">{morning.weight_kg} kg</span>}
-          {morning && !isLegacy && <span className="text-lg">{MOOD_E[morning.mood]}{ENERGY_E[morning.energy]}</span>}
-          {evening?.day_rating && <span className={`text-sm font-bold tabular-nums ${ratingColor(evening.day_rating)}`}>{evening.day_rating}/10</span>}
-        </div>
-      </div>
-
-      {/* Legacy format */}
-      {isLegacy && entry && (
-        <>
-          <div className="flex gap-2 text-lg mb-2">{MOOD_E[entry.mood]}{ENERGY_E[entry.energy]}</div>
-          {entry.wins?.filter(Boolean).map((w, i) => (
-            <p key={i} className="flex gap-2 text-sm text-zinc-300"><span className="text-violet-500">✓</span>{w}</p>
-          ))}
-        </>
-      )}
-
-      {/* New format: morning */}
-      {morning && !isLegacy && morning.todos?.filter(Boolean).length > 0 && (
-        <div className="mb-2">
-          <p className="text-xs text-zinc-600  mb-1">🌅 To-dos</p>
-          {morning.todos.filter(Boolean).map((t, i) => {
-            const done = evening?.todos?.includes(t)
-            return (
-              <p key={i} className={`text-sm flex gap-2 ${done ? 'text-zinc-600 line-through' : 'text-zinc-300'}`}>
-                <span>{done ? '✓' : '○'}</span>{t}
-              </p>
-            )
-          })}
-        </div>
-      )}
-
-      {/* New format: evening wins */}
-      {evening && !isLegacy && evening.wins?.filter(Boolean).length > 0 && (
-        <div className="mt-2 pt-2 border-t border-zinc-800">
-          <p className="text-xs text-zinc-600  mb-1">🌙 Wins</p>
-          {evening.wins.filter(Boolean).map((w, i) => (
-            <p key={i} className="flex gap-2 text-sm text-zinc-300"><span className="text-violet-500">✓</span>{w}</p>
-          ))}
-          {evening.improvement && <p className="text-xs text-zinc-500 italic mt-1.5">"{evening.improvement}"</p>}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function groupByDate(entries) {
+// Newest day first; a day can have a morning, an evening and a weigh-in of its own
+function byDay(entries) {
   const map = {}
   for (const e of entries) {
-    const key = e.logged_at.split('T')[0]
-    if (!map[key]) map[key] = {}
-    if (e.log_type === 'morning')                       map[key].morning = e
-    else if (e.log_type === 'evening')                  map[key].evening = e
-    else                                                map[key].morning = e // legacy → treat as morning
+    const d = (map[localDateStr(new Date(e.logged_at))] ||= {})
+    d[e.log_type === 'evening' ? 'evening' : e.log_type === 'weight' ? 'weigh' : 'morning'] ||= e
   }
-  return Object.entries(map)
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([, v]) => v)
+  return Object.entries(map).sort(([a], [b]) => b.localeCompare(a)).filter(([, d]) => d.morning || d.evening)
+}
+
+function Day({ day: { morning, evening, weigh } }) {
+  const todos = morning?.todos?.filter(Boolean) || [], wins = [...(morning?.wins || []), ...(evening?.wins || [])].filter(Boolean)
+  const weight = morning?.weight_kg || weigh?.weight_kg
+  const more = todos.length || wins.length || evening?.improvement
+  return (
+    <details className="group rounded-3xl bg-tint px-4 py-3">
+      <summary className="list-none cursor-pointer min-h-[44px] flex items-center gap-2.5">
+        <span className="flex-1"><span className="block font-extrabold text-zinc-50">{date((morning || evening).logged_at)}</span>
+          <span className="text-sm text-zinc-400">{[weight && `${weight} kg`, evening?.day_rating && `day ${evening.day_rating} out of 10`].filter(Boolean).join(', ')}</span></span>
+        {morning?.mood && <><Face n={morning.mood} className="w-9 h-9" /><Battery n={morning.energy} className="w-12 h-6" /></>}
+        {!!more && <span className="text-2xl font-bold text-zinc-400 transition-transform group-open:rotate-45" aria-hidden="true">+</span>}
+      </summary>
+      {todos.length > 0 && <><h3 className="mt-2 font-black text-zinc-50">Moves</h3><ul>{todos.map((t) => { const ok = evening?.todos?.includes(t); return <li key={t} className="py-1 text-zinc-300">{ok ? <span className="font-black text-lifestyle">Done: </span> : ''}{t}</li> })}</ul></>}
+      {wins.length > 0 && <><h3 className="mt-2 font-black text-zinc-50">Wins</h3><ul>{wins.map((w) => <li key={w} className="py-1 text-zinc-300">{w}</li>)}</ul></>}
+      {evening?.improvement && <p className="mt-2 text-zinc-300"><b className="text-zinc-50">Do better:</b> {evening.improvement}</p>}
+    </details>
+  )
 }
 
 export default function CheckinHistory({ entries = [] }) {
-  if (!entries.length) return (
-    <p className="text-center py-10 text-zinc-600 text-sm">No check-ins yet — fill in today's above.</p>
-  )
-
-  const days      = groupByDate(entries)
-  const mornings  = entries.filter((e) => e.log_type === 'morning' || e.log_type === 'legacy')
-  const hasWeight = mornings.some((e) => e.weight_kg != null)
-
+  const [all, setAll] = useState(false)
+  const days = byDay(entries)
+  if (!days.length) return null
   return (
-    <div className="px-4 pb-4">
-      {hasWeight && (
-        <>
-          <p className="text-lg font-bold text-zinc-50 mb-2 px-1">Weight</p>
-          <WeightGraph entries={mornings} />
-        </>
-      )}
-      <p className="text-2xl font-extrabold text-zinc-50 mb-3 px-1">History</p>
-      {days.map((day, i) => <DayCard key={i} morning={day.morning} evening={day.evening} />)}
-    </div>
+    <section>
+      <h2 className="head">Check-in history</h2>
+      <div className="flex flex-col gap-2.5">{(all ? days : days.slice(0, 5)).map(([k, d]) => <Day key={k} day={d} />)}</div>
+      {!all && days.length > 5 && <button onClick={() => setAll(true)} className="quiet mt-2.5 w-full h-12 rounded-[20px]">Show all {days.length} days</button>}
+    </section>
   )
 }

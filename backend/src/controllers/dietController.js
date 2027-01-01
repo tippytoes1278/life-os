@@ -22,8 +22,9 @@ async function list(req, res) {
 async function recent(req, res) {
   const { data, error } = await supabase
     .from('diet_logs')
-    .select('meal_name,protein_g,calories,carbs_g,fat_g')
+    .select('meal_name,protein_g,calories,carbs_g,fat_g,logged_at')
     .gte('logged_at', new Date(Date.now() - 60 * 864e5).toISOString())
+    .order('logged_at', { ascending: false })
     .limit(500)
   if (error) return res.status(500).json({ error: error.message })
   res.json(data)

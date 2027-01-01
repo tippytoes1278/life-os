@@ -35,7 +35,7 @@ All modules use localStorage. Bottom nav wires all four together.
 ## Access and personal answers
 
 - The repo is public. Never commit personal answers, health details or keys.
-- All 14 tables have row-level security on with no policies. The browser never talks to Supabase: it calls /api through `api()` in frontend/src/lib/api.js, and the backend uses SUPABASE_SERVICE_ROLE_KEY. New tables must enable RLS in their migration.
+- All 15 tables have row-level security on with no policies. The browser never talks to Supabase: it calls /api through `api()` in frontend/src/lib/api.js, and the backend uses SUPABASE_SERVICE_ROLE_KEY. New tables must enable RLS in their migration.
 - One passcode opens the app (backend/src/lib/lock.js, frontend modules/lock). Every /api route except /api/lock, /api/health and /api/cron needs its cookie. Forgotten passcode: `delete from app_lock;`, then he chooses a new one.
 - Get-to-know-you questions: modules/get-to-know/questions.js. Answers sit in user_profile and reach the story, weekly review, meal scan and crons through backend/src/lib/profile.js. Edit them from the You tab.
 
@@ -47,6 +47,15 @@ All modules use localStorage. Bottom nav wires all four together.
 - Chapter unlocks if last night's evening check-in was ≤ 21:45 IST, or after today's morning check-in (always a way back in)
 - Plan doc: "Life OS 2.0 — Built for Ayush" (Claude Docs). Next sprints: modes (Normal/Sprint/Storm), WhatsApp logging, the Plate + decision journal, CEO dashboard
 - All "today" logic uses IST: backend/src/lib/time.js, frontend/src/lib/date.js
+
+## Look and screens (Jan 2027)
+
+- Tabs: Today, Train, Jack (centre: coach chat + chapter), Fuel, You. Check-ins are one question per screen (modules/daily-checkin/CheckinFlow.jsx); big actions end on components/Celebration.jsx.
+- Colours are CSS variables in frontend/src/index.css, so `zinc-*` flips by itself at night (50 = ink, 950 = ground). Use the named colours and classes there (`chunk`, `panel`, `row`, `field`), not raw Tailwind hues. Text on tints: `text-gym`, `text-lifestyle`, `text-pink`, `text-danger`.
+- Jack chat: POST /api/story/chat (backend/src/controllers/chatController.js). Nothing is stored on the server; the day's messages stay on the device. Keep its safety rules when editing the prompt.
+- Water: water_logs, a plain count with no target. Never set calorie or water targets for him automatically.
+- Weigh-in without a check-in: POST /api/checkins/weight updates this morning's check-in, or adds a row with log_type 'weight'.
+- Meal portions and swaps: frontend/src/data/mealDetails.js and `swap` in mealTemplates.js. Build-then-cut map: lib/phase.js, from the get-to-know answers.
 
 ## Built-in data (frontend/public/data, see SOURCES.md)
 

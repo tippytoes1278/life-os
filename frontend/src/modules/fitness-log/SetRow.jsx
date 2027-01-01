@@ -1,18 +1,18 @@
 import { setVerdict } from './progress'
 
-const MARK = { pb: ['🏆', 'text-business'], up: ['↑', 'text-lifestyle'], same: ['→', 'text-zinc-400'], down: ['↓', 'text-red-300'], new: ['✦', 'text-gym'] }
+const MARK = { pb: ['🏆', 'text-business'], up: ['↑', 'text-lifestyle'], same: ['→', 'text-zinc-400'], down: ['↓', 'text-danger'], new: ['✦', 'text-gym'] }
 
 function Stepper({ label, value, step, onChange, suffix, small }) {
   const n = Number(value) || 0
   const set = (v) => { navigator.vibrate?.(4); onChange(String(Math.max(0, +(v).toFixed(2)))) }
   return (
-    <div className="flex items-center rounded-2xl bg-zinc-950/60">
+    <div className="flex items-center rounded-2xl bg-card">
       <button type="button" aria-label={`Less ${label}`} onClick={() => set(n - step)} className={`w-9 ${small ? 'h-11' : 'h-14'} shrink-0 text-xl font-bold text-zinc-400 active:text-zinc-50`}>−</button>
       <label className="flex-1 min-w-0 text-center">
         <span className="sr-only">{label}</span>
         <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ''))}
           className={`w-full bg-transparent text-center ${small ? 'text-lg' : 'text-2xl'} font-extrabold tabular-nums text-zinc-50 focus:outline-none`} />
-        {!small && <span className="block -mt-1 text-[11px] text-zinc-500">{suffix}</span>}
+        {!small && <span className="block -mt-1 text-[13px] text-zinc-500">{suffix}</span>}
       </label>
       <button type="button" aria-label={`More ${label}`} onClick={() => set(n + step)} className={`w-9 ${small ? 'h-11' : 'h-14'} shrink-0 text-xl font-bold text-zinc-400 active:text-zinc-50`}>+</button>
     </div>
@@ -22,7 +22,7 @@ function Stepper({ label, value, step, onChange, suffix, small }) {
 const Check = ({ done, pb, small, label, onClick }) => (
   <button type="button" aria-pressed={!!done} aria-label={label} onClick={onClick}
     className={`${small ? 'w-12' : 'w-14'} rounded-2xl grid place-items-center ${small ? 'text-xl' : 'text-2xl'} font-black transition-all duration-200 ${
-      done ? (pb ? 'bg-business text-zinc-950' : 'bg-gym text-white') : 'border-2 border-dashed border-zinc-600 text-zinc-600 active:scale-90'}`}>✓</button>
+      done ? (pb ? 'bg-sun text-ink' : 'bg-gym text-white') : 'border-2 border-dashed border-zinc-600 text-zinc-600'}`}>✓</button>
 )
 
 const allDone = (s) => s.done && (s.drops || []).every((d) => d.done)
@@ -46,9 +46,9 @@ export default function SetRow({ n, set, lastSet, history, onChange, onComplete,
   const setDrop = (i, d) => update({ ...set, drops: drops.map((x, j) => (j === i ? d : x)) })
 
   return (
-    <div className={`rounded-[22px] p-2 transition-all duration-300 ${pb ? 'bg-business/20 ring-2 ring-business' : allDone(set) ? 'bg-gym/15' : 'bg-zinc-900'}`}>
-      <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-2 text-xs">
-        <span className="font-bold text-zinc-300">{tag && <span className="mr-1.5 rounded-md bg-zinc-800 px-1.5 py-0.5 text-violet-300">{tag}</span>}Set {n}</span>
+    <div className={`rounded-[22px] p-2 transition-all duration-300 ${pb ? 'bg-sun/30 ring-[3px] ring-sun' : allDone(set) ? 'bg-gym/15' : 'bg-tint'}`}>
+      <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-2 text-[13px]">
+        <span className="font-bold text-zinc-300">{tag && <span className="mr-1.5 rounded-md bg-zinc-800 px-1.5 py-0.5 text-pink">{tag}</span>}Set {n}</span>
         <span className="text-zinc-500 truncate">{lastSet ? (Number(lastSet.weight_kg) > 0 ? `Last: ${lastSet.reps ?? '–'} × ${lastSet.weight_kg} kg` : `Last: ${lastSet.reps ?? '–'} reps`) : 'First time'}
           {verdict && <span className={`ml-2 font-bold ${MARK[verdict][1]}`}>{MARK[verdict][0]}{pb && ' New best'}</span>}</span>
       </div>
@@ -62,14 +62,14 @@ export default function SetRow({ n, set, lastSet, history, onChange, onComplete,
       {drops.map((d, i) => (
         <div key={i} className="mt-2 grid grid-cols-[auto_0.85fr_1.15fr_auto] gap-2 items-center">
           <button type="button" onClick={() => update({ ...set, drops: drops.filter((_, j) => j !== i) })} aria-label={`Remove drop ${i + 1}`}
-            className="w-8 text-center text-[11px] font-bold leading-tight text-red-300/80">↘<br />{i + 1}</button>
+            className="w-8 text-center text-[13px] font-bold leading-tight text-danger">↘<br />{i + 1}</button>
           <Stepper small label={`drop ${i + 1} reps`} value={d.reps} step={1} onChange={(v) => setDrop(i, { ...d, reps: v })} />
           <Stepper small label={`drop ${i + 1} weight`} value={d.weight_kg} step={2.5} onChange={(v) => setDrop(i, { ...d, weight_kg: v })} />
           <Check small done={d.done} label={d.done ? `Drop ${i + 1} done, tap to undo` : `Mark drop ${i + 1} done`}
             onClick={() => { navigator.vibrate?.(d.done ? 4 : 8); setDrop(i, { ...d, done: !d.done }) }} />
         </div>
       ))}
-      <button type="button" onClick={addDrop} className="mt-2 ml-2 mb-0.5 text-xs font-bold text-red-300/90">+ Drop set</button>
+      <button type="button" onClick={addDrop} className="mt-2 ml-2 mb-0.5 text-[13px] font-bold text-danger">+ Drop set</button>
     </div>
   )
 }

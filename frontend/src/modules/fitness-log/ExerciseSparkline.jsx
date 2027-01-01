@@ -21,7 +21,7 @@ export default function ExerciseSparkline({ sessions }) {
   const points = vals.map((v, i) => `${px(i)},${py(v)}`).join(' ')
   const last   = vals[vals.length - 1]
   const prev   = vals[vals.length - 2]
-  const color  = last > prev ? '#4ade80' : last < prev ? '#f87171' : '#facc15'
+  const color  = last > prev ? '#12A56B' : last < prev ? '#E5484D' : '#D99400'
 
   return (
     <svg

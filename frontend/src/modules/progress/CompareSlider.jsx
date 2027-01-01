@@ -17,11 +17,11 @@ export default function CompareSlider({ before, after }) {
         <img src={after.photo_url} alt={`Latest, ${fmt(after.logged_at)}`} className="absolute inset-0 w-full h-full object-cover" draggable="false" />
         <img src={before.photo_url} alt={`First, ${fmt(before.logged_at)}`} className="absolute inset-0 w-full h-full object-cover" draggable="false"
           style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }} />
-        <div className="absolute inset-y-0 w-0.5 bg-zinc-50" style={{ left: `${pos}%` }}>
-          <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-11 h-11 rounded-full bg-zinc-50 text-zinc-950 grid place-items-center text-sm font-black shadow-xl">‹ ›</span>
+        <div className="absolute inset-y-0 w-1 bg-white" style={{ left: `${pos}%` }}>
+          <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-11 h-11 rounded-full bg-white text-ink grid place-items-center text-sm font-black shadow-xl">‹ ›</span>
         </div>
-        <span className="absolute top-3 left-3 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-zinc-50">{fmt(before.logged_at)}</span>
-        <span className="absolute top-3 right-3 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-zinc-50">{fmt(after.logged_at)}</span>
+        <span className="absolute top-3 left-3 rounded-full bg-ink px-3 py-1 text-[13px] font-semibold text-white">{fmt(before.logged_at)}</span>
+        <span className="absolute top-3 right-3 rounded-full bg-ink px-3 py-1 text-[13px] font-semibold text-white">{fmt(after.logged_at)}</span>
         <input type="range" min="0" max="100" value={pos} onChange={(e) => setPos(Number(e.target.value))} aria-label="Compare first and latest photo" className="sr-only" />
       </div>
       {diff !== null && (

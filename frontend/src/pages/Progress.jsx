@@ -41,15 +41,15 @@ export default function Progress() {
   const pair = ofType.length >= 2 ? { before: ofType[ofType.length - 1], after: ofType[0] } : null
 
   return (
-    <div className="max-w-md mx-auto px-5 pt-6 space-y-6">
+    <div className="mt-4 space-y-5">
       <div role="tablist" className="flex gap-2">
         {['front', 'side'].map((t) => (
           <button key={t} role="tab" aria-selected={view === t} onClick={() => setView(t)}
-            className={`h-9 px-4 rounded-full text-sm font-semibold capitalize ${view === t ? 'bg-zinc-50 text-zinc-950' : 'bg-zinc-900 text-zinc-300'}`}>{t}</button>
+            className={`tap h-11 px-5 rounded-full text-[15px] font-extrabold capitalize ${view === t ? 'bg-zinc-50 text-zinc-950' : 'bg-tint text-zinc-50'}`}>{t}</button>
         ))}
       </div>
 
-      {loading ? <div className="aspect-[3/4] rounded-[26px] bg-zinc-900/60 animate-pulse" />
+      {loading ? <div className="aspect-[3/4] rounded-[26px] bg-tint animate-pulse" />
         : pair ? <CompareSlider before={pair.before} after={pair.after} />
         : (
           <div className="aspect-[4/3] rounded-[26px] border-2 border-dashed border-zinc-700 grid place-items-center text-center px-8">
@@ -57,32 +57,32 @@ export default function Progress() {
           </div>
         )}
 
-      <section className="rounded-[24px] bg-zinc-900/70 border border-white/5 p-4 space-y-3">
-        <label className="flex items-center justify-between rounded-2xl bg-zinc-950/60 px-4 py-3">
+      <section className="rounded-[24px] bg-tint p-4 space-y-3">
+        <label className="flex items-center justify-between rounded-2xl bg-card px-4 py-3">
           <span className="text-sm text-zinc-400">Weight today <span className="text-zinc-500">· optional</span></span>
           <span className="flex items-baseline gap-1"><input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="66.0"
-            className="w-16 bg-transparent text-right text-xl font-extrabold tabular-nums text-zinc-50 placeholder:text-zinc-600 focus:outline-none" /><span className="text-xs text-zinc-500">kg</span></span>
+            className="w-16 bg-transparent text-right text-xl font-extrabold tabular-nums text-zinc-50 placeholder:text-zinc-600 focus:outline-none" /><span className="text-[13px] text-zinc-500">kg</span></span>
         </label>
         <div className="grid grid-cols-2 gap-2">
           {['front', 'side'].map((t) => (
             <button key={t} disabled={!!uploading} onClick={() => { typeRef.current = t; fileRef.current?.click() }}
-              className="h-14 rounded-2xl bg-zinc-50 text-zinc-950 font-extrabold capitalize disabled:opacity-50 active:scale-[.97] transition">
+              className={`chunk ${t === 'front' ? 'chunk-pink' : 'chunk-blue'} h-[60px] rounded-[22px] text-[17px]`}>
               {uploading === t ? 'Uploading…' : `Add ${t}`}
             </button>
           ))}
         </div>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = '' }} />
-        {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       </section>
 
       {ofType.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold text-zinc-50 mb-3">All {view} photos</h2>
+          <h2 className="head">All {view} photos</h2>
           <div className="grid grid-cols-3 gap-2">
             {ofType.map((p) => (
               <figure key={p.id} className="relative rounded-2xl overflow-hidden aspect-[3/4] bg-zinc-900">
                 <img src={p.photo_url} alt={`${view} photo, ${fmt(p.logged_at)}`} className="w-full h-full object-cover" loading="lazy" />
-                <figcaption className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 px-2 pb-1.5 pt-4 text-[11px] font-semibold text-zinc-50">{fmt(p.logged_at)}{p.weight_kg ? ` · ${p.weight_kg}kg` : ''}</figcaption>
+                <figcaption className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 px-2 pb-1.5 pt-4 text-[13px] font-semibold text-zinc-50">{fmt(p.logged_at)}{p.weight_kg ? ` · ${p.weight_kg}kg` : ''}</figcaption>
               </figure>
             ))}
           </div>

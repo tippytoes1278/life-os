@@ -3,8 +3,8 @@ import { api } from '../lib/api'
 import { localDateStr } from '../lib/date'
 import { PLANS, todayPlanId } from '../data/workoutTemplates'
 import { saveWorkout } from '../modules/fitness-log/saveWorkout'
-import WeekStrip from '../modules/fitness-log/WeekStrip'
-import TodayPlan from '../modules/fitness-log/TodayPlan'
+import PlanCard from '../modules/fitness-log/PlanCard'
+import WeekPlan from '../modules/fitness-log/WeekPlan'
 import Session from '../modules/fitness-log/Session'
 import QuickLogSheet from '../modules/fitness-log/QuickLogSheet'
 import SessionDone from '../modules/fitness-log/SessionDone'
@@ -85,20 +85,19 @@ export default function FitnessLog() {
 
   const doneToday = entries.some((e) => e.type !== 'Rest' && localDateStr(new Date(e.date)) === localDateStr())
   return (
-    <div className="max-w-md mx-auto px-5 pt-8 space-y-8">
-      <h1 className="text-[34px] leading-tight font-extrabold text-zinc-50">Train</h1>
-      {error && <p role="alert" className="rounded-2xl bg-red-500/10 text-red-300 text-sm px-4 py-3">{error}</p>}
+    <div className="screen">
+      <h1 className="title">Train</h1>
+      {error && <p role="alert" className="alert mt-3.5">{error}</p>}
       {paused && (
-        <div className="flex items-center gap-3 rounded-2xl bg-gym/15 border border-gym/40 pl-5 pr-2 py-2">
-          <span className="flex-1 text-left"><span className="block font-bold text-zinc-50">{paused.label} is paused</span><span className="text-sm text-zinc-400">Your sets are kept on this phone</span></span>
-          <button onClick={() => { if (window.confirm(`Discard the paused ${paused.label} session? Its sets won't be saved.`)) { localStorage.removeItem('draft_session'); setPaused(null) } }}
-            className="h-11 px-3 rounded-full text-sm font-semibold text-zinc-400">Discard</button>
-          <button onClick={() => setActive(paused)} className="h-11 px-4 rounded-full bg-gym text-white text-sm font-bold">Resume</button>
+        <div className="mt-3.5 rounded-[26px] bg-sun text-ink pl-5 pr-3 py-3 flex items-center gap-1">
+          <p className="flex-1"><span className="block font-black">{paused.label} is paused</span><span className="text-sm font-semibold">Your sets are kept on this phone</span></p>
+          <button onClick={() => { if (window.confirm(`Discard the paused ${paused.label} session? Its sets won't be saved.`)) { localStorage.removeItem('draft_session'); setPaused(null) } }} className="tap h-11 px-3 text-sm font-bold">Discard</button>
+          <button onClick={() => setActive(paused)} className="tap h-11 px-4 rounded-full bg-ink text-white text-[15px] font-black">Resume</button>
         </div>
       )}
-      <TodayPlan planId={planId} onPick={setPlanId} onStart={start} doneToday={doneToday} />
-      <WeekStrip entries={entries} />
-      {loading ? <div className="h-40 rounded-[26px] bg-zinc-900/60 animate-pulse" /> : <WorkoutHistory entries={entries} exerciseHistory={history} />}
+      <PlanCard planId={planId} onPick={setPlanId} onStart={start} doneToday={doneToday} />
+      <WeekPlan entries={entries} history={history} onPick={(id) => { setPlanId(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+      {loading ? <div className="mt-7 h-40 rounded-[26px] bg-tint animate-pulse" /> : <WorkoutHistory entries={entries} exerciseHistory={history} />}
       {quick && <QuickLogSheet plan={quick} onSave={(e) => record(e, quick.label)} onClose={() => setQuick(null)} />}
       {result && <SessionDone result={result} onClose={() => setResult(null)} onUndo={result.quick ? undo : null} />}
     </div>

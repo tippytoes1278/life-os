@@ -67,4 +67,24 @@ async function createEvening(req, res) {
   res.status(201).json(data)
 }
 
-module.exports = { list, getTodayMorning, getTodayEvening, createMorning, createEvening }
+// A weigh-in on its own (You tab). Goes on this morning's check-in if there is one, else on its own row for today.
+async function logWeight(req, res) {
+  const weight_kg = Number(req.body?.weight_kg)
+  if (!(weight_kg >= 30 && weight_kg <= 250)) return res.status(400).json({ error: 'weight_kg must be 30 to 250' })
+  const { start, end } = todayRange()
+  const { data: rows, error } = await supabase
+    .from('checkins').select('id,log_type')
+    .in('log_type', ['morning', 'weight'])
+    .gte('logged_at', start).lte('logged_at', end)
+    .order('logged_at', { ascending: false })
+  if (error) return res.status(500).json({ error: error.message })
+  const row = rows.find((r) => r.log_type === 'morning') || rows[0]
+  const q = row
+    ? supabase.from('checkins').update({ weight_kg }).eq('id', row.id)
+    : supabase.from('checkins').insert({ weight_kg, log_type: 'weight' })
+  const { data, error: err } = await q.select().single()
+  if (err) return res.status(500).json({ error: err.message })
+  res.status(201).json(data)
+}
+
+module.exports = { list, getTodayMorning, getTodayEvening, createMorning, createEvening, logWeight }

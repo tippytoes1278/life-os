@@ -7,9 +7,9 @@ const fmt = (n) => (Math.round(n * 10) / 10).toFixed(1)
 // The one next action. Order matters: start the day, train, bank it with food, shut down.
 export function nextAction(t, hour = new Date().getHours()) {
   const plan = PLANS.find((p) => p.id === todayPlanId())
-  if (!t.morning && hour < 17) return { id: 'morning', label: 'Start morning check-in', hint: 'Weight, energy and your top 3. About a minute.' }
+  if (!t.morning && hour < 17) return { id: 'morning', label: 'Start morning check-in', hint: 'Four quick questions, about a minute' }
   if (plan && plan.kind !== 'rest' && !t.trained && hour < 21)
-    return { id: 'train', label: `Open ${plan.label} workout`, hint: plan.kind === 'lift' ? `${plan.exercises.length} exercises, about ${plan.duration} min` : `${plan.duration} min` }
+    return { id: 'train', label: `Open ${plan.label}`, hint: plan.kind === 'lift' ? `${plan.exercises.length} exercises, about ${plan.duration} min` : `${plan.duration} min` }
   if (t.trained && t.meals === 0) return { id: 'fuel', label: 'Log what you ate', hint: "Banks today's workout into Jack's body" }
   if (hour >= 19 && !t.evening) return { id: 'evening', label: 'Evening check-in', hint: 'Wins, rating, then phone down by 9:45pm' }
   if (t.meals === 0 && hour >= 10) return { id: 'fuel', label: 'Log your first meal', hint: 'Jack needs fuel data to change shape' }

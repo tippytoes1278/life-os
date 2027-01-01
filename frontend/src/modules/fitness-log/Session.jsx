@@ -66,15 +66,15 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
   }
 
   return (
-    <div className="max-w-md mx-auto px-5 pt-6 pb-6 space-y-6">
+    <div className="max-w-md mx-auto px-5 pb-6 space-y-6" style={{ paddingTop: 'calc(20px + env(safe-area-inset-top))' }}>
       <header className="flex items-center justify-between">
         <button onClick={() => setEnding(true)} aria-label="End workout" className="h-10 w-10 -ml-2 rounded-full grid place-items-center text-xl text-zinc-300 hover:bg-zinc-900">✕</button>
         <p className="text-sm font-semibold text-zinc-300">{plan.label} <span className="tabular-nums text-zinc-500">· {clock(activeMs(now))}</span></p>
         <p className="text-sm tabular-nums text-zinc-400"><span className="text-gym font-bold">{done}</span>/{total}</p>
       </header>
       <svg className="w-full h-2 -mt-2" viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true">
-        <line x1="0" y1="1" x2="100" y2="1" stroke="#4E4764" strokeWidth="1" strokeDasharray="1.5 1.5" />
-        <line x1="0" y1="1" x2={total ? (done / total) * 100 : 0} y2="1" stroke="#4F7BFF" strokeWidth="2" style={{ transition: 'all 400ms' }} />
+        <line x1="0" y1="1" x2="100" y2="1" className="stroke-zinc-700" strokeWidth="1" strokeDasharray="1.5 1.5" />
+        <line x1="0" y1="1" x2={total ? (done / total) * 100 : 0} y2="1" stroke="#2F5BFF" strokeWidth="2" style={{ transition: 'all 400ms' }} />
       </svg>
 
       <nav aria-label="Exercises" className="-mx-5 px-5 flex gap-2 overflow-x-auto [scrollbar-width:none]">
@@ -84,8 +84,8 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
           const label = members.map((e) => e.name.split(' ').slice(0, 2).join(' ')).join(' + ')
           return (
             <button key={k} onClick={() => goGroup(k)} aria-current={k === g ? 'step' : undefined}
-              className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold transition ${k === g ? 'bg-zinc-50 text-zinc-950' : complete ? 'bg-gym/20 text-gym' : 'bg-zinc-900 text-zinc-400'}`}>
-              {complete ? '✓ ' : ''}{grp.letter && <span className="text-violet-400 font-bold">{grp.letter} </span>}{label}
+              className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold transition ${k === g ? 'bg-zinc-50 text-zinc-950' : complete ? 'bg-gym/20 text-gym' : 'bg-tint text-zinc-300'}`}>
+              {complete ? '✓ ' : ''}{grp.letter && <span className="text-pink font-bold">{grp.letter} </span>}{label}
             </button>
           )
         })}
@@ -102,15 +102,15 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
 
       {pairing && (
         <div className="fixed inset-0 !m-0 z-50" role="dialog" aria-modal="true" aria-label="Pick a superset partner">
-          <button aria-label="Close" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setPairing(false)} />
-          <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto rounded-t-[28px] bg-zinc-900 border-t border-white/10 p-5 pb-10 animate-sheet-up">
+          <button aria-label="Close" className="absolute inset-0 bg-[#1B1020]/70" onClick={() => setPairing(false)} />
+          <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto rounded-t-[32px] bg-card p-5 pb-10 animate-sheet-up">
             <h3 className="text-xl font-extrabold text-zinc-50">Superset {ex.name} with…</h3>
             <p className="mt-1 text-sm text-zinc-400">You'll alternate sets, and rest after each round.</p>
             <div className="mt-4 space-y-2 max-h-[50dvh] overflow-y-auto">
               {exercises.map((e, i) => i !== idx && (
                 <button key={e.name} onClick={() => { const r = link(exercises, idx, i); setExercises(r.exercises); setIdx(r.focus); setPairing(false) }}
-                  className="w-full text-left rounded-2xl bg-zinc-950/60 px-4 py-3.5 font-semibold text-zinc-100 active:bg-zinc-800">
-                  {e.name}{e.superset && <span className="ml-2 text-xs text-violet-300">in superset {e.superset}</span>}
+                  className="w-full text-left rounded-2xl bg-tint px-4 py-3.5 font-semibold text-zinc-100 active:bg-zinc-800">
+                  {e.name}{e.superset && <span className="ml-2 text-[13px] text-pink">in superset {e.superset}</span>}
                 </button>
               ))}
             </div>
@@ -119,12 +119,12 @@ export default function Session({ plan, lastSession, exerciseHistory, onFinish, 
       )}
 
       <div className="grid grid-cols-2 gap-3 pt-2">
-        <button disabled={g === 0} onClick={() => goGroup(g - 1)} className="h-14 rounded-2xl bg-zinc-900 font-bold text-zinc-300 disabled:opacity-30">Previous</button>
+        <button disabled={g === 0} onClick={() => goGroup(g - 1)} className="h-14 rounded-2xl bg-tint font-extrabold text-zinc-50 disabled:opacity-30">Previous</button>
         {last
-          ? <button disabled={!done || saving} onClick={finish} className="h-14 rounded-2xl bg-business text-zinc-950 font-extrabold disabled:opacity-40">{saving ? 'Saving…' : 'Finish session'}</button>
-          : <button onClick={() => goGroup(g + 1)} className="h-14 rounded-2xl bg-zinc-50 text-zinc-950 font-extrabold">Next exercise</button>}
+          ? <button disabled={!done || saving} onClick={finish} className="h-14 rounded-2xl chunk chunk-sun font-extrabold disabled:opacity-40">{saving ? 'Saving…' : 'Finish session'}</button>
+          : <button onClick={() => goGroup(g + 1)} className="h-14 rounded-2xl chunk chunk-pink font-extrabold">Next exercise</button>}
       </div>
-      {!last && done > 0 && <button onClick={finish} disabled={saving} className="w-full text-sm font-semibold text-zinc-400">Finish early and save {done} sets</button>}
+      {!last && done > 0 && <button onClick={finish} disabled={saving} className="w-full text-sm font-semibold text-zinc-400">Finish early and save {done} {done === 1 ? 'set' : 'sets'}</button>}
       {picking && (
         <ExercisePicker exclude={exercises.map((e) => e.name)} onPick={addExercise} onClose={() => setPicking(false)}
           mine={[...new Set([...PLANS.flatMap((p) => p.exercises.map((e) => e.name)), ...Object.keys(exerciseHistory)])]} />
