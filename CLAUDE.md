@@ -30,6 +30,7 @@ All modules use localStorage. Bottom nav wires all four together.
 - Vercel (frontend + /api function), project root `frontend/`. Railway retired Dec 2026.
 - Secrets live in Vercel env vars: ANTHROPIC_API_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, TWILIO_*, USER_WHATSAPP_NUMBER
 - Crons (UTC): /api/cron/morning 23:30 (≈5am IST: writes the day's story chapter, push + WhatsApp; keeps Supabase awake), /api/cron/evening 15:30 (≈9pm IST shutdown nudge)
+- Updates: frontend/src/lib/update.js registers the service worker, looks for a new version and reloads when no dialog is open. Full-screen moments must keep `role="dialog"` so they aren't cut off. public/push-sw.js reloads versions older than this.
 - Web push is zero-dependency (backend/src/lib/push.js, empty push → SW fetches /api/story/notification). VAPID keys derive from SUPABASE_SERVICE_ROLE_KEY (override with VAPID_PRIVATE_KEY).
 
 ## Access and personal answers

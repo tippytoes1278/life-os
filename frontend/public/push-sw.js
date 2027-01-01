@@ -20,3 +20,19 @@ self.addEventListener('notificationclick', (event) => {
     })
   )
 })
+
+// A new version has just taken over. Apps that reload themselves (src/lib/update.js) answer; older ones don't,
+// so they are reloaded from here. Otherwise they would show the old screens until opened a second time.
+self.addEventListener('activate', (event) => {
+  const answers = (win) => new Promise((ok) => {
+    const line = new MessageChannel()
+    line.port1.onmessage = () => ok(true)
+    win.postMessage('updates-itself?', [line.port2])
+    setTimeout(() => ok(false), 1500)
+  })
+  event.waitUntil(
+    self.clients.claim()
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((wins) => Promise.all(wins.map(async (w) => { if (!(await answers(w))) w.navigate(w.url).catch(() => {}) })))
+  )
+})

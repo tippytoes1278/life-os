@@ -7,9 +7,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      // Auto-update SW on new deploy; inject <script> registration into HTML
+      // New deploys take over at once; src/lib/update.js registers it and reloads the app
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      injectRegister: null,
 
       // Include static assets in the precache manifest
       includeAssets: ['icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'],
