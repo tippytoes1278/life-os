@@ -1,14 +1,15 @@
 // Writes one chapter of Jack's story per day from real process data.
 const { generateText, jsonFrom } = require('../ai')
 
-const STORY_BIBLE = `You are the narrator of "JACK — The Inside", a serialized, never-ending story told one short chapter per day.
+// Who Jack is when the plan has no story background of its own. A person's own background is private: it lives in
+// personal_plan.story.hero, never here.
+const HERO = `THE HERO: Jack. He is the avatar of the real person reading this, so the story mirrors his real life.
+Nothing is known yet about his work, family, past or struggles: never invent them. Build the plot only from the data and answers you are given.
+His enemies are internal: distraction, doubt, and the day that gets away from him.`
 
-THE HERO: Jack, 32, from Agra. He is the avatar of the real person reading this, so the story mirrors his real life.
-Jack runs his family's footwear workshop (200 workers, big clients) through a storm: debts, slow people, money pressure.
-He is reviving his own brand, Rebel, whose belief is "The good stuff was always inside."
-He is rebuilding his body (lean, strong, 6am training) and his mind (5am wake-ups, phone down by 9:45pm, calm decisions).
-His strengths: sharp instincts, attack mode on problems, builder. His enemies are internal: overthinking, late-night scrolling,
-carrying everyone else's work, letting food and training slide when stressed.
+const storyBible = (hero = HERO) => `You are the narrator of "JACK — The Inside", a serialized, never-ending story told one short chapter per day.
+
+${hero}
 
 THREE TRACKS that grow with his REAL actions yesterday: GYM (training, eating enough), BUSINESS (clear priorities, wins, handing work off),
 LIFESTYLE (morning check-in, evening shutdown before 9:45pm).
@@ -34,10 +35,10 @@ function describe(s) {
   ].join('\n')
 }
 
-async function writeChapter({ episode, yesterday, gapDays, avatar, recent, todayDate, plan, about }) {
+async function writeChapter({ episode, yesterday, gapDays, avatar, recent, todayDate, plan, about, story = {} }) {
   const levels = Object.entries(avatar.tracks).map(([t, v]) => `${t}: level ${v.level}, form ${v.form}%`).join(', ')
   const prompt = [
-    `Episode ${episode} (Season 1). Today is ${todayDate}; the next session in his plan: ${plan}${plan === 'Rest' ? ' (the gym is closed on Sundays)' : ', if he trains today (he picks his days)'} + 15 min mobility.`,
+    `Episode ${episode} (Season 1). Today is ${todayDate}; the next session in his plan: ${plan}${plan === 'Rest' ? ' (the gym is closed today)' : ', if he trains today (he picks his days)'}${story.daily ? ` + ${story.daily}` : ''}.`,
     gapDays && gapDays > 2 ? `COMEBACK: he was away for ${gapDays} days and is back.` : '',
     `Avatar now — ${levels}.`,
     about ? `WHAT HE TOLD US ABOUT HIMSELF (let it shape Jack's struggles, the tone and the mission; do not quote it or reveal private details):\n${about}` : '',
@@ -46,26 +47,26 @@ async function writeChapter({ episode, yesterday, gapDays, avatar, recent, today
   ].filter(Boolean).join('\n\n')
 
   try {
-    const text = await generateText({ max_tokens: 1500, system: STORY_BIBLE, messages: [{ role: 'user', content: prompt }] })
+    const text = await generateText({ max_tokens: 1500, system: storyBible(story.hero), messages: [{ role: 'user', content: prompt }] })
     const ch = jsonFrom(text)
     if (!ch.title || !ch.body) throw new Error('chapter missing title or body')
     return ch
   } catch (err) {
     console.error('[narrator] falling back to a plain chapter:', err.message)
-    return fallbackChapter({ yesterday, plan })
+    return fallbackChapter({ yesterday, plan, story })
   }
 }
 
 // If the AI is unavailable, still give a short, honest chapter built from the real data
-function fallbackChapter({ yesterday: s, plan }) {
+function fallbackChapter({ yesterday: s, plan, story }) {
   const lines = !s
-    ? ['The workshop was quiet yesterday. No logs, no noise.', 'Jack unlocks the door anyway. Every comeback starts with turning on one light.']
+    ? [`${story.place || 'The house'} was quiet yesterday. No logs, no noise.`, 'Jack unlocks the door anyway. Every comeback starts with turning on one light.']
     : [
         s.trained ? 'Yesterday Jack trained. His shoulders still remember it.' : 'Yesterday the gym waited. Jack knows it is still there.',
         s.wins.length ? `On the floor, a win: ${s.wins[0]}.` : s.priorities.length ? `On the bench, the list: ${s.priorities.slice(0, 2).join(', ')}.` : 'The ledger had no wins written in it. Today it gets one.',
         s.shutdownOnTime ? 'He switched the lights off on time. The morning feels clearer for it.' : 'The lights stayed on late. The fog is thicker this morning, but it lifts with the first task.',
       ]
-  return { title: s ? 'The Bench at Dawn' : 'One Light On', body: lines.join('\n\n'), mission: `${plan} + 15 min mobility. Protein at every meal. Phone down by 9:45.` }
+  return { title: s ? 'The Bench at Dawn' : 'One Light On', body: lines.join('\n\n'), mission: `${plan}${story.daily ? ` + ${story.daily}` : ''}. Protein at every meal. Phone down by 9:45.` }
 }
 
 module.exports = { writeChapter }

@@ -35,7 +35,8 @@ All modules use localStorage. Bottom nav wires all four together.
 
 ## Access and personal answers
 
-- The repo is public. Never commit personal answers, health details or keys.
+- The repo is public. Never commit personal answers, health details, anyone's plan or keys.
+- The personal plan (meals, portions, sessions and their order, lighter weeks, food-point protein, story background) is one private row in personal_plan, read by backend/src/lib/plan.js and GET /api/plan. components/PlanGate.jsx loads it before App, so the files in frontend/src/data can read it as they load: never import those files from main.jsx, PasscodeGate or PlanGate. No row = an empty plan with no food targets. To change someone's meals or training, update the row, not the code.
 - All 15 tables have row-level security on with no policies. The browser never talks to Supabase: it calls /api through `api()` in frontend/src/lib/api.js, and the backend uses SUPABASE_SERVICE_ROLE_KEY. New tables must enable RLS in their migration.
 - One passcode opens the app (backend/src/lib/lock.js, frontend modules/lock). Every /api route except /api/lock, /api/health and /api/cron needs its cookie. Forgotten passcode: `delete from app_lock;`, then he chooses a new one.
 - Get-to-know-you questions: modules/get-to-know/questions.js. Answers sit in user_profile and reach the story, weekly review, meal scan and crons through backend/src/lib/profile.js. Edit them from the You tab.
@@ -44,7 +45,7 @@ All modules use localStorage. Bottom nav wires all four together.
 
 - Avatar "Jack" with three tracks (Gym, Business, Lifestyle). Daily process points 0–3 per track: backend/src/lib/story/score.js
 - Level = all-time points (never drops). Form = last 14 days weighted (rises and falls). No streaks anywhere — by design.
-- One chapter per IST day, written by Claude from yesterday's real data: backend/src/lib/story/narrator.js (story bible lives there)
+- One chapter per IST day, written by Claude from yesterday's real data: backend/src/lib/story/narrator.js (the story rules live there; each person's background is personal_plan.story)
 - Chapter unlocks if last night's evening check-in was ≤ 21:45 IST, or after today's morning check-in (always a way back in)
 - Plan doc: "Life OS 2.0 — Built for Ayush" (Claude Docs). Next sprints: modes (Normal/Sprint/Storm), WhatsApp logging, the Plate + decision journal, CEO dashboard
 - All "today" logic uses IST: backend/src/lib/time.js, frontend/src/lib/date.js
@@ -62,20 +63,20 @@ All modules use localStorage. Bottom nav wires all four together.
 - Jack chat: POST /api/story/chat (backend/src/controllers/chatController.js). Nothing is stored on the server; the day's messages stay on the device. Keep its safety rules when editing the prompt.
 - Water: water_logs, a plain count with no target. Never set calorie or water targets for him automatically.
 - Weigh-in without a check-in: POST /api/checkins/weight updates this morning's check-in, or adds a row with log_type 'weight'.
-- Meal portions and swaps: frontend/src/data/mealDetails.js and `swap` in mealTemplates.js. Build-then-cut map: lib/phase.js, from the get-to-know answers.
+- Meal portions and swaps: frontend/src/data/mealDetails.js and `swap` on a meal in personal_plan. Build-then-cut map: lib/phase.js, from the get-to-know answers.
 
 ## Training plan (Jan 2027)
 
-- Four weights sessions (Chest, Back, Legs, Shape day) done in order on any day; nothing is tied to weekdays except Sunday, when the gym is closed. Order: chest, back, legs, easy cardio, shape, HIIT. backend/src/lib/rotation.js works out what is next from fitness_logs, GET /api/fitness/next serves it, and frontend/src/lib/schedule.js shares it (`useSchedule`).
-- A finished session is recognised by its label in fitness_logs.notes, so labels in workoutTemplates.js and rotation.js must match.
+- Sessions are done in order on any day; nothing is tied to weekdays except days the gym is closed. Sessions, order and closed days come from personal_plan (`sessions`, `rotation`). backend/src/lib/rotation.js works out what is next from fitness_logs, GET /api/fitness/next serves it, and frontend/src/lib/schedule.js shares it (`useSchedule`).
+- A finished session is recognised by its label in fitness_logs.notes, so renaming a session in the plan cuts it off from its past logs.
 - Food targets follow the session really logged that day: todayTargets() in nutritionTargets.js, kcalTarget() in physique.js.
 
 ## Guided workout (Jan 2027)
 
 - Session.jsx runs it: list, warm-up, one exercise at a time, rest dock. State and the phone draft live in useSession.js; planSession.js turns logs into today's sets and weights.
-- data/exerciseGuide.js holds every exercise's tip, muscle, video, weight step and swaps. No swap may be a barbell bench, an overhead press or a knee bend past 90°. A new exercise in workoutTemplates.js needs an entry there and a drawing.
+- data/exerciseGuide.js holds every exercise's tip, muscle, video, weight step and swaps. No swap may be a barbell bench, an overhead press or a knee bend past 90°. A new exercise in anyone's plan needs an entry there and a drawing.
 - Demos are our own drawings: demo/poses.js (two key positions each) and demo/draw.js. "Real video" links to YouTube. Don't copy other apps' videos.
-- Lighter first weeks: lib/ramp.js (80% and 2 sets, then 90% and 3 sets, full plan from 18 Jan 2027). Weights come from the logs, never from code.
+- Lighter first weeks: lib/ramp.js, from personal_plan.ramp. Weights come from the logs, never from code.
 - "How did it feel?" saves as workout_exercises.feel, 1 Easy to 5 Max.
 
 ## Built-in data (frontend/public/data, see SOURCES.md)

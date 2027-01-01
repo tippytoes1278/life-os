@@ -2,7 +2,7 @@ import { readSchedule } from '../lib/schedule'
 import { mealsFor } from './mealTemplates'
 import { localDateStr } from '../lib/date'
 
-// Lean-bulk targets: the day's planned meals added up (home lunch, not the bowl).
+// Targets: the day's planned meals added up. All zero when there is no meal plan: no target is ever made up.
 // They follow the session he has really finished, so HIIT and training-day extras appear once it is logged.
 // Keep kcalTarget() in backend physique.js in step.
 const LABELS = { lift: 'Training day', hiit: 'HIIT day', cardio: 'Cardio day', rest: 'Rest day' }
@@ -11,7 +11,7 @@ const kindOf = (plan) => (plan.id === 'hiit' ? 'hiit' : plan.kind)
 
 export function targetsFor(plan, date) {
   const kind = kindOf(plan)
-  const meals = mealsFor(kind, date).filter((m) => !m.name.startsWith('Burrito bowl'))
+  const meals = mealsFor(kind, date).filter((m) => !m.option)
   const sum = (k) => meals.reduce((n, m) => n + m[k], 0)
   return { kind, label: LABELS[kind], calories: sum('calories'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') }
 }

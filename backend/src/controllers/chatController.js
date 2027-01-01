@@ -27,7 +27,7 @@ function dayLines(s, context, plan) {
   const exercises = names(context.exercises, 12, 60), swaps = names(context.swaps, 6, 160)
   return [
     `Time now in India: ${new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(11, 16)}, ${new Date().toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' })}.`,
-    `${plan === 'Rest' ? 'Today is a rest day: the gym is closed on Sundays' : `The session for today: ${plan}. They choose which days they train`}${exercises.length ? ` (${exercises.join(', ')})` : ''}.`,
+    `${plan === 'Rest' ? 'Today is a rest day: the gym is closed' : `The session for today: ${plan}. They choose which days they train`}${exercises.length ? ` (${exercises.join(', ')})` : ''}.`,
     `Trained today: ${s.trained ? `yes, ${s.session}` : 'not yet'}.`,
     `Food logged today: ${s.meals} meals, ${s.protein} g protein, ${s.calories} kcal.`,
     `Morning check-in: ${s.morning ? `done, mood ${s.mood}/5, energy ${s.energy}/5${s.priorities.length ? `, moves: ${s.priorities.join('; ')}` : ''}` : 'not done'}. Evening check-in: ${s.evening ? 'done' : 'not done'}.`,

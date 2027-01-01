@@ -2,13 +2,15 @@
 // Points reward process (what you did), never outcomes you can't control.
 const { supabase } = require('../supabase')
 const { istDateStr } = require('../time')
+const { getPlan } = require('../plan')
 
 const SHUTDOWN = '21:45' // IST phone cut-off
 const istTime  = (iso) => new Date(new Date(iso).getTime() + 5.5 * 3600e3).toISOString().slice(11, 16)
 const istDay   = (iso) => istDateStr(new Date(iso))
 
 // Each track: 0–3 points per day
-function scoreDay({ checkins = [], workouts = [], meals = [] }) {
+// proteinPoint: grams that earn the food point, from the personal plan. Without one, three logged meals earn it.
+function scoreDay({ checkins = [], workouts = [], meals = [], proteinPoint }) {
   const morning = checkins.find((c) => c.log_type === 'morning')
   const evening = checkins.find((c) => c.log_type === 'evening')
   const protein = meals.reduce((s, m) => s + Number(m.protein_g || 0), 0)
@@ -18,7 +20,7 @@ function scoreDay({ checkins = [], workouts = [], meals = [] }) {
   const rank = (w) => (w.notes === 'HIIT' ? 0 : w.type === 'Cardio' ? 2 : 1)
   const session = workouts.filter((w) => w.type !== 'Rest').sort((a, b) => rank(a) - rank(b))[0]
 
-  const gym = (trained ? 2 : 0) + (protein >= 120 || meals.length >= 3 ? 1 : 0)
+  const gym = (trained ? 2 : 0) + ((proteinPoint && protein >= proteinPoint) || meals.length >= 3 ? 1 : 0)
   const lifestyle = (morning ? 1 : 0) + (evening ? 1 : 0) + (evening && istTime(evening.logged_at) <= SHUTDOWN ? 1 : 0)
   const business = (morning?.todos?.length ? 1 : 0) + (evening?.wins?.length ? 1 : 0) + ((evening?.day_rating || 0) >= 7 ? 1 : 0)
   return {
@@ -36,7 +38,8 @@ function scoreDay({ checkins = [], workouts = [], meals = [] }) {
 
 // Load everything since `since` (ISO) and bucket it by IST day
 async function loadDays(since) {
-  const [c, f, d] = await Promise.all([
+  const [{ proteinPoint }, c, f, d] = await Promise.all([
+    getPlan(),
     supabase.from('checkins').select('log_type,logged_at,todos,wins,day_rating,energy,mood,weight_kg').gte('logged_at', since),
     supabase.from('fitness_logs').select('type,notes,logged_at').gte('logged_at', since),
     supabase.from('diet_logs').select('protein_g,calories,logged_at').gte('logged_at', since),
@@ -46,7 +49,7 @@ async function loadDays(since) {
   const days = {}
   const put = (key, rows) => rows.forEach((r) => {
     const day = istDay(r.logged_at)
-    ;(days[day] ||= { checkins: [], workouts: [], meals: [] })[key].push(r)
+    ;(days[day] ||= { checkins: [], workouts: [], meals: [], proteinPoint })[key].push(r)
   })
   put('checkins', c.data); put('workouts', f.data); put('meals', d.data)
   return days

@@ -5,18 +5,18 @@
 const { scoreDay } = require('./score')
 const { istDateStr } = require('../time')
 
-// Same rules as targetsFor() in frontend nutritionTargets.js, judged on what was actually trained that day.
-// The lifting-day treat (230 kcal) is back from 1 Feb 2027; HIIT days add milk and a banana (250 kcal).
-const BASE_KCAL = 2495
-function kcalTarget(s, date) {
-  if (s.session === 'HIIT') return BASE_KCAL + 250
+// The day's planned meals added up, judged on what was actually trained that day: same rules as targetsFor() in
+// frontend nutritionTargets.js. null when there is no meal plan, so nothing is judged against a target nobody agreed.
+function kcalTarget(s, date, { meals = [] } = {}) {
   const lifted = s.trained && !/cardio|walk/i.test(s.session || '')
-  return lifted && date >= '2027-02-01' ? BASE_KCAL + 230 : BASE_KCAL
+  const kind = s.session === 'HIIT' ? 'hiit' : lifted ? 'lift' : 'other'
+  const today = meals.filter((m) => !m.option && (!m.on || m.on === kind) && (!m.from || date >= m.from))
+  return today.length ? today.reduce((n, m) => n + m.calories, 0) : null
 }
 const clamp = (v) => Math.max(0, Math.min(100, Math.round(v * 10) / 10))
 const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length
 
-function computePhysique(profile, days, today = istDateStr()) {
+function computePhysique(profile, days, plan, today = istDateStr()) {
   const dates = Object.keys(days).filter((d) => d >= profile.baseline_date && d <= today).sort()
   let fed = 0, pending = 0, onPlan = 0, over = 0, lastTrained = null
   const weights = []
@@ -28,8 +28,8 @@ function computePhysique(profile, days, today = istDateStr()) {
       s.meals > 0 ? fed++ : pending++
     }
     if (s.meals >= 3 && d < today) { // judge food days once they're over
-      const target = kcalTarget(s, d)
-      s.calories > target * 1.15 ? over++ : onPlan++
+      const target = kcalTarget(s, d, plan)
+      if (target) s.calories > target * 1.15 ? over++ : onPlan++
     }
   }
   const idle = lastTrained ? Math.round((new Date(today) - new Date(lastTrained)) / 864e5) : 0

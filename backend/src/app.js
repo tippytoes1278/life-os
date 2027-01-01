@@ -11,6 +11,7 @@ const cronRoutes    = require('./routes/cron')
 const avatarRoutes  = require('./routes/avatar')
 const photoRoutes   = require('./routes/photos')
 const profileRoutes = require('./routes/profile')
+const planRoutes    = require('./routes/plan')
 const lockRoutes    = require('./routes/lock')
 const { ready, requireOpen } = require('./lib/lock')
 
@@ -25,6 +26,7 @@ app.get(['/health', '/api/health'], health) // also hit by monitoring; says noth
 // Everything below needs the passcode
 app.use('/api', ready, requireOpen)
 app.use('/api/profile',  profileRoutes)
+app.use('/api/plan',     planRoutes)
 app.use('/api/checkins', checkinRoutes)
 app.use('/api/habits',   habitsRoutes)
 app.use('/api/fitness',  fitnessRoutes)

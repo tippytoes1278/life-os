@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { api } from './api'
 import { localDateStr } from './date'
 import { planById } from '../data/workoutTemplates'
+import { getPlan } from './plan'
 
 const KEY = 'training_schedule'
 const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') } catch { return null } }
@@ -20,9 +21,9 @@ export const loadSchedule = () => api('fitness/next').then((s) => {
 
 // { done: today's finished session or null, next: the session to do next, plan: what today is about, upcoming, sunday }
 export function readSchedule(s = current, now = new Date()) {
-  const upcoming = (s?.upcoming || ['chest', 'back', 'legs', 'cardio', 'shape', 'cardio']).map(planById).filter(Boolean)
+  const upcoming = [...(s?.upcoming || []), ...getPlan().rotation.lifts].map(planById).filter(Boolean).slice(0, 6)
   const done = s?.date === localDateStr(now) && s.done ? planById(s.done) : null
-  const sunday = now.getDay() === 0 // the gym is closed
+  const sunday = getPlan().rotation.closed.includes(now.getDay()) // the gym is closed
   return { done, next: upcoming[0], plan: done || (sunday ? planById('rest') : upcoming[0]), upcoming, sunday }
 }
 
