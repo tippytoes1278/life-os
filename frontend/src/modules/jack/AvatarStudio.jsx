@@ -19,7 +19,17 @@ function shrink(file) {
   })
 }
 
-// Make Jack look like you: Day 1 photo → master render (you approve it) → the 16 body states.
+function PhotoSlot({ title, hint, ...input }) {
+  return (
+    <label className="block rounded-2xl border border-dashed border-zinc-600 p-3 cursor-pointer focus-within:border-acc">
+      <span className="block font-bold text-zinc-100">{title}</span>
+      <span className="block text-xs text-zinc-400">{hint}</span>
+      <input type="file" accept="image/*" className="sr-only" {...input} />
+    </label>
+  )
+}
+
+// Make Jack look like you: a full-length photo and up to 3 of your face → master render (you approve it) → the 16 body states.
 export default function AvatarStudio({ onClose, onDone }) {
   const [s, setS]         = useState(null)
   const [busy, setBusy]   = useState('')
@@ -35,10 +45,16 @@ export default function AvatarStudio({ onClose, onDone }) {
   }, [s]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function addPhoto(e) {
-    const f = e.target.files?.[0]; if (!f) return
-    setError(''); setBusy('Uploading your photo…')
-    try { await post('photo', { mime: 'image/jpeg', data: await shrink(f) }); await load() } catch (err) { setError(err.message) }
-    setBusy('')
+    const files = [...(e.target.files || [])], face = e.target.multiple
+    e.target.value = '' // so the same photo can be picked again
+    if (!files.length) return
+    if (files.length > 3) return setError('Pick up to three face photos.')
+    setError(''); setBusy(files.length > 1 ? 'Uploading your photos…' : 'Uploading your photo…')
+    try {
+      const ready = await Promise.all(files.map(shrink)) // check they all open before replacing the old ones
+      for (let i = 0; i < ready.length; i++) await post('photo', { mime: 'image/jpeg', data: ready[i], ...(face && { face: i }) })
+    } catch (err) { setError(err.message) }
+    await load(); setBusy('')
   }
 
   async function run(onlyMaster) {
@@ -52,7 +68,7 @@ export default function AvatarStudio({ onClose, onDone }) {
     setBusy(''); await load(); onDone?.()
   }
 
-  async function redoMaster() { setShots([]); setBusy('Redrawing…'); try { const r = await post('render', { kind: 'master' }); setShots([r]) } catch (e) { setError(e.message) } setBusy(''); onDone?.() }
+  async function redoMaster() { setError(''); setBusy('Redrawing… (up to a minute)'); try { const r = await post('render', { kind: 'master' }); setShots([r]) } catch (e) { setError(e.message) } setBusy(''); onDone?.() }
 
   const masterDone = s && !s.missing.some((m) => m.kind === 'master')
   const bodyLeft = s ? s.missing.filter((m) => m.kind === 'body').length : 0
@@ -74,18 +90,18 @@ export default function AvatarStudio({ onClose, onDone }) {
         {s?.model && (
           <>
             <p className="text-sm text-zinc-500">Gemini key works · {s.model} · {s.done} of {s.total} renders made</p>
-            <label className="block rounded-2xl border border-dashed border-zinc-600 p-4 cursor-pointer">
-              <span className="block font-bold text-zinc-100">{s.photo ? 'Day 1 photo saved' : 'Add your Day 1 photo'}</span>
-              <span className="block text-sm text-zinc-400">{s.photo ? 'Tap to replace it.' : 'Full body, front-facing, good light. Kept privately in your app.'}</span>
-              <input type="file" accept="image/*" className="sr-only" onChange={addPhoto} disabled={!!busy} />
-            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <PhotoSlot title={s.photo ? 'Full-length photo saved' : 'Add a full-length photo'} hint={s.photo ? 'Tap to replace it.' : 'Front-facing, good light.'} onChange={addPhoto} disabled={!!busy} />
+              <PhotoSlot multiple title={s.faces ? `${s.faces} face photo${s.faces > 1 ? 's' : ''} saved` : 'Add face photos'} hint={s.faces ? 'Tap to replace them.' : 'Up to 3: front, left, right.'} onChange={addPhoto} disabled={!!busy} />
+            </div>
+            <p className="text-xs text-zinc-500">Kept privately in your app. Sent to Google only to draw Jack.</p>
 
             {s.photo && !masterDone && <button onClick={() => run(true)} disabled={!!busy} className={`${btn} chunk chunk-acc`}>Draw my Jack</button>}
             {masterDone && bodyLeft > 0 && (
               <div className="space-y-2">
-                <p className="text-zinc-300">Happy with the master look? The 16 body states copy it exactly, so redraw now if the face is off.</p>
+                <p className="text-zinc-300">Is this you? The other 16 pictures copy it. If you added new photos or the face is off, redraw it first.</p>
                 <button onClick={() => run(false)} disabled={!!busy} className={`${btn} chunk chunk-acc`}>Looks like me. Render all {bodyLeft} bodies</button>
-                <button onClick={redoMaster} disabled={!!busy} className={`${btn} bg-zinc-800 text-zinc-200`}>Redraw the master</button>
+                <button onClick={redoMaster} disabled={!!busy} className={`${btn} bg-zinc-800 text-zinc-200`}>Redraw this one</button>
               </div>
             )}
             {masterDone && bodyLeft === 0 && <p className="text-sage font-semibold">All done. Jack now changes with your logs.</p>}

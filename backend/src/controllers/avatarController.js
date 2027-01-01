@@ -6,6 +6,7 @@ const { GRID, masterPrompt, bodyPrompt } = require('../lib/avatar/prompts')
 
 const BUCKET = 'avatar'
 const PHOTO = 'day1.jpg'
+const FACES = ['face1.jpg', 'face2.jpg', 'face3.jpg']
 const store = () => supabase.storage.from(BUCKET)
 
 async function readImage(path) {
@@ -25,11 +26,11 @@ async function status(req, res) {
   if (hasKey()) { try { model = await imageModel() } catch (e) { keyError = e.message } }
   const [{ data: rows }, { data: files }] = await Promise.all([
     supabase.from('avatar_renders').select('kind,muscle,fat'),
-    store().list('', { search: PHOTO }),
+    store().list(''),
   ])
   const have = new Set((rows || []).map((r) => `${r.kind}:${r.muscle}:${r.fat}`))
   const missing = [{ kind: 'master', muscle: 50, fat: 40 }, ...GRID.map((g) => ({ kind: 'body', ...g }))].filter((r) => !have.has(`${r.kind}:${r.muscle}:${r.fat}`))
-  res.json({ hasKey: hasKey(), model, keyError, photo: (files || []).some((f) => f.name === PHOTO), done: (rows || []).length, total: GRID.length + 1, missing })
+  res.json({ hasKey: hasKey(), model, keyError, photo: (files || []).some((f) => f.name === PHOTO), faces: (files || []).filter((f) => FACES.includes(f.name)).length, done: (rows || []).length, total: GRID.length + 1, missing })
 }
 
 async function list(req, res) {
@@ -38,13 +39,19 @@ async function list(req, res) {
   res.json({ renders: await signed(data || []) })
 }
 
-// Day 1 photo, sent by the app already resized to ~1024px
+// The full-length photo, or face photo number `face` (0 to 2; 0 starts a fresh set). Already resized by the app.
 async function photo(req, res) {
-  const { mime, data } = req.body || {}
+  const { mime, data, face } = req.body || {}
+  const isFace = face !== undefined
+  if (isFace && !FACES[face]) return res.status(400).json({ error: 'Add up to three face photos.' })
   if (!data || !/^image\//.test(mime || '')) return res.status(400).json({ error: 'Send a photo (JPEG or PNG).' })
-  const { error } = await store().upload(PHOTO, Buffer.from(data, 'base64'), { contentType: mime, upsert: true })
+  if (face === 0) {
+    const { error } = await store().remove(FACES)
+    if (error) return res.status(500).json({ error: error.message })
+  }
+  const { error } = await store().upload(isFace ? FACES[face] : PHOTO, Buffer.from(data, 'base64'), { contentType: mime, upsert: true })
   if (error) return res.status(500).json({ error: error.message })
-  await supabase.from('avatar_profile').update({ photo_path: `${BUCKET}/${PHOTO}` }).eq('id', 1)
+  if (!isFace) await supabase.from('avatar_profile').update({ photo_path: `${BUCKET}/${PHOTO}` }).eq('id', 1)
   res.status(201).json({ ok: true })
 }
 
@@ -53,14 +60,15 @@ async function render(req, res) {
     if (!hasKey()) return res.status(400).json({ error: 'GEMINI_API_KEY is not set in Vercel yet.' })
     const { kind = 'body', muscle = 50, fat = 40 } = req.body || {}
     const ref = await readImage(PHOTO)
-    if (!ref) return res.status(400).json({ error: 'Add your Day 1 photo first.' })
+    if (!ref) return res.status(400).json({ error: 'Add your full-length photo first.' })
+    const faces = (await Promise.all(FACES.map(readImage))).filter(Boolean)
 
     let img
-    if (kind === 'master') img = await generateImage(masterPrompt(), [ref])
+    if (kind === 'master') img = await generateImage(masterPrompt(faces.length), [ref, ...faces])
     else {
       const master = await readImage('master.png')
       if (!master) return res.status(400).json({ error: 'Make the master render first.' })
-      img = await generateImage(bodyPrompt(muscle, fat), [master, ref])
+      img = await generateImage(bodyPrompt(muscle, fat, faces.length), [master, ref, ...faces])
     }
     const path = kind === 'master' ? 'master.png' : `body_m${muscle}_f${fat}.png`
     const up = await store().upload(path, Buffer.from(img.data, 'base64'), { contentType: img.mime, upsert: true })

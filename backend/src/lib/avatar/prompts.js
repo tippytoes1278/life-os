@@ -21,9 +21,12 @@ const KEEP = 'Keep his likeness clearly recognisable: face shape and features, b
 // built-in Jack, so the pose and the plain background matter.
 const FRAME = 'He wears dark grey boxer shorts, standing front-facing, relaxed and confident, arms straight and slightly away from his body, feet shoulder-width apart. Full body from head to feet, centred, filling the height of the picture, on one perfectly flat bright mid-green background (#5FC46B, like a green screen) with no green light on him, no shadow on the floor, no gradient, no text, no other people.'
 
-const masterPrompt = () => `Turn the man in the reference photo into ${STYLE}. ${KEEP}. Body exactly as in the photo. ${FRAME}`
+// Face photos, when there are any, come after the other pictures and decide what his face looks like
+const faceNote = (n) => (n ? ` The last ${n === 1 ? 'picture is a close photo' : `${n} pictures are close photos`} of his face: match his face, hair and beard to ${n === 1 ? 'it' : 'them'}, even where this text says otherwise.` : '')
 
-const bodyPrompt = (muscle, fat) =>
-  `The first image is the character sheet for this man in our animated movie; the second is a photo of the real man. Draw the same character, same face, hair, beard, tattoo, style and lighting as the first image, but change only his body to ${MUSCLE[muscle]}, with ${FAT[fat]}. ${FRAME}`
+const masterPrompt = (faces = 0) => `Turn the man in the ${faces ? 'first' : 'reference'} photo into ${STYLE}. ${KEEP}. Body exactly as in the ${faces ? 'first ' : ''}photo.${faceNote(faces)} ${FRAME}`
+
+const bodyPrompt = (muscle, fat, faces = 0) =>
+  `The first image is the character sheet for this man in our animated movie; the second is a photo of the real man. Draw the same character, same face, hair, beard, tattoo, style and lighting as the first image, but change only his body to ${MUSCLE[muscle]}, with ${FAT[fat]}.${faceNote(faces)} ${FRAME}`
 
 module.exports = { GRID, masterPrompt, bodyPrompt }
