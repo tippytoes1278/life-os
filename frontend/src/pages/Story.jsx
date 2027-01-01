@@ -11,7 +11,6 @@ import PastChapters from '../modules/story/PastChapters'
 import Tonight from '../modules/story/Tonight'
 import { chapterRead, markRead } from '../modules/story/read'
 
-const BODIES = 16 // body pictures in a finished set
 
 // The Jack tab: talk to your coach, then today's chapter
 export default function Story({ onNavigate, focus }) {
@@ -46,7 +45,7 @@ export default function Story({ onNavigate, focus }) {
       {push.status === 'off' && <button onClick={push.enable} className="quiet mt-2 w-full min-h-[46px] px-4 rounded-[16px]">Turn on 5am chapters and the 9:45 nudge</button>}
       {push.status === 'blocked' && <p className="mt-2 text-[12px] text-zinc-400">Notifications are blocked. Allow them for this app in your phone's settings, then reopen it.</p>}
       {data && <PastChapters today={chapter.chapter_date} onOpen={setOpen} />}
-      {renders.filter((r) => r.kind === 'body').length < BODIES && <button onClick={() => setStudio(true)} className="tap mt-3 w-full h-11 font-bold text-acc">{renders.length ? 'Finish your Jack' : 'Make Jack look like you'}</button>}
+      <button onClick={() => setStudio(true)} className="tap mt-3 w-full h-11 font-bold text-acc">{renders.length ? 'Change your Jack' : 'Make Jack look like you'}</button>
       {studio && <AvatarStudio onClose={() => setStudio(false)} onDone={loadRenders} />}
       {open && <ChapterReader chapter={open} physique={body?.physique} onDone={done} onClose={() => setOpen(null)} />}
     </div>

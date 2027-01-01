@@ -10,7 +10,7 @@ export default function PoseStrip({ shots, done = [], busy, onPick }) {
         return (
           <button key={s.id} onClick={() => onPick(s)} disabled={!!busy} aria-label={`${s.label} photo${ok ? ', done' : ''}`}
             className="tap relative rounded-2xl bg-card pt-3 pb-2.5 text-center text-zinc-50">
-            <PoseOutline shot={s} stroke={7} className="h-[76px] mx-auto" />
+            <PoseOutline shot={s} mirrored={false} stroke={7} className="h-[76px] mx-auto" />
             <span className="mt-2 block text-[11.5px] font-bold leading-tight">{busy === s.id ? 'Saving…' : s.label}</span>
             {ok && <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-acc text-ink grid place-items-center"><Icon name="check" className="w-3 h-3" weight={3.5} /></span>}
           </button>

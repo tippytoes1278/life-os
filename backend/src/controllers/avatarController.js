@@ -2,7 +2,7 @@
 // Renders are made one per request (each takes ~10–30s), so the app drives the batch and can resume it.
 const { supabase } = require('../lib/supabase')
 const { imageModel, generateImage, hasKey } = require('../lib/avatar/gemini')
-const { GRID, masterPrompt, bodyPrompt } = require('../lib/avatar/prompts')
+const { STYLES, GRID, masterPrompt, bodyPrompt } = require('../lib/avatar/prompts')
 
 const BUCKET = 'avatar'
 const PHOTO = 'day1.jpg'
@@ -21,19 +21,33 @@ async function signed(rows) {
   return rows.map((r, i) => ({ kind: r.kind, muscle: r.muscle, fat: r.fat, url: data?.[i]?.signedUrl || null }))
 }
 
+const ROUND = ['back', 'left', 'right', 'flex'] // saved as round_<pose>.jpg, not used for drawing yet
+
+// When each file was last saved, and what that means for the next step
+async function shelf() {
+  const { data: files } = await store().list('')
+  const at = (name) => { const f = (files || []).find((x) => x.name === name); return f ? new Date(f.updated_at || f.created_at).getTime() : 0 }
+  const photos = Math.max(...[PHOTO, ...FACES].map(at)), week = Date.now() - 7 * 864e5
+  return {
+    photo: !!at(PHOTO), recent: at(PHOTO) > week, faces: [0, 1, 2].filter((i) => at(FACES[i])),
+    round: ROUND.filter((p) => at(`round_${p}.jpg`)),
+    stale: !!at('master.png') && photos > at('master.png'), // photos newer than the picture
+    styles: Object.keys(STYLES).filter((k) => at(`style_${k}.png`) > photos), // comparison pictures made from these photos
+  }
+}
+const chosen = async () => (await supabase.from('avatar_profile').select('style').eq('id', 1).maybeSingle()).data?.style || null
+
 async function status(req, res) {
   let model = null, keyError = null
   if (hasKey()) { try { model = await imageModel() } catch (e) { keyError = e.message } }
-  const [{ data: rows }, { data: files }] = await Promise.all([
+  const [{ data: rows }, saved, style] = await Promise.all([
     supabase.from('avatar_renders').select('kind,muscle,fat'),
-    store().list(''),
+    shelf(), chosen(),
   ])
   const have = new Set((rows || []).map((r) => `${r.kind}:${r.muscle}:${r.fat}`))
   const missing = [{ kind: 'master', muscle: 50, fat: 40 }, ...GRID.map((g) => ({ kind: 'body', ...g }))].filter((r) => !have.has(`${r.kind}:${r.muscle}:${r.fat}`))
-  const at = (name) => { const f = (files || []).find((x) => x.name === name); return f ? new Date(f.updated_at || f.created_at).getTime() : 0 }
-  const master = at('master.png')
-  res.json({ recent: at(PHOTO) > Date.now() - 30 * 864e5, stale: !!master && [PHOTO, ...FACES].some((n) => at(n) > master), // stale: photos newer than the picture
-    hasKey: hasKey(), model, keyError, photo: (files || []).some((f) => f.name === PHOTO), faces: [0, 1, 2].filter((i) => (files || []).some((f) => f.name === FACES[i])), done: (rows || []).length, total: GRID.length + 1, missing })
+  const pics = await signed(saved.styles.map((k) => ({ kind: k, path: `style_${k}.png` })))
+  res.json({ ...saved, style, styles: Object.fromEntries(pics.map((p) => [p.kind, p.url])), hasKey: hasKey(), model, keyError, done: (rows || []).length, total: GRID.length + 1, missing })
 }
 
 async function list(req, res) {
@@ -44,13 +58,14 @@ async function list(req, res) {
 
 // The full-length photo, or a face photo: `face` is 0 straight on, 1 turned left, 2 turned right. Already resized by the app.
 async function photo(req, res) {
-  const { mime, data, face } = req.body || {}
+  const { mime, data, face, pose } = req.body || {}
   const isFace = face !== undefined
+  if (pose !== undefined && !ROUND.includes(pose)) return res.status(400).json({ error: 'Unknown pose.' })
   if (isFace && !FACES[face]) return res.status(400).json({ error: 'Face photos are 0, 1 or 2.' })
   if (!data || !/^image\//.test(mime || '')) return res.status(400).json({ error: 'Send a photo (JPEG or PNG).' })
-  const { error } = await store().upload(isFace ? FACES[face] : PHOTO, Buffer.from(data, 'base64'), { contentType: mime, upsert: true })
+  const { error } = await store().upload(pose ? `round_${pose}.jpg` : isFace ? FACES[face] : PHOTO, Buffer.from(data, 'base64'), { contentType: mime, upsert: true })
   if (error) return res.status(500).json({ error: error.message })
-  if (!isFace) await supabase.from('avatar_profile').update({ photo_path: `${BUCKET}/${PHOTO}` }).eq('id', 1)
+  if (!isFace && !pose) await supabase.from('avatar_profile').update({ photo_path: `${BUCKET}/${PHOTO}` }).eq('id', 1)
   res.status(201).json({ ok: true })
 }
 
@@ -62,12 +77,26 @@ async function render(req, res) {
     if (!ref) return res.status(400).json({ error: 'Add your full-length photo first.' })
     const faces = (await Promise.all(FACES.map(readImage))).filter(Boolean)
 
+    const style = await chosen()
+
+    if (kind === 'style') { // one realistic and one cartoon picture per set of photos, never more
+      const look = req.body.style, file = `style_${look}.png`, saved = await shelf()
+      if (!STYLES[look]) return res.status(400).json({ error: 'Pick realistic or cartoon.' })
+      if (!saved.recent || saved.faces.length < 3) return res.status(400).json({ error: 'Take all four photos first.' })
+      if (!saved.styles.includes(look)) {
+        const made = await generateImage(masterPrompt(faces.length, look), [ref, ...faces])
+        const { error } = await store().upload(file, Buffer.from(made.data, 'base64'), { contentType: made.mime, upsert: true })
+        if (error) throw new Error(error.message)
+      }
+      return res.json({ ok: true })
+    }
+
     let img
-    if (kind === 'master') img = await generateImage(masterPrompt(faces.length), [ref, ...faces])
+    if (kind === 'master') img = await generateImage(masterPrompt(faces.length, style || undefined), [ref, ...faces])
     else {
       const master = await readImage('master.png')
       if (!master) return res.status(400).json({ error: 'Make the master render first.' })
-      img = await generateImage(bodyPrompt(muscle, fat, faces.length), [master, ref, ...faces])
+      img = await generateImage(bodyPrompt(muscle, fat, faces.length, style || undefined), [master, ref, ...faces])
     }
     const path = kind === 'master' ? 'master.png' : `body_m${muscle}_f${fat}.png`
     const up = await store().upload(path, Buffer.from(img.data, 'base64'), { contentType: img.mime, upsert: true })
@@ -81,4 +110,16 @@ async function render(req, res) {
   }
 }
 
-module.exports = { status, list, photo, render }
+// Keep one of the two comparison pictures: it becomes the master that the 16 bodies copy
+async function choose(req, res) {
+  const look = req.body?.style
+  const pic = STYLES[look] && await readImage(`style_${look}.png`)
+  if (!pic) return res.status(400).json({ error: 'Make the comparison first.' })
+  const up = await store().upload('master.png', Buffer.from(pic.data, 'base64'), { contentType: pic.mime, upsert: true })
+  const row = up.error ? up : await supabase.from('avatar_renders').upsert({ kind: 'master', muscle: 50, fat: 40, path: 'master.png' }, { onConflict: 'kind,muscle,fat' })
+  const { error } = row.error ? row : await supabase.from('avatar_profile').update({ style: look }).eq('id', 1)
+  if (error) return res.status(500).json({ error: error.message })
+  res.json({ ok: true })
+}
+
+module.exports = { status, list, photo, render, choose }

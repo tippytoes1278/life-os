@@ -15,7 +15,11 @@ const FAT = {
 }
 const GRID = Object.keys(MUSCLE).flatMap((m) => Object.keys(FAT).map((f) => ({ muscle: Number(m), fat: Number(f) })))
 
-const STYLE = 'a single 3D animated movie character in a Pixar-like stylized feature-film look: slightly larger expressive eyes, softly exaggerated friendly proportions, smooth stylized skin with a warm subsurface glow, soft cinematic studio lighting with a gentle rim light'
+// Two looks to compare; the chosen one is avatar_profile.style
+const STYLES = {
+  cartoon: 'a single 3D animated movie character in a Pixar-like stylized feature-film look: slightly larger expressive eyes, softly exaggerated friendly proportions, smooth stylized skin with a warm subsurface glow, soft cinematic studio lighting with a gentle rim light',
+  real: 'a lifelike digital human, as realistic as a photograph, like the hero of a top-end video game: true-to-life face and body proportions, natural skin texture, real-looking hair and beard, soft even studio lighting',
+}
 const KEEP = 'Keep his likeness clearly recognisable: face shape and features, big tight black curly hair, full black beard, warm brown skin, the black tribal tattoo over his right shoulder, upper arm and upper chest, and his rings'
 // The app cuts him off the flat background (frontend/src/lib/cutout.js) and stands him in the same place as the
 // built-in Jack, so the pose and the plain background matter.
@@ -24,9 +28,9 @@ const FRAME = 'He wears dark grey boxer shorts, standing front-facing, relaxed a
 // Face photos, when there are any, come after the other pictures and decide what his face looks like
 const faceNote = (n) => (n ? ` The last ${n === 1 ? 'picture is a close photo' : `${n} pictures are close photos`} of his face: match his face, hair and beard to ${n === 1 ? 'it' : 'them'}, even where this text says otherwise.` : '')
 
-const masterPrompt = (faces = 0) => `Turn the man in the ${faces ? 'first' : 'reference'} photo into ${STYLE}. ${KEEP}. Body exactly as in the ${faces ? 'first ' : ''}photo.${faceNote(faces)} ${FRAME}`
+const masterPrompt = (faces = 0, style = 'cartoon') => `Turn the man in the ${faces ? 'first' : 'reference'} photo into ${STYLES[style]}. ${KEEP}. Body exactly as in the ${faces ? 'first ' : ''}photo.${faceNote(faces)} ${FRAME}`
 
-const bodyPrompt = (muscle, fat, faces = 0) =>
-  `The first image is the character sheet for this man in our animated movie; the second is a photo of the real man. Draw the same character, same face, hair, beard, tattoo, style and lighting as the first image, but change only his body to ${MUSCLE[muscle]}, with ${FAT[fat]}.${faceNote(faces)} ${FRAME}`
+const bodyPrompt = (muscle, fat, faces = 0, style = 'cartoon') =>
+  `The first image is the character sheet for this man in our ${style === 'real' ? 'realistic video game' : 'animated movie'}; the second is a photo of the real man. Draw the same character, same face, hair, beard, tattoo, style and lighting as the first image, but change only his body to ${MUSCLE[muscle]}, with ${FAT[fat]}.${faceNote(faces)} ${FRAME}`
 
-module.exports = { GRID, masterPrompt, bodyPrompt }
+module.exports = { STYLES, GRID, masterPrompt, bodyPrompt }
