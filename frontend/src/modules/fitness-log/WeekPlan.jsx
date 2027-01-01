@@ -1,6 +1,8 @@
 import { localDateStr, weekDays } from '../../lib/date'
 import { PLANS, todayPlanId } from '../../data/workoutTemplates'
 import Icon from '../../components/Icon'
+import { rampFor } from '../../lib/ramp'
+import { minutesFor } from './planSession'
 
 const LOOK = { 'upper-heavy': 'bg-pink text-white', 'lower-quads': 'bg-violet text-white', 'upper-width': 'bg-gym text-white', 'lower-glutes': 'bg-oats text-white', cardio: 'bg-lifestyle text-ink', hiit: 'bg-orange text-ink', rest: 'bg-sun text-ink' }
 const dayOf = (iso) => localDateStr(new Date(iso))
@@ -21,7 +23,7 @@ export default function WeekPlan({ entries, history, onPick }) {
     const entry = entries.find((e) => e.type !== 'Rest' && dayOf(e.date) === d.key)
     const sets = (entry?.workout_exercises || []).reduce((n, e) => n + (Number(e.sets) || 0), 0)
     const did = entry && [sets && `${sets} sets`, entry.duration && `${entry.duration} min`].filter(Boolean).join(', ')
-    const planned = plan.kind === 'lift' ? `${plan.exercises.length} exercises, about ${plan.duration} min` : plan.kind === 'cardio' ? `${plan.duration} min` : 'Recovery counts'
+    const planned = plan.kind === 'lift' ? `${plan.exercises.length} exercises, about ${minutesFor(plan, rampFor(d.date))} min` : plan.kind === 'cardio' ? `${plan.duration} min` : 'Recovery counts'
     return { ...d, plan, entry, best: entry && newBest(entry, history, d.key), title: entry ? (entry.notes && entry.notes.length < 24 ? entry.notes : entry.type) : plan.label,
       sub: entry ? did || 'Done' : d.today ? `Today. ${planned}` : !d.future && plan.kind !== 'rest' ? 'No session logged' : planned }
   })

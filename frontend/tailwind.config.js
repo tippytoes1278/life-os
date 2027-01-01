@@ -32,6 +32,7 @@ export default {
       },
       keyframes: {
         'page-in':  { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'none' } },
+        'fade-in':  { from: { opacity: 0 }, to: { opacity: 1 } },
         'sheet-up': { from: { transform: 'translateY(100%)' }, to: { transform: 'none' } },
         'breathe':  { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-5px)' } },
         'cheer':    { '0%,100%': { transform: 'none' }, '30%': { transform: 'translateY(-16px) scale(1.03)' }, '55%': { transform: 'translateY(0) scale(1.04,.96)' } },
@@ -39,6 +40,7 @@ export default {
       },
       animation: {
         'page-in':  'page-in 240ms cubic-bezier(.2,.8,.2,1) backwards',
+        'fade-in':  'fade-in 200ms ease-out backwards',
         'sheet-up': 'sheet-up 280ms cubic-bezier(.2,.9,.2,1) both',
         'breathe':  'breathe 3.4s ease-in-out infinite',
         'cheer':    'cheer 900ms cubic-bezier(.2,.8,.2,1) 2',

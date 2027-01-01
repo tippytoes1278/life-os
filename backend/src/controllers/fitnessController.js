@@ -141,7 +141,7 @@ async function exerciseHistory(req, res) {
 
 const pick = (row, keys) => Object.fromEntries(keys.map((k) => [k, row[k] ?? null]))
 const LOG_KEYS = ['type', 'duration_minutes', 'body_weight_kg', 'notes']
-const EXERCISE_KEYS = ['name', 'sets', 'reps', 'weight_kg', 'order_index', 'superset_group']
+const EXERCISE_KEYS = ['name', 'sets', 'reps', 'weight_kg', 'order_index', 'superset_group', 'feel']
 const SET_KEYS = ['exercise_name', 'set_number', 'weight_kg', 'reps', 'superset_group', 'drop_index']
 
 // POST /api/fitness/workout: one finished session with its exercises and sets. All of it saves, or none of it.

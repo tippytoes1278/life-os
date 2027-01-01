@@ -36,14 +36,3 @@ export function setVerdict(set, lastSet, history) {
   if (r > pbR) return 'pb'
   return lR ? (r > lR ? 'up' : r < lR ? 'down' : 'same') : null
 }
-
-// Pre-fill a plan with last session's numbers so most sets are a single tap
-export function prefill(exercises, lastSession) {
-  return exercises.map((ex) => ({
-    ...ex,
-    sets: ex.sets.map((s, i) => {
-      const last = lastSession[ex.name]?.[i + 1]
-      return { reps: last?.reps != null ? String(last.reps) : s.reps, weight_kg: last?.weight_kg != null ? String(last.weight_kg) : s.weight_kg, done: false }
-    }),
-  }))
-}

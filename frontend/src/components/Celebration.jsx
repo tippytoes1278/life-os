@@ -30,7 +30,7 @@ export default function Celebration({ kind, title, text, button, onDone, second,
         <Workshop className="h-[190px] short:h-[130px]" />
         <div className="absolute left-1/2 bottom-0 w-[300px] h-[300px] -ml-[150px] short:w-[210px] short:h-[210px] short:-ml-[105px] animate-cheer"><Jack /></div>
       </div>
-      <div className="relative z-10 bg-[#5B1469] px-5 pt-5" style={{ paddingBottom: 'calc(26px + env(safe-area-inset-bottom))' }}>
+      <div className="sticky bottom-0 z-10 bg-[#5B1469] px-5 pt-5" style={{ paddingBottom: 'calc(26px + env(safe-area-inset-bottom))' }}>
         <button onClick={onDone} className="chunk chunk-white w-full h-16 rounded-3xl text-[19px]">{button}</button>
         {second && <button onClick={onSecond} className="tap mt-3 w-full h-11 text-base font-bold text-white">{second}</button>}
       </div>

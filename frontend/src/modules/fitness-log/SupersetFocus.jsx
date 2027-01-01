@@ -1,5 +1,6 @@
 import SetRow from './SetRow'
-import { SetControls, InjuryNote } from './ExerciseFocus'
+import { SetControls, InjuryNote } from './SetControls'
+import { Thumb } from './demo/DemoStage'
 import ExerciseSparkline from './ExerciseSparkline'
 
 // Two or more exercises back to back: round by round, rest only after the last one in each round
@@ -8,7 +9,7 @@ export default function SupersetFocus({ group, letter, lastSession, exerciseHist
   const roundDone = (r) => group.every(({ ex }) => !ex.sets[r] || (ex.sets[r].done && (ex.sets[r].drops || []).every((d) => d.done)))
 
   return (
-    <section className="animate-page-in space-y-5">
+    <section className="space-y-5">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm font-bold text-pink">Superset {letter}</p>
@@ -16,6 +17,7 @@ export default function SupersetFocus({ group, letter, lastSession, exerciseHist
         </div>
         <button type="button" onClick={onUnlink} className="shrink-0 mt-1 h-9 px-3 rounded-full bg-tint text-zinc-50 text-sm font-semibold">Unlink</button>
       </div>
+      <div className="flex gap-2.5">{group.map(({ ex }) => <Thumb key={ex.name} name={ex.name} className="flex-1 min-w-0 h-[104px]" />)}</div>
       <div className="space-y-1 text-sm text-zinc-400">
         {group.map(({ ex }, k) => (
           <p key={ex.name} className="flex items-center gap-2"><span className="font-bold text-pink">{letter}{k + 1}</span>

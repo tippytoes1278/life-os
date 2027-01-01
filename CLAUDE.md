@@ -57,6 +57,14 @@ All modules use localStorage. Bottom nav wires all four together.
 - Weigh-in without a check-in: POST /api/checkins/weight updates this morning's check-in, or adds a row with log_type 'weight'.
 - Meal portions and swaps: frontend/src/data/mealDetails.js and `swap` in mealTemplates.js. Build-then-cut map: lib/phase.js, from the get-to-know answers.
 
+## Guided workout (Jan 2027)
+
+- Session.jsx runs it: list, warm-up, one exercise at a time, rest dock. State and the phone draft live in useSession.js; planSession.js turns logs into today's sets and weights.
+- data/exerciseGuide.js holds every exercise's tip, muscle, video, weight step and swaps. No swap may be a barbell bench, an overhead press or a knee bend past 90°. A new exercise in workoutTemplates.js needs an entry there and a drawing.
+- Demos are our own drawings: demo/poses.js (two key positions each) and demo/draw.js. "Real video" links to YouTube. Don't copy other apps' videos.
+- Lighter first weeks: lib/ramp.js (80% and 2 sets, then 90% and 3 sets, full plan from 18 Jan 2027). Weights come from the logs, never from code.
+- "How did it feel?" saves as workout_exercises.feel, 1 Easy to 5 Max.
+
 ## Built-in data (frontend/public/data, see SOURCES.md)
 
 - exercises.json (index) + exercise-how.json (instructions): free-exercise-db, public domain. Picker: modules/fitness-log/ExercisePicker.jsx

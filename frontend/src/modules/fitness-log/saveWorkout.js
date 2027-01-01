@@ -6,7 +6,7 @@ export async function saveWorkout(entry, exerciseHistory) {
   const exs = (entry.exercises || []).filter((e) => e.name.trim() && e.sets.length)
   const exercises = exs.map((e, i) => {
     const ws = e.sets.map((s) => Number(s.weight_kg) || 0).filter(Boolean)
-    return { name: e.name.trim(), sets: e.sets.length, reps: e.sets[0]?.reps ? Number(e.sets[0].reps) : null, weight_kg: ws.length ? Math.max(...ws) : null, order_index: i, superset_group: e.superset || null }
+    return { name: e.name.trim(), sets: e.sets.length, reps: e.sets[0]?.reps ? Number(e.sets[0].reps) : null, weight_kg: ws.length ? Math.max(...ws) : null, order_index: i, superset_group: e.superset || null, feel: e.feel || null }
   })
   const row = (e, s, n, extra) => ({ exercise_name: e.name.trim(), set_number: n, superset_group: e.superset || null,
     weight_kg: s.weight_kg ? Number(s.weight_kg) : null, reps: s.reps ? Number(s.reps) : null, ...extra })
@@ -29,5 +29,5 @@ export async function saveWorkout(entry, exerciseHistory) {
 
   const vol = (x) => (Number(x.weight_kg) || 0) * (Number(x.reps) || 0)
   const volume = exs.reduce((v, e) => v + e.sets.reduce((s, x) => s + vol(x) + (x.drops || []).reduce((t, d) => t + vol(d), 0), 0), 0)
-  return { row: { ...data, workout_exercises: exs.map((e, i) => ({ name: e.name, sets: e.sets.length, reps: Number(e.sets[0]?.reps) || null, weight_kg: Math.max(0, ...e.sets.map((s) => Number(s.weight_kg) || 0)) || null, order_index: i })) }, pbs, volume, sets: exs.reduce((n, e) => n + e.sets.reduce((k, x) => k + 1 + (x.drops || []).length, 0), 0) }
+  return { row: { ...data, workout_exercises: exs.map((e, i) => ({ name: e.name, sets: e.sets.length, reps: Number(e.sets[0]?.reps) || null, weight_kg: Math.max(0, ...e.sets.map((s) => Number(s.weight_kg) || 0)) || null, order_index: i, feel: e.feel || null })) }, pbs, volume, sets: exs.reduce((n, e) => n + e.sets.reduce((k, x) => k + 1 + (x.drops || []).length, 0), 0) }
 }

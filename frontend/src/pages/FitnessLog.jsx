@@ -3,6 +3,7 @@ import { api } from '../lib/api'
 import { localDateStr } from '../lib/date'
 import { PLANS, todayPlanId } from '../data/workoutTemplates'
 import { saveWorkout } from '../modules/fitness-log/saveWorkout'
+import { readLogs } from '../modules/fitness-log/planSession'
 import PlanCard from '../modules/fitness-log/PlanCard'
 import WeekPlan from '../modules/fitness-log/WeekPlan'
 import Session from '../modules/fitness-log/Session'
@@ -13,12 +14,8 @@ import WorkoutHistory from '../modules/fitness-log/WorkoutHistory'
 const shape = (row) => ({ ...row, duration: row.duration_minutes, weight: row.body_weight_kg, date: row.logged_at,
   workout_exercises: (row.workout_exercises || []).sort((a, b) => a.order_index - b.order_index) })
 
-// { exerciseName: { setNumber: { weight_kg, reps } } } from the most recent sets
-function lastSessionMap(rows) {
-  const m = {}
-  rows.filter((r) => r.kind !== 'drop').forEach((r) => { (m[r.exercise_name] ||= {}); m[r.exercise_name][r.set_number] ||= { weight_kg: r.weight_kg, reps: r.reps } })
-  return m
-}
+// How each exercise felt the last time he said: { name: 1 to 5 }
+const feelMap = (entries) => entries.reduceRight((m, e) => { e.workout_exercises.forEach((x) => { if (x.feel) m[x.name] = x.feel }); return m }, {})
 
 function pausedSession() {
   try {
@@ -30,7 +27,7 @@ function pausedSession() {
 export default function FitnessLog() {
   const [entries, setEntries]   = useState([])
   const [loading, setLoading]   = useState(true)
-  const [last, setLast]         = useState({})
+  const [sets, setSets]         = useState([])
   const [history, setHistory]   = useState({})
   const [planId, setPlanId]     = useState(() => todayPlanId())
   const [active, setActive]     = useState(null)
@@ -45,7 +42,7 @@ export default function FitnessLog() {
       api('fitness/sets').catch(() => []),
       api('fitness/history').catch(() => ({})),
     ]).then(([logs, sets, hist]) => {
-      setEntries(logs.map(shape)); setLast(lastSessionMap(sets)); setHistory(hist || {})
+      setEntries(logs.map(shape)); setSets(sets); setHistory(hist || {})
     }).finally(() => setLoading(false))
   }, [])
 
@@ -56,8 +53,9 @@ export default function FitnessLog() {
       setEntries((prev) => [shape(r.row), ...prev])
       setActive(null); setPaused(null)
       setQuick(null)
-      setResult({ id: r.row.id, quick: entry.exercises.length === 0, label, minutes: entry.duration ?? 0, sets: r.sets, volume: r.volume, pbs: r.pbs })
+      setResult({ id: r.row.id, quick: entry.exercises.length === 0, label, minutes: entry.duration ?? 0, sets: r.sets, volume: r.volume, pbs: r.pbs, exercises: entry.exercises })
       navigator.vibrate?.([20, 60, 20, 60, 40])
+      if (entry.exercises.length) api('fitness/sets').then(setSets).catch(() => {}) // so the next workout starts from this one
       return true
     } catch {
       setError("That session didn't save. It's kept on this phone; tap Finish again in a moment.")
@@ -74,11 +72,11 @@ export default function FitnessLog() {
   function start(plan) {
     if (plan.kind !== 'lift') return setQuick(plan)
     if (paused && paused.id !== plan.id) localStorage.removeItem('draft_session')
-    setActive(plan)
+    setError(''); setActive(plan)
   }
 
   if (active) {
-    return <Session plan={active} lastSession={last} exerciseHistory={history}
+    return <Session plan={active} error={error} logs={readLogs(sets)} lastFeel={feelMap(entries)} exerciseHistory={history}
       onFinish={(e) => record(e, active.label)} onExit={() => { setPaused(active); setActive(null) }}
       onQuit={() => { localStorage.removeItem('draft_session'); setPaused(null); setActive(null) }} />
   }
@@ -95,7 +93,7 @@ export default function FitnessLog() {
           <button onClick={() => setActive(paused)} className="tap h-11 px-4 rounded-full bg-ink text-white text-[15px] font-black">Resume</button>
         </div>
       )}
-      <PlanCard planId={planId} onPick={setPlanId} onStart={start} doneToday={doneToday} />
+      <PlanCard planId={planId} onPick={setPlanId} onStart={start} loading={loading} doneToday={doneToday} />
       <WeekPlan entries={entries} history={history} onPick={(id) => { setPlanId(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
       {loading ? <div className="mt-7 h-40 rounded-[26px] bg-tint animate-pulse" /> : <WorkoutHistory entries={entries} exerciseHistory={history} />}
       {quick && <QuickLogSheet plan={quick} onSave={(e) => record(e, quick.label)} onClose={() => setQuick(null)} />}
