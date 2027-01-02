@@ -107,7 +107,8 @@ All modules use localStorage. Bottom nav wires all four together.
 ## Built-in data (frontend/public/data, see SOURCES.md)
 
 - exercises.json (index) + exercise-how.json (instructions): free-exercise-db, public domain. Picker: modules/fitness-log/ExercisePicker.jsx
-- foods.json: 25 basics + ~800 INDB Indian dishes, per serving only (INDB per-100g values and whole-recipe servings are unreliable, excluded). Search: modules/diet/FoodSearch.jsx
+- Food search: lib/food.js (foods, amounts, search; plain functions), hooks/useFoodDb.js, modules/diet/FoodSearch.jsx. It covers recipes.json (our dishes as ingredients in grams, macros added up in the app, so someone can later change a recipe and keep their own), brands.json (Indian pack labels, Open Food Facts, ODbL: keep the credit line and the separate file), foods.json (basics + INDB dishes, not cleared for a paid app), my_foods (what the person added, migration 025) and past meals. Built by frontend/scripts/food/build.py. Test: `node scripts/food/food.test.mjs` in frontend/.
+- A logged meal is one diet_logs row made of one or more foods (MealForm, MealItem): each has an amount in g, ml or servings. A single past or planned meal keeps its exact name, because the plan's tick matches on it. A photo of a pack looks up its label first and is only estimated if there is none.
 - Workouts: drop sets = workout_sets.kind 'drop' (never count for PBs/last-session); supersets = superset_group letter
 
 ## Rules

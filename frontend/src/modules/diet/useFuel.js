@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { api } from '../../lib/api'
 import { useSchedule } from '../../lib/schedule'
 import { todayTargets, categoryNow } from '../../data/nutritionTargets'
@@ -19,6 +19,7 @@ export function useFuel(onChange) {
   const timer = useRef(null)
   const targets = todayTargets(useSchedule())
   const usual = useUsualMeals(recent, targets.kind)
+  const known = useMemo(() => [...usual.meals, ...recent], [usual.meals, recent]) // for the food search
 
   useEffect(() => {
     Promise.all([api('diet'), api('diet/recent').catch(() => [])]).then(([today, hist]) => { setMeals(today || []); setRecent(hist || []) })
@@ -54,5 +55,5 @@ export function useFuel(onChange) {
   const toggle = (m) => { navigator.vibrate?.(8); const h = had(m); return h.length ? remove(h[h.length - 1]) : eat(m) }
 
   const totals = { calories: sum(meals, 'calories'), protein: sum(meals, 'protein_g'), carbs: sum(meals, 'carbs_g'), fat: sum(meals, 'fat_g') }
-  return { meals, recent, loading, error, toast, busy, targets, totals, planned: usual.meals, swap: usual.swap, had, flash, save, eat, remove, toggle }
+  return { meals, recent, loading, error, toast, busy, targets, totals, planned: usual.meals, known, swap: usual.swap, had, flash, save, eat, remove, toggle }
 }

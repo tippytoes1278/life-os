@@ -58,7 +58,7 @@ export default function Diet() {
 
       {plate && <PortionSheet meal={plate} had={f.had(plate).length > 0} busy={f.busy} onEat={() => eat(plate)} onSwap={swap} onCook={getPlan().setup && plate.plan && (() => { setRecipe(plate.meal_name); setPlate(null) })} onClose={() => setPlate(null)} />}
       {recipe && <RecipeSheet meal={recipe} onClose={() => setRecipe(null)} />}
-      {form && <Sheet label="Log a meal" onClose={() => setForm(null)}><MealForm onSave={save} onClose={() => setForm(null)} startWithCamera={form === 'camera'} mine={f.planned} /></Sheet>}
+      {form && <Sheet label="Log a meal" onClose={() => setForm(null)}><MealForm onSave={save} onClose={() => setForm(null)} startWithCamera={form === 'camera'} meals={f.known} /></Sheet>}
       {f.toast && <Toast text={f.toast.text} action={f.toast.undo && 'Undo'} onAction={f.toast.undo} />}
     </div>
   )

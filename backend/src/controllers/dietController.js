@@ -66,8 +66,10 @@ const SCAN_PROMPT = (hint, a) => `You are a nutrition assistant for a user in In
 Most meals are Indian home cooking, street food or sweets (e.g. dal, roti, paneer, poha, chole, idli, gulab jamun, jalebi, samosa).
 Identify the food in this photo, judge the portion size from the plate/bowl, and estimate macros for the portion shown.
 Look closely before deciding: syrup-soaked brown balls are gulab jamun, not chips; flat golden discs may be puri, not crackers.${hint ? `\nThe user says this is: "${hint}". Trust that name and estimate macros for it.` : ''}
+If the photo shows a packaged product, put its brand and exact product name in "product" (otherwise ""). If its nutrition table is readable, copy those numbers for one serving and set "from_label" to true; never set it when you are estimating.
+"grams" is the weight of the portion the numbers are for, in g (in ml for a drink, with "ml": true).
 Respond ONLY with one JSON object, no markdown:
-{"meal_name":"...","portion":"e.g. 2 pieces / 1 bowl","calories":0,"protein_g":0,"carbs_g":0,"fat_g":0}`
+{"meal_name":"short name, no portion in it","portion":"e.g. 2 pieces / 1 bowl","grams":0,"ml":false,"product":"","from_label":false,"calories":0,"protein_g":0,"carbs_g":0,"fat_g":0}`
 
 async function scanPhoto(req, res) {
   const { image, media_type = 'image/jpeg', hint } = req.body

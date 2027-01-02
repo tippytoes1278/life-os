@@ -1,67 +1,36 @@
 import { useState, useMemo } from 'react'
 import { quiet } from '../../lib/plan'
-import { useFoodDb, searchFoods } from '../../hooks/useFoodDb'
+import { searchFoods, r1 } from '../../lib/food'
 
-const PORTIONS = [0.5, 1, 1.5, 2]
-const r1 = (n) => Math.round(n * 10) / 10
+const KIND = { mine: 'Your meal', own: 'Added by you', dish: 'Recipe', basic: 'Basic', indb: 'Dish', label: 'Pack label' }
 
-// Search your meals + ~820 foods; pick one and a portion to fill the form
-export default function FoodSearch({ mine = [], onFill }) {
-  const db = useFoodDb()
-  const [q, setQ] = useState('')
-  const [picked, setPicked] = useState(null)
-  const [x, setX] = useState(1)
-
-  const results = useMemo(() => {
-    if (!q.trim()) return []
-    const own = mine.filter((m) => m.meal_name.toLowerCase().includes(q.toLowerCase())).slice(0, 4)
-      .map((m) => ({ name: m.meal_name, unit: 'as you logged it', kcal: m.calories ?? 0, p: Number(m.protein_g) || 0, c: Number(m.carbs_g) || 0, f: Number(m.fat_g) || 0, src: 'mine' }))
-    return [...own, ...(db ? searchFoods(db, q) : [])]
-  }, [q, db, mine])
-
-  function choose(food, mult = x) {
-    setPicked(food); setX(mult)
-    onFill({ name: food.src === 'mine' ? food.name : `${food.name} (${mult === 1 ? '' : `${mult} × `}${food.unit})`,
-      protein: String(r1(food.p * mult)), calories: String(Math.round(food.kcal * mult)), carbs: String(r1(food.c * mult)), fat: String(r1(food.f * mult)) })
-  }
-
-  if (picked) {
-    return (
-      <div className="rounded-2xl bg-acc/10 ring-2 ring-acc p-3 space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-sm font-semibold text-zinc-100">{picked.name} <span className="text-zinc-400 font-normal">· {picked.unit}</span></p>
-          <button type="button" onClick={() => { setPicked(null); setQ('') }} className="text-[11.5px] font-bold text-zinc-400 shrink-0">Change</button>
-        </div>
-        {picked.src !== 'mine' && (
-          <div className="flex gap-2" role="radiogroup" aria-label="Portion">
-            {PORTIONS.map((m) => (
-              <button key={m} type="button" role="radio" aria-checked={x === m} onClick={() => choose(picked, m)}
-                className={`h-9 flex-1 rounded-full text-sm font-bold ${x === m ? 'bg-zinc-50 text-zinc-950' : 'bg-zinc-800 text-zinc-300'}`}>{m}×</button>
-            ))}
-          </div>
-        )}
-      </div>
-    )
-  }
+// Find a food and tap it to put it in the meal. `start` is what a photo of a pack was read as.
+export default function FoodSearch({ index, missing, start = '', onPick, onAdd }) {
+  const [q, setQ] = useState(start)
+  const { list, close } = useMemo(() => (index ? searchFoods(index, q) : { list: [], close: false }), [index, q])
+  const typed = q.trim().length > 1
 
   return (
     <div className="space-y-2">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search food, e.g. poha, paneer, 2 roti"
+      <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search food" placeholder="Search a dish, food or brand" autoComplete="off" enterKeyHint="search"
         className="w-full rounded-2xl bg-tint focus:border-acc px-4 py-3.5 text-base text-zinc-50 placeholder:text-zinc-500 focus:outline-none" />
-      {results.length > 0 && (
-        <ul className="max-h-64 overflow-y-auto rounded-2xl bg-tint divide-y divide-line">
-          {results.map((f, i) => (
-            <li key={f.src + f.name + i}>
-              <button type="button" onClick={() => choose(f, 1)} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
-                <span className="min-w-0"><span className="block text-sm font-semibold text-zinc-100 truncate">{f.name}</span>
-                  <span className="block text-[11.5px] text-zinc-500">{f.src === 'mine' ? 'Your meal' : `per ${f.unit}`}</span></span>
-                {!quiet() && <span className="text-[11.5px] tabular-nums text-zinc-400 shrink-0"><span className="text-acc font-bold">{r1(f.p)}g</span> · {f.kcal} kcal</span>}
+      {typed && !index && <p className="text-[12px] text-zinc-400 px-1">Loading foods…</p>}
+      {typed && close && list.length > 0 && <p className="text-[12px] text-zinc-400 px-1">No exact match. Closest:</p>}
+      {list.length > 0 && (
+        <ul aria-label="Foods found" className="max-h-72 overflow-y-auto rounded-2xl bg-tint divide-y divide-line">
+          {list.map((f) => (
+            <li key={f.id}>
+              <button type="button" onClick={() => { onPick(f); setQ('') }} className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left">
+                <span className="min-w-0"><span className="block text-[14px] leading-tight font-semibold text-zinc-100">{f.name}</span>
+                  <span className="block mt-0.5 text-[11.5px] text-zinc-400">{[f.brand, f.unit, KIND[f.kind]].filter(Boolean).join(' · ')}</span></span>
+                {!quiet() && <span className="text-[11.5px] text-right tabular-nums text-zinc-400 shrink-0"><b className="block text-[13px] text-zinc-50">{r1(f.p)} g</b>{f.kcal == null ? '' : `${Math.round(f.kcal)} kcal`}</span>}
               </button>
             </li>
           ))}
         </ul>
       )}
-      {q.trim() && db && results.length === 0 && <p className="text-[11.5px] text-zinc-500 px-1">Not in the list. Snap a photo or type its name below.</p>}
+      {missing > 0 && <p className="text-[12px] text-zinc-400 px-1">Part of the food list didn't load. Close this and open it again when you're online.</p>}
+      {typed && index && <button type="button" onClick={() => onAdd(q.trim())} className="h-10 px-1 text-[13px] font-semibold text-zinc-50 underline underline-offset-4">{list.length ? 'Not here? Add it yourself' : 'Nothing found. Add it yourself'}</button>}
     </div>
   )
 }
