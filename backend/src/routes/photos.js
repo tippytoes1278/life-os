@@ -2,6 +2,7 @@
 const express = require('express')
 const crypto = require('crypto')
 const { supabase } = require('../lib/supabase')
+const { bringJacks } = require('../lib/body/jackPhotos')
 
 const router = express.Router()
 const store = () => supabase.storage.from('progress')
@@ -30,6 +31,7 @@ async function withLinks(rows) {
 }
 
 router.get('/', async (req, res) => {
+  await bringJacks()
   const { data, error } = await supabase.from('progress_photos').select('*').order('logged_at', { ascending: false })
   if (error) return res.status(500).json({ error: error.message })
   res.json(await withLinks(await Promise.all(data.map(bringHome))))

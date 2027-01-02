@@ -26,9 +26,5 @@ export function useReview() {
     setError('')
     try { const review = await api('body/review/answer', { method: 'POST', body: { id: data.review.id, item, answer: value } }); setData((d) => ({ ...d, review })) } catch { setError("That didn't save. Try again.") }
   }
-  const first = async (date) => {
-    setError('')
-    try { await api('body/review/first', { method: 'POST', body: { date } }); await load(); return true } catch (e) { setError(e.message); return false }
-  }
-  return { data, busy, error, run, refresh, answer, first }
+  return { data, busy, error, run, refresh, answer }
 }

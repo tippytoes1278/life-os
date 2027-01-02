@@ -8,6 +8,7 @@ const { getPlan } = require('../plan')
 const { istDateStr, istDayRange } = require('../time')
 const { gap, weight, tape, lifts, together, habits } = require('./measure')
 const { look } = require('./look')
+const { bringJacks } = require('./jackPhotos')
 
 const TYPES = ['front', 'side', 'back'], MONTH = 28, APART = 6, RUNS = 3
 const store = () => supabase.storage.from('progress')
@@ -16,6 +17,7 @@ const fail = (status, message) => Object.assign(new Error(message), { status })
 
 // Photos by day, newest first, each day with its latest photo of every pose: [{ date, photos: { front: row } }]
 async function photoSets() {
+  await bringJacks()
   const rows = must(await supabase.from('progress_photos').select('*').order('logged_at')), sets = {}
   for (const r of rows) if (TYPES.includes(r.photo_type) && !/^https?:/.test(r.photo_url)) (sets[istDateStr(new Date(r.logged_at))] ||= {})[r.photo_type] = r
   return Object.entries(sets).map(([date, photos]) => ({ date, photos })).sort((a, b) => (a.date < b.date ? 1 : -1))
@@ -107,4 +109,4 @@ async function latest() {
   return { review: row, set: set ? { date: set.date, poses: Object.keys(set.photos) } : null, waiting: waiting && !(same && row.runs >= RUNS) }
 }
 
-module.exports = { review, latest, against, tidy, photoSets }
+module.exports = { review, latest, against, tidy }

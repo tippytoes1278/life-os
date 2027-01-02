@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import Changes from './Changes'
 import { short } from './PathGraph'
 
@@ -32,21 +31,8 @@ function Next({ r, onAnswer }) {
   )
 }
 
-// The photos Jack was drawn from can be the first set, so the next one has something to stand against
-function UseJacks({ date, onFirst }) {
-  const [day, setDay] = useState(date), [busy, setBusy] = useState(false)
-  const go = async () => { setBusy(true); await onFirst(day); setBusy(false) }
-  return (
-    <div className="mt-2.5 rounded-2xl bg-card p-3">
-      <p>You already took front, side and back photos for your Jack. Use them as your first set?</p>
-      <label className="mt-2 flex items-center gap-2"><span className="flex-1 text-zinc-400">Taken on</span><input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="h-11 rounded-xl bg-tint px-2 text-[16px] text-zinc-50" /></label>
-      <button onClick={go} disabled={busy || !day} className="quiet mt-2 w-full h-11 rounded-[14px]">{busy ? 'Adding…' : 'Use those photos'}</button>
-    </div>
-  )
-}
-
 export default function Review({ v }) {
-  const { data, busy, error, run, answer, first } = v, r = data?.review, f = r?.facts
+  const { data, busy, error, run, answer } = v, r = data?.review, f = r?.facts
   if (!data && !error) return <div className="panel mt-2 h-[120px] animate-pulse" />
   return (
     <section aria-label="Jack’s review" aria-busy={busy} className="panel mt-2 px-3.5 py-3 text-zinc-50">
@@ -55,7 +41,6 @@ export default function Review({ v }) {
       {busy && <p role="status" className="py-3 font-bold animate-pulse">Looking at your photos twice, so he doesn’t fool himself. About a minute.</p>}
       {!busy && data?.waiting && <button onClick={run} className="chunk chunk-acc mt-2 w-full h-12 rounded-[16px] text-[15px]">{r ? 'Review what’s new' : 'Ask Jack to review my photos'}</button>}
       {!r && !busy && <p className="mt-2 text-zinc-400">{data?.set ? 'He compares your photos with an earlier set, then checks them against your weight, waist and lifts.' : 'Take your three photos above and Jack tells you what changed, what’s behind and what to do next.'}</p>}
-      {data?.jack && !busy && <UseJacks date={data.jack} onFirst={first} />}
       {r && !busy && (
         <div className="mt-2">
           <h3 className="pb-2 text-[17px] leading-snug font-black">{r.words.headline}</h3>
