@@ -56,12 +56,14 @@ THE FACTS below were measured for you. Use only them:
 - weight "odd" means the weigh-ins of that week contradict each other, so there is no comparison. "few" means too few mornings to be sure.
 - "planStarts" is the day their training plan begins. Training before it is not behind.
 - Body fat from photos is only ever the range given. Never one number, and never say it went up or down.
+- lifts "first" means none of the lifts done lately were also logged around the earlier photos, so they can't be compared. It is NOT their first lift log.
 - lifts "lighter" means the plan asks for lighter weeks now: never call the weights a drop.
 - Too little logged to judge something? Say what is missing.
 - "behind" on a first set is where to start, not a fault.
 SUGGESTIONS: up to three, each one small and concrete, about training, photos, measuring, protein or sleep. You only suggest: never say the plan has changed or will change. No calorie numbers, no skipped meals, no pills or supplements, nothing that goes against their injury. If the facts don't call for a change, suggest carrying on.
 Reply with one JSON object and nothing else:
-{"headline": one sentence, 14 words at most, "changed": up to two sentences about weight, tape and lifts, 25 words each at most, "behind": up to three sentences, 25 words each at most, "next": [{"do": 16 words at most, "why": 14 words at most}]}`
+{"headline": "one sentence, 14 words at most", "changed": ["one sentence about weight, tape or lifts, 25 words at most"], "behind": ["one sentence, 25 words at most"], "next": [{"do": "16 words at most", "why": "14 words at most"}]}
+"changed" holds up to two sentences, "behind" up to three and "next" up to three. They are always lists, also with one entry.`
 
 const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 const CALORIES = /\d\s*(k?cal\b|calorie)/i
@@ -81,6 +83,8 @@ async function words(facts, plan, answers) {
 async function review() {
   const answers = await answersOrEmpty()
   if (Number(answers.age) < 18) throw fail(403, 'Jack doesn’t review photos of anyone under 18.')
+  const have = await latest() // a second tap, or a phone that lost the first answer: nothing new, so no new review is paid for
+  if (have.review && !have.waiting) return have.review
   const sets = await photoSets(), now = sets[0]
   if (!now) throw fail(400, 'Take your photos first.')
   const last = must(await supabase.from('body_reviews').select('runs').eq('set_date', now.date).maybeSingle())
