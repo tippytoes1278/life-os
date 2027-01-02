@@ -38,9 +38,10 @@ export default function Review({ v }) {
     <section aria-label="Jack’s review" aria-busy={busy} className="panel mt-2 px-3.5 py-3 text-zinc-50">
       <p className="text-zinc-400">Jack’s review{f && ` · ${short(f.date)}${f.against ? ` against ${short(f.against)}` : ', your first set'}`}</p>
       {error && <p role="alert" className="alert mt-2">{error}</p>}
+      {data?.wrong && !busy && <p className="mt-2"><b>The last review had mistakes in it, so it’s gone.</b> It could mix up which photos were newer, and it trusted weigh-ins that didn’t fit together. Ask again for a correct one.</p>}
       {busy && <p role="status" className="py-3 font-bold animate-pulse">Looking at your photos twice, so he doesn’t fool himself. About a minute.</p>}
       {!busy && data?.waiting && <button onClick={run} className="chunk chunk-acc mt-2 w-full h-12 rounded-[16px] text-[15px]">{r ? 'Review what’s new' : 'Ask Jack to review my photos'}</button>}
-      {!r && !busy && <p className="mt-2 text-zinc-400">{data?.set ? 'He compares your photos with an earlier set, then checks them against your weight, waist and lifts.' : 'Take your three photos above and Jack tells you what changed, what’s behind and what to do next.'}</p>}
+      {!r && !busy && !data?.wrong && <p className="mt-2 text-zinc-400">{data?.set ? 'He compares your photos with an earlier set, then checks them against your weight, waist and lifts.' : 'Take your three photos above and Jack tells you what changed, what’s behind and what to do next.'}</p>}
       {r && !busy && (
         <div className="mt-2">
           <h3 className="pb-2 text-[17px] leading-snug font-black">{r.words.headline}</h3>

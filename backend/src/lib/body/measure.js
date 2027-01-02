@@ -29,6 +29,10 @@ function trend(points, sd, least) {
 
 const upTo = (points, date, days) => points.filter((p) => { const d = gap(p.date, date); return d >= 0 && d < days })
 
+// One side of a comparison needs three mornings before a change can be called clear. Readings in one week that are more
+// than 5% apart can't both be right, so nothing is compared with them.
+const ENOUGH = 3, ODD = 0.05
+
 // points: [{ date, kg }], oldest first. Each side is the average of the seven mornings up to that day.
 function weight(points, date, before) {
   const sd = swing(points.filter((p) => gap(p.date, date) < 90)), week = (d) => upTo(points, d, 7)
@@ -38,8 +42,11 @@ function weight(points, date, before) {
   if (!now.length) return { now: null, readings: 0, pace }
   const out = { now: round(mean(now)), readings: now.length, swing: round(sd), pace }
   if (!then.length) return out
+  const odd = (l) => { const kg = l.map((p) => p.kg); return Math.max(...kg) - Math.min(...kg) > mean(l) * ODD }
+  if (odd(now) || odd(then)) return { ...out, odd: odd(now) ? 'now' : 'before' }
   const diff = mean(now) - mean(then), need = Math.max(0.3, 2 * sd * Math.sqrt(1.5 / now.length + 1.5 / then.length))
-  return { ...out, before: round(mean(then)), diff: round(diff), need: round(need), verdict: verdict(diff, need) }
+  const v = verdict(diff, need), few = Math.min(now.length, then.length) < ENOUGH
+  return { ...out, before: round(mean(then)), diff: round(diff), need: round(need), few, verdict: few && v === 'clear' ? 'maybe' : v }
 }
 
 // checks: body_checks rows, oldest first. The check nearest each day, at most four days away.

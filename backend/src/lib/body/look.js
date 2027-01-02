@@ -17,7 +17,7 @@ Return:
 {
  "usable": true or false (false if no person is clearly visible, the body is mostly covered, or the person might be under 18),
 ${two ? ` "conditions": {"light": "same" or "different", "distance": "same" or "different", "pose": "same" or "different"},
- "parts": [{"part": one of ${PARTS.join(', ')}, "bigger": "A", "B", "same" or "unclear", "leaner": "A", "B", "same" or "unclear", "sure": 1 to 3, "why": what you can see, 12 words at most}],
+ "parts": [{"part": one of ${PARTS.join(', ')}, "bigger": "A", "B", "same" or "unclear", "leaner": "A", "B", "same" or "unclear", "sure": 1 to 3, "why": what you can see in the set you picked, 12 words at most, never naming A or B}],
 ` : ''} "behind": for each set, up to two parts that look least developed next to the rest of that body: {"A": [...]${two ? ', "B": [...]' : ''}},
  "strong": the same for the best developed parts,
  "body_fat": your honest low and high for each set, in per cent: {"A": [low, high]${two ? ', "B": [low, high]' : ''}}
@@ -30,6 +30,9 @@ async function once(a, b) {
   const content = [...set('A', a), ...(b ? set('B', b) : []), { type: 'text', text: ask(!!b) }]
   return jsonFrom(await generateText({ max_tokens: 12000, system: SYSTEM, messages: [{ role: 'user', content }] }))
 }
+
+// Which set was A is only known here: a reason that names one would read backwards later
+const NAMED = /\b[AB]\b/
 
 const known = (l) => (Array.isArray(l) ? l.filter((p) => PARTS.includes(p)) : [])
 const both = (x, y) => known(x).filter((p) => known(y).includes(p))
@@ -54,7 +57,7 @@ function agree(first, second) {
     const seen = (k) => { const x = way(a[k], 'B'), y = way(b[k], 'A'); return x === y ? x : 'unclear' }
     const size = seen('bigger'), lean = seen('leaner'), moved = [size, lean].some((v) => v === 'up' || v === 'down')
     const sure = Math.min(Number(a.sure) || 1, Number(b.sure) || 1)
-    return { part, size, lean, verdict: moved ? (sure >= 2 && !poor.length ? 'clear' : 'maybe') : size === 'same' && lean === 'same' ? 'same' : 'small', why: moved ? String(b.why || '').slice(0, 140) : '' }
+    return { part, size, lean, verdict: moved ? (sure >= 2 && !poor.length ? 'clear' : 'maybe') : size === 'same' && lean === 'same' ? 'same' : 'small', why: moved && !NAMED.test(b.why) ? String(b.why || '').slice(0, 140) : '' }
   }).filter(Boolean)
   return { parts, poor }
 }
@@ -72,4 +75,15 @@ async function look(fresh, old) {
   }
 }
 
-module.exports = { look, agree, range, PARTS }
+// The photo changes as one plain sentence, written here and not by the AI, so the direction can't get turned round
+const WORD = { size: { up: 'bigger', down: 'smaller' }, lean: { up: 'leaner', down: 'softer' } }
+function photoLine({ parts, poor }) {
+  const moved = parts.filter((p) => ['clear', 'maybe'].includes(p.verdict)), groups = {}
+  for (const p of moved) (groups[[WORD.size[p.size], WORD.lean[p.lean]].filter(Boolean).join(' and ')] ||= []).push(p.part)
+  const and = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0])
+  if (!moved.length) return 'Jack found no change in the photos that he could see both times.'
+  const sure = moved.every((p) => p.verdict === 'clear')
+  return `In the newer photos, ${Object.entries(groups).map(([w, l]) => `your ${and(l)} look${l.length === 1 && !l[0].endsWith('s') ? 's' : ''} ${w}`).join('; ')}.${sure ? '' : ` That isn’t certain${poor.length ? `: the ${and(poor)} ${poor.length > 1 ? 'were' : 'was'} different` : ''}.`}`
+}
+
+module.exports = { look, agree, range, photoLine, PARTS }

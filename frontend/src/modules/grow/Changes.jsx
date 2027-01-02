@@ -34,6 +34,8 @@ export default function Changes({ f }) {
   return (
     <>
       {rows.length > 0 && <ul aria-label="Measured changes">{rows.map(([name, m, unit]) => <Line key={name} name={name} m={m} unit={unit} />)}</ul>}
+      {f.weight.odd && <p className="border-t border-line py-2 text-zinc-400 first:border-0">{f.weight.odd === 'now' ? 'This week’s' : 'The earlier'} weigh-ins don’t fit together, so weight isn’t compared.</p>}
+      {f.weight.few && <p className="border-t border-line py-2 text-zinc-400">Too few weigh-ins on one side to be sure about weight.</p>}
       {f.lifts.state !== 'judged' && <p className="border-t border-line py-2 text-zinc-400">{LIFT[f.lifts.state]}</p>}
       {f.together && <p className="border-t border-line py-2">{f.together}</p>}
       {paces.map(([name, p]) => <p key={name} className="border-t border-line py-2"><b>{name} trend:</b> {p}</p>)}
