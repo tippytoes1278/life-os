@@ -16,16 +16,20 @@ function read(req) {
 }
 
 const trim = (map) => { if (map.size > 500) map.clear() }
-const checked = new Map() // token -> { id, until }: saves checking the same token on every request
+const EARLY_MS = 60e3 // renew a minute before it runs out
+const runsOut = (token) => { try { return JSON.parse(Buffer.from(token.split('.')[1], 'base64url')).exp * 1000 || 0 } catch { return 0 } }
+const checked = new Map() // token -> the person's id: saves checking the same token on every request
+
+// Resolves to null when the token can't be used any more: then it is renewed.
+// The date is read first, because Supabase's library throws on a token that has run out instead of reporting it.
 async function personIn(token) {
-  const kept = checked.get(token)
-  if (kept) return kept.until > Date.now() ? kept.id : null
+  if (runsOut(token) - EARLY_MS <= Date.now()) return null
+  if (checked.has(token)) return checked.get(token)
   const { data, error } = await authClient().auth.getClaims(token)
-  if (error && (!error.status || error.status >= 500) && error.name !== 'AuthInvalidJwtError' && !/expired/i.test(error.message)) throw error
+  if (error && (!error.status || error.status >= 500) && error.name !== 'AuthInvalidJwtError') throw error // couldn't ask
   if (!data?.claims?.sub) return null
-  const until = data.claims.exp * 1000 - 60e3 // renew a minute early
-  trim(checked); checked.set(token, { id: data.claims.sub, until })
-  return until > Date.now() ? data.claims.sub : null
+  trim(checked); checked.set(token, data.claims.sub)
+  return data.claims.sub
 }
 
 // The app opens with many requests at once: they share one renewal
