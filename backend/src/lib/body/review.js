@@ -1,7 +1,7 @@
 // Jack's review of a photo set. Sums and photos come first (measure.js, look.js); only then does he put them into words,
 // and he may not claim more than they show. He suggests: nothing here touches anyone's plan.
 const { supabase } = require('../supabase')
-const { generateText, jsonFrom } = require('../ai')
+const { generateJson } = require('../ai')
 const { answersOrEmpty, promptLines } = require('../profile')
 const { scoreDay, loadDays } = require('../story/score')
 const { getPlan } = require('../plan')
@@ -75,7 +75,7 @@ function tidy(w) {
 async function words(facts, plan, answers) {
   const sessions = plan.sessions.filter((s) => s.kind === 'lift').map((s) => `${clip(s.label, 40)}: ${(s.exercises || []).map((e) => clip(e.name || e, 50)).join(', ')}`).join('\n')
   const system = [RULES, `ABOUT THEM:\n${promptLines(answers) || 'Nothing told yet.'}`, sessions && `THEIR TRAINING PLAN:\n${sessions}`].filter(Boolean).join('\n\n')
-  return tidy(jsonFrom(await generateText({ max_tokens: 6000, system, messages: [{ role: 'user', content: `THE FACTS:\n${JSON.stringify({ ...facts, photos: { bodyFat: facts.photos.bodyFat, behind: facts.photos.behind, strong: facts.photos.strong } })}` }] })))
+  return tidy(await generateJson({ max_tokens: 6000, system, messages: [{ role: 'user', content: `THE FACTS:\n${JSON.stringify({ ...facts, photos: { bodyFat: facts.photos.bodyFat, behind: facts.photos.behind, strong: facts.photos.strong } })}` }] }))
 }
 
 async function review() {

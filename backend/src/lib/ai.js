@@ -43,4 +43,17 @@ function jsonFrom(text) {
   return JSON.parse(match[0])
 }
 
-module.exports = { generateText, jsonFrom }
+// Asks for JSON and asks again when the reply can't be read: now and then a reply has a slip in it, such as a missing colon.
+// No new try starts after 100 seconds, so a caller stays inside the server's time limit.
+async function generateJson(params, tries = 3) {
+  const start = Date.now()
+  for (let n = 1; ; n++) {
+    const text = await generateText(params) // its own errors already went through every model
+    try { return jsonFrom(text) } catch (err) {
+      if (n >= tries || Date.now() - start > 100000) throw err
+      console.warn(`[ai] reply ${n} wasn't readable JSON, asking again`)
+    }
+  }
+}
+
+module.exports = { generateText, generateJson, jsonFrom }

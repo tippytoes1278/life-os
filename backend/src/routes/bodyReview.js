@@ -4,7 +4,11 @@ const { supabase, currentUser } = require('../lib/supabase')
 const { review, latest } = require('../lib/body/review')
 
 const router = express.Router()
-const send = (res, err) => { if (!err.status) console.error('[review]', err.message); res.status(err.status || 502).json({ error: err.status ? err.message : 'Jack couldn’t finish the review. Try again in a moment.' }) }
+const send = (res, err) => {
+  const ours = err.status && err.constructor === Error // the AI service's errors carry a status too, and are not for reading
+  if (!ours) console.error('[review]', err.message)
+  res.status(ours ? err.status : 502).json({ error: ours ? err.message : 'Jack couldn’t finish the review. Try again in a moment.' })
+}
 
 router.get('/', async (req, res) => {
   try {

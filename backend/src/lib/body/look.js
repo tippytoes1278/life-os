@@ -1,6 +1,6 @@
 // What the photos show. The AI compares two sets without being told which is newer, twice, the second time the other way
 // round. Only a difference it finds both times counts, so a wish to see progress can't turn into one.
-const { generateText, jsonFrom } = require('../ai')
+const { generateJson } = require('../ai')
 
 const PARTS = ['shoulders', 'chest', 'arms', 'back', 'waist', 'abs', 'legs']
 const WIDE = 7 // body fat from photos is never given tighter than this many points: even tools made for it miss by about 2 either way
@@ -13,11 +13,11 @@ const SYSTEM = `You compare fitness progress photos of one adult, for their own 
 Reply with one JSON object and nothing else.`
 
 const ask = (two) => `${two ? 'SET A and SET B show the same person at two different times. You are not told which came first.' : 'SET A shows one person.'}
-Return:
+Return valid JSON in this shape, with one value where | separates the choices:
 {
  "usable": true or false (false if no person is clearly visible, the body is mostly covered, or the person might be under 18),
-${two ? ` "conditions": {"light": "same" or "different", "distance": "same" or "different", "pose": "same" or "different"},
- "parts": [{"part": one of ${PARTS.join(', ')}, "bigger": "A", "B", "same" or "unclear", "leaner": "A", "B", "same" or "unclear", "sure": 1 to 3, "why": what you can see in the set you picked, 12 words at most, never naming A or B}],
+${two ? ` "conditions": {"light": "same|different", "distance": "same|different", "pose": "same|different"},
+ "parts": [{"part": "${PARTS.join('|')}", "bigger": "A|B|same|unclear", "leaner": "A|B|same|unclear", "sure": 1 to 3, "why": what you can see in the set you picked, 12 words at most, never naming A or B}],
 ` : ''} "behind": for each set, up to two parts that look least developed next to the rest of that body: {"A": [...]${two ? ', "B": [...]' : ''}},
  "strong": the same for the best developed parts,
  "body_fat": your honest low and high for each set, in per cent: {"A": [low, high]${two ? ', "B": [low, high]' : ''}}
@@ -28,7 +28,7 @@ const set = (name, photos) => [{ type: 'text', text: `SET ${name}` }, ...photos.
 
 async function once(a, b) {
   const content = [...set('A', a), ...(b ? set('B', b) : []), { type: 'text', text: ask(!!b) }]
-  return jsonFrom(await generateText({ max_tokens: 12000, system: SYSTEM, messages: [{ role: 'user', content }] }))
+  return generateJson({ max_tokens: 12000, system: SYSTEM, messages: [{ role: 'user', content }] })
 }
 
 // Which set was A is only known here: a reason that names one would read backwards later
