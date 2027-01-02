@@ -45,4 +45,18 @@ const masterPrompt = (faces = 0, style = 'cartoon') => `Turn the man in the ${fa
 const bodyPrompt = (muscle, fat, faces = 0, style = 'cartoon') =>
   `The first image is the character sheet for this man in our ${style === 'real' ? 'realistic video game' : 'animated movie'}; the second is a photo of the real man. Draw the same character, same face, hair, beard, tattoo, style and lighting as the first image, but change only his body to ${MUSCLE[muscle]}, with ${FAT[fat]}.${faceNote(faces)} ${FRAME}`
 
-module.exports = { STYLES, GRID, masterPrompt, sheetPrompt, bodyPrompt }
+// His back and sides, drawn from the front picture and the matching photo, so the figure can turn round.
+// Left and right are his own. TURNS says what the camera sees, and where the tattoo is from there.
+const TURNS = {
+  back: 'seen exactly from behind, his back square to the camera and his face not visible. The tattoo arm, his own right arm, is now on the right side of the picture. The other arm is bare',
+  left: 'seen exactly side-on from his own left, in full profile, facing the left edge of the picture. His left arm is nearest the camera and it is bare: no tattoo on it. The tattoo arm is hidden behind his body',
+  right: 'seen exactly side-on from his own right, in full profile, facing the right edge of the picture. His right arm is nearest the camera and carries the black tribal tattoo on the shoulder and upper arm',
+}
+const turnPrompt = (side, style = 'cartoon') =>
+  `The first image is our finished character from the front. The second is a photo of the real man from another side. Draw the same character as the first image, ${TURNS[side]}. ` +
+  'It is one character turning on the spot, so keep the first image\'s art style, lighting, skin tone, hair, head size, body size, body hair and softness, and the same dark grey boxer shorts. ' +
+  'Use the photo only for the shape of his body, hair and tattoo from this side, not for the style, clothes, light or background. Do not make him fitter or slimmer. ' +
+  'He stands straight and relaxed, both feet flat, arms hanging down. Full body, not cropped: the top of his hair and the soles of his feet are at the same heights in the picture as in the first image, and he is centred. ' +
+  'The background is the same perfectly flat bright mid-green (#5FC46B) with no green light on him, no shadow on the floor, no gradient, no text, no other people. Draw him once.'
+
+module.exports = { STYLES, GRID, TURNS, masterPrompt, sheetPrompt, bodyPrompt, turnPrompt }

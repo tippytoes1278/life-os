@@ -5,6 +5,7 @@ import { JACK_SHOTS, JACK_ROUND } from '../camera/poses'
 import PoseStrip from '../camera/PoseStrip'
 import PoseCamera from '../camera/PoseCamera'
 import StyleCompare from './StyleCompare'
+import TurnReview from './TurnReview'
 
 const post = (path, body) => fetch(`${API_URL}/api/avatar/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j })
@@ -50,6 +51,20 @@ export default function AvatarStudio({ onClose, onDone }) {
     setBusy(''); onDone?.()
   }
 
+  async function drawSides(sides, again) { // his back and sides, from the chosen front picture
+    setError(''); setBusy(sides.length > 1 ? 'Drawing your back and sides… (up to a minute)' : 'Drawing… (up to a minute)')
+    const made = await Promise.allSettled(sides.map((side) => post('render', { kind: 'turn', side, again })))
+    const bad = made.find((m) => m.status === 'rejected')
+    if (bad) setError(bad.reason.message)
+    await load(); setBusy('')
+  }
+
+  async function useSides() {
+    setError(''); setBusy('Saving…')
+    try { await post('turn', {}); await load() } catch (e) { setError(e.message) }
+    setBusy(''); onDone?.()
+  }
+
   async function redoMaster() { setError(''); setBusy('Redrawing… (up to a minute)'); try { const r = await post('render', { kind: 'master' }); setShots([r]); await load() } catch (e) { setError(e.message) } setBusy(''); onDone?.() }
 
   const masterDone = s && !s.missing.some((m) => m.kind === 'master')
@@ -77,13 +92,14 @@ export default function AvatarStudio({ onClose, onDone }) {
               <PoseStrip shots={JACK_SHOTS} done={done} busy={busy} onPick={setShot} />
               <PoseStrip shots={JACK_ROUND} done={done} busy={busy} onPick={setShot} />
             </div>
-            <p className="text-xs text-zinc-500">Tap a pose, line up with the outline, take the photo. The top row draws Jack; the bottom row is for his back, sides and pump later. Face a window, plain wall, shorts on, no filters. Photos stay private in your app and go to Google only to draw Jack.</p>
+            <p className="text-xs text-zinc-500">Tap a pose, line up with the outline, take the photo. The top row draws Jack; the bottom row draws his back and sides. Face a window, plain wall, shorts on, no filters. Photos stay private in your app and go to Google only to draw Jack.</p>
 
             {!s.style && <StyleCompare urls={s.styles || {}} trialUrls={s.trial || {}} onOld={tryOld} left={left} busy={!!busy} onMake={compare} onPick={pick} />}
+            {s.style && masterDone && <TurnReview urls={s.turnNew || {}} waiting={s.turnWaiting} used={s.turnUsed} photos={s.round || []} busy={!!busy} onDraw={drawSides} onUse={useSides} />}
             {s.style && masterDone && (
               <div className="space-y-2">
                 <p className="text-zinc-300">{left ? `This is your Jack for now. Take the top four photos (${left} to go) for the final one.` : s.stale ? 'You have new photos. Draw Jack again from them.' : 'This is your Jack now. New photos or a redraw change him everywhere in the app.'}</p>
-                {!left && <button onClick={redoMaster} disabled={!!busy} className={`${btn} ${s.stale ? 'chunk chunk-acc' : 'bg-zinc-800 text-zinc-200'}`}>{s.stale ? 'Draw Jack from these photos' : 'Redraw this one'}</button>}
+                {!left && <button onClick={redoMaster} disabled={!!busy} className={`${btn} ${s.stale ? 'chunk chunk-acc' : 'bg-zinc-800 text-zinc-200'}`}>{s.stale ? 'Draw Jack from these photos' : 'Redraw the front picture'}</button>}
               </div>
             )}
           </>

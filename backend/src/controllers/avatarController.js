@@ -2,7 +2,7 @@
 // Renders are made one per request (each takes ~10–30s), so the app drives the batch and can resume it.
 const { supabase } = require('../lib/supabase')
 const { imageModel, generateImage, hasKey } = require('../lib/avatar/gemini')
-const { STYLES, GRID, masterPrompt, sheetPrompt, bodyPrompt } = require('../lib/avatar/prompts')
+const { STYLES, GRID, TURNS, masterPrompt, sheetPrompt, bodyPrompt, turnPrompt } = require('../lib/avatar/prompts')
 
 const BUCKET = 'avatar'
 const PHOTO = 'day1.jpg'
@@ -22,7 +22,8 @@ async function signed(rows) {
 }
 
 const TRIAL = 'trial.jpg' // one sheet of old photos, only for trying both looks
-const ROUND = ['back', 'left', 'right', 'flex'] // saved as round_<pose>.jpg, not used for drawing yet
+const ROUND = ['back', 'left', 'right', 'flex'] // saved as round_<pose>.jpg; back, left and right are drawn as turn_<side>
+const SIDES = Object.keys(TURNS) // turn_<side>_new.png waits for his yes, turn_<side>.png is in use
 
 // When each file was last saved, and what that means for the next step
 async function shelf() {
@@ -32,6 +33,10 @@ async function shelf() {
   return {
     photo: !!at(PHOTO), recent: at(PHOTO) > week, faces: [0, 1, 2].filter((i) => at(FACES[i])),
     round: ROUND.filter((p) => at(`round_${p}.jpg`)),
+    // both only count while they are newer than the front picture they were drawn from
+    turnNew: SIDES.filter((k) => at(`turn_${k}_new.png`) > at('master.png')),
+    turnUsed: SIDES.every((k) => at(`turn_${k}.png`) > at('master.png')),
+    turnWaiting: SIDES.some((k) => at(`turn_${k}_new.png`) > Math.max(at('master.png'), at(`turn_${k}.png`))),
     stale: !!at('master.png') && photos > at('master.png'), // photos newer than the picture
     trial: Object.keys(STYLES).filter((k) => at(TRIAL) && at(`trial_${k}.png`) > at(TRIAL)),
     styles: Object.keys(STYLES).filter((k) => at(`style_${k}.png`) > photos), // comparison pictures made from these photos
@@ -49,14 +54,17 @@ async function status(req, res) {
   const have = new Set((rows || []).map((r) => `${r.kind}:${r.muscle}:${r.fat}`))
   const missing = [{ kind: 'master', muscle: 50, fat: 40 }, ...GRID.map((g) => ({ kind: 'body', ...g }))].filter((r) => !have.has(`${r.kind}:${r.muscle}:${r.fat}`))
   const urls = async (looks, pre) => Object.fromEntries((await signed(looks.map((k) => ({ kind: k, path: `${pre}_${k}.png` })))).map((p) => [p.kind, p.url]))
-  const [styles, trial] = await Promise.all([urls(saved.styles, 'style'), urls(saved.trial, 'trial')])
-  res.json({ ...saved, style, styles, trial, hasKey: hasKey(), model, keyError, done: (rows || []).length, total: GRID.length + 1, missing })
+  const [styles, trial, turn] = await Promise.all([urls(saved.styles, 'style'), urls(saved.trial, 'trial'), urls(saved.turnNew.map((k) => `${k}_new`), 'turn')])
+  res.json({ ...saved, style, styles, trial, turnNew: Object.fromEntries(saved.turnNew.map((k) => [k, turn[`${k}_new`]])), hasKey: hasKey(), model, keyError, done: (rows || []).length, total: GRID.length + 1, missing })
 }
 
 async function list(req, res) {
   const [{ data, error }, style] = await Promise.all([supabase.from('avatar_renders').select('kind,muscle,fat,path').order('kind'), chosen()])
   if (error) return res.status(500).json({ error: error.message })
-  res.json({ renders: await signed(data || []), style }) // style: where his shoulders, waist and so on sit (frontend lib/jack/pose.js)
+  const sides = (await shelf()).turnUsed ? await signed(SIDES.map((k) => ({ kind: k, path: `turn_${k}.png` }))) : []
+  // style: where his shoulders, waist and so on sit (frontend lib/jack/pose.js)
+  // turn: his back and sides, only once he has said yes to all three
+  res.json({ renders: await signed(data || []), turn: sides.length ? Object.fromEntries(sides.map((p) => [p.kind, p.url])) : null, style })
 }
 
 // The full-length photo, or a face photo: `face` is 0 straight on, 1 turned left, 2 turned right. Already resized by the app.
@@ -97,6 +105,21 @@ async function render(req, res) {
       return res.json({ ok: true })
     }
 
+    if (kind === 'turn') { // one of each side per front picture; `again` is his own tap on Redraw
+      const { side, again } = req.body, file = `turn_${side}_new.png`
+      if (!TURNS[side]) return res.status(400).json({ error: 'Pick back, left or right.' })
+      const [front, seen, saved] = await Promise.all([readImage('master.png'), readImage(`round_${side}.jpg`), shelf()])
+      if (!front) return res.status(400).json({ error: 'Choose your Jack first.' })
+      if (!seen) return res.status(400).json({ error: `Take the ${side === 'back' ? 'back' : `${side} side`} photo first.` })
+      if (again || !saved.turnNew.includes(side)) {
+        const made = await generateImage(turnPrompt(side, style || undefined), [front, seen])
+        if (again) await store().copy(file, `old_${Date.now()}_${file}`)
+        const { error } = await store().upload(file, Buffer.from(made.data, 'base64'), { contentType: made.mime, upsert: true })
+        if (error) throw new Error(error.message)
+      }
+      return res.json({ ok: true })
+    }
+
     let img
     if (kind === 'master') img = await generateImage(masterPrompt(faces.length, style || undefined), [ref, ...faces])
     else {
@@ -128,4 +151,14 @@ async function choose(req, res) {
   res.json({ ok: true })
 }
 
-module.exports = { status, list, photo, render, choose }
+// He has seen his back and sides and wants them: from now on GET /api/avatar hands them out
+async function useTurn(req, res) {
+  const pics = (await shelf()).turnNew.length === SIDES.length ? await Promise.all(SIDES.map((k) => readImage(`turn_${k}_new.png`))) : []
+  if (!pics.length || pics.some((p) => !p)) return res.status(400).json({ error: 'Draw all three first.' })
+  const saved = await Promise.all(pics.map((p, i) => store().upload(`turn_${SIDES[i]}.png`, Buffer.from(p.data, 'base64'), { contentType: p.mime, upsert: true })))
+  const bad = saved.find((s) => s.error)
+  if (bad) return res.status(500).json({ error: bad.error.message })
+  res.json({ ok: true })
+}
+
+module.exports = { status, list, photo, render, choose, useTurn }
