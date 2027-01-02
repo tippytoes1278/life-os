@@ -48,7 +48,7 @@ export function useSetup(from) {
     const d = await api('setup/draft', { method: 'POST', body: { answers: sent(a) } }).catch(async (e) => { const got = e.status && e.status !== 504 ? null : await found(known); if (!got) throw e; return got })
     setPlan(d); return d
   }, 'The plan didn’t arrive. Your answers are kept; try again.')
-  const live = (p) => { try { localStorage.removeItem(KEY) } catch { /* private mode */ } restartWith(p) }
+  const live = (p) => { try { localStorage.removeItem(KEY) } catch { /* private mode */ } restartWith(p, from ? '/' : '/?tour=1') } // a first plan is followed by the practice day
   const start = () => run(async () => { const r = await api('setup/approve', { method: 'POST', body: { id: plan.id } }); navigator.vibrate?.([10, 40, 20]); live(r.plan) }, 'That didn’t save, so nothing has started. Try again in a moment.')
   const agree = (who) => run(async () => { const r = await api('setup/ok', { method: 'POST', body: { who } }); if (r.draft) setPlan(r.draft); set({ [who === 'parent' ? 'parentOk' : 'doctorOk']: true }) }, 'That didn’t save. Try again in a moment.')
   const fromPlan = () => setA(flat(plan.answers)) // a draft opened on another phone brings its answers along

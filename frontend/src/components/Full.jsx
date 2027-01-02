@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 // A full-screen moment: check-ins, chapters, celebrations. Keeps the page behind it still.
 export default function Full({ label, bg = 'rgb(var(--z950))', color = 'rgb(var(--z50))', className = '', onEscape, children }) {
-  useEffect(() => { document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = '' } }, [])
+  useEffect(() => { const was = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = was } }, [])
   useEffect(() => {
     if (!onEscape) return
     const esc = (e) => e.key === 'Escape' && onEscape()

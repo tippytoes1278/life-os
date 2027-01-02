@@ -1,3 +1,4 @@
+const { untold } = require('../routes/support')
 const { supabase } = require('../lib/supabase')
 const { istDateStr, istDayRange } = require('../lib/time')
 const { scoreDay, loadDays, avatarState, SHUTDOWN } = require('../lib/story/score')
@@ -62,6 +63,8 @@ async function list(req, res) {
 // What the service worker shows when a push arrives (morning = chapter, evening = shutdown)
 async function notification(req, res) {
   try {
+    const message = await untold().catch(() => null) // someone wrote to the owner from Help
+    if (message) return res.json(message)
     const hour = Number(new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(11, 13))
     if (hour < 12) {
       const c = await ensureChapter()

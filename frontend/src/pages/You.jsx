@@ -12,21 +12,26 @@ import ReviewCard from '../modules/weekly-review/ReviewCard'
 import WeightGraph from '../modules/daily-checkin/WeightGraph'
 import CheckinHistory from '../modules/daily-checkin/CheckinHistory'
 import CheckinFlow from '../modules/daily-checkin/CheckinFlow'
+import { account } from '../lib/account'
 import AccountPanel from '../modules/account/AccountPanel'
+import Help from '../modules/help/Help'
+import Inbox from '../modules/help/Inbox'
 import Icon from '../components/Icon'
 import Toast from '../components/Toast'
 
 const VIEWS = [{ id: 'week', label: 'Week' }, { id: 'photos', label: 'Photos' }]
 
 // Your plan, your week and your numbers
-export default function You() {
+export default function You({ focus, onTour }) {
   const [view, setView]     = useState('week')
   const [asking, setAsking] = useState(false)
   const [weigh, setWeigh]   = useState(false)
   const [data, setData]     = useState(null) // { checkins, fitness }
   const [error, setError]   = useState('')
   const [saved, setSaved]   = useState(false)
+  const [help, setHelp]     = useState(focus === 'help')
   const profile = useProfile()
+  useEffect(() => { if (focus === 'help') setHelp(true) }, [focus])
 
   const load = () => Promise.all([api('checkins'), api('fitness?limit=60')]).then(([checkins, fitness]) => { setData({ checkins, fitness }); setError('') })
     .catch(() => setError("Your week couldn't load. Check your connection and reopen this tab."))
@@ -49,6 +54,7 @@ export default function You() {
           {VIEWS.map((v) => <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} className={`tap h-8 px-3.5 rounded-full font-bold ${view === v.id ? 'bg-deep text-white' : 'text-zinc-50'}`}>{v.label}</button>)}
         </div>}</header>
 
+      <Inbox />
       {view === 'photos' ? <Progress /> : (
         <>
           {error && <p role="alert" className="alert mt-3.5">{error}</p>}
@@ -64,7 +70,11 @@ export default function You() {
           <span className="flex-1"><b className="block text-[14px]">{jackPlans ? (profile.completed ? 'Change my setup' : 'Set up my plan') : 'About you'}</b><span className="block text-[12px] text-zinc-400">{jackPlans ? (profile.completed ? 'Age, health, food, training and goal' : 'Six short screens, then Jack writes it') : profile.completed ? 'See or change your answers' : 'Eight short questions'}</span></span><Icon name="right" className="w-4 h-4" />
         </button>
       )}
+      <button onClick={() => setHelp(true)} className="tap panel mt-3 w-full px-3.5 h-[52px] flex items-center text-left text-zinc-50">
+        <span className="flex-1"><b className="block text-[14px]">Help</b><span className="block text-[12px] text-zinc-400">Practice day, questions{account()?.owner ? '' : ', send a message'}</span></span><Icon name="right" className="w-4 h-4" />
+      </button>
       <AccountPanel />
+      {help && <Help onTour={onTour} onClose={() => setHelp(false)} />}
       {asking && jackPlans && <Setup from={profile.completed ? profile.answers : null} onClose={() => setAsking(false)} />}
       {asking && !jackPlans && <GetToKnow initial={profile.answers} redo={profile.completed} onClose={() => setAsking(false)} />}
       {weigh && <CheckinFlow kind="weigh" lastWeight={weight} onSave={saveWeight} onClose={() => setWeigh(false)} />}

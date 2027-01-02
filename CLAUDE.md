@@ -104,6 +104,12 @@ All modules use localStorage. Bottom nav wires all four together.
 - Lighter first weeks: lib/ramp.js, from personal_plan.ramp. Weights come from the logs, never from code.
 - "How did it feel?" saves as workout_exercises.feel, 1 Easy to 5 Max.
 
+## Practice day and Help (Jan 2027)
+
+- modules/tour/: five steps (Today, Fuel, Train, Jack, Night) on made-up data; it never calls the server. Opens once after someone's first plan starts (`/?tour=1`), from a card on Today for new people, and from Help. sample.jsx takes meal and exercise names from the person's own plan, leaves out a part that is on hold, and hides weights when `quiet()`. Change a step when its real screen changes.
+- modules/help/: in the You tab. Questions and who sees them: questions.js. Keep them true when a feature changes.
+- Send a message: support_messages (migration 026), POST /api/support, ten a day each. The owner gets a push (`untold()` in routes/support.js, used by GET /api/story/notification) and a list at the top of You, and replies by email. Nothing from anyone's logs or chats goes along.
+
 ## Built-in data (frontend/public/data, see SOURCES.md)
 
 - exercises.json (index) + exercise-how.json (instructions): free-exercise-db, public domain. Picker: modules/fitness-log/ExercisePicker.jsx
