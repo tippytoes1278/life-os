@@ -8,10 +8,11 @@ const TYPES = ['front', 'side', 'back']
 
 // Your photo on one side of the line, Jack as he was that day on the other
 export default function PhotoCompare({ g, photos }) {
-  const [type, setType] = useState('front'), [x, setX] = useState(50), { turns } = useFigure()
+  const [type, setType] = useState('front'), [x, setX] = useState(50), { turns, own } = useFigure()
   const photo = photos.find((p) => p.photo_type === type), day = photo && localDateStr(new Date(photo.logged_at))
   const body = photo ? g.path[Math.max(0, g.path.findIndex((_, i) => g.dayAt(i) >= day))] : g.now
-  const turn = SIDES[TYPES.indexOf(type)][1], tag = 'absolute top-2 rounded-full bg-deep px-2.5 py-1 text-[12px] text-white'
+  const turn = type === 'side' && own ? -Math.PI / 2 : SIDES[TYPES.indexOf(type)][1] // the camera guide has you face left
+  const tag = 'absolute top-2 rounded-full bg-deep px-2.5 py-1 text-[12px] text-white'
   return (
     <section aria-label="Your photo and Jack">
       <div role="group" aria-label="Side" className="flex gap-1.5">{TYPES.map((v) => <button key={v} aria-pressed={type === v} onClick={() => setType(v)} className={`tap h-9 px-4 rounded-full text-[12px] font-bold capitalize ${type === v ? 'bg-deep text-white' : 'bg-tint text-zinc-50'}`}>{v}</button>)}</div>

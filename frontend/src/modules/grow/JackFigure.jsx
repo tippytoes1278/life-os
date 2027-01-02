@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
-import { lookStyle, useLook } from '../../hooks/useJack'
+import { lookStyle, lookTurn, useLook } from '../../hooks/useJack'
 import { useCutout } from '../../lib/cutout'
 import { AR, PAD } from '../../lib/jack/shape'
 import { draw, figure, onFigure, outline, showPicture } from '../../lib/jack/figure'
@@ -8,9 +8,9 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // What the figure can do with the picture it has: { bends, turns }
 export function useFigure() {
-  const own = useCutout(useLook()?.url), [, redraw] = useState({})
+  const own = useCutout(useLook()?.url), at = lookTurn(), right = useCutout(at.right), back = useCutout(at.back), left = useCutout(at.left), [, redraw] = useState({})
   useEffect(() => onFigure(() => redraw({})), [])
-  useEffect(() => { showPicture(own, lookStyle()) }, [own])
+  useEffect(() => { showPicture(own, lookStyle(), right && back && left ? { right, back, left } : null) }, [own, right, back, left])
   return figure()
 }
 
