@@ -82,14 +82,15 @@ async function render(req, res) {
 
     const style = await chosen()
 
-    if (kind === 'style') { // one realistic and one cartoon picture per set of photos, never more
-      const { style: look, trial } = req.body, file = `${trial ? 'trial' : 'style'}_${look}.png`, saved = await shelf()
+    if (kind === 'style') { // one of each look per set of photos; `again` is his own tap on Redraw
+      const { style: look, trial, again } = req.body, file = `${trial ? 'trial' : 'style'}_${look}.png`, saved = await shelf()
       if (!STYLES[look]) return res.status(400).json({ error: 'Pick realistic or cartoon.' })
       const sheet = trial && await readImage(TRIAL)
       if (trial && !sheet) return res.status(400).json({ error: 'Add the old photos first.' })
       if (!trial && (!saved.recent || saved.faces.length < 3)) return res.status(400).json({ error: 'Take all four photos first.' })
-      if (!saved[trial ? 'trial' : 'styles'].includes(look)) {
+      if (again || !saved[trial ? 'trial' : 'styles'].includes(look)) {
         const made = trial ? await generateImage(sheetPrompt(look), [sheet]) : await generateImage(masterPrompt(faces.length, look), [ref, ...faces])
+        if (again) await store().copy(file, `old_${Date.now()}_${file}`) // in case the last one was better
         const { error } = await store().upload(file, Buffer.from(made.data, 'base64'), { contentType: made.mime, upsert: true })
         if (error) throw new Error(error.message)
       }

@@ -30,9 +30,9 @@ export default function AvatarStudio({ onClose, onDone }) {
     load()
   }
 
-  async function compare(looks, trial) {
-    setError(''); setBusy('Drawing both versions of you… (up to a minute)')
-    const made = await Promise.allSettled(looks.map((style) => post('render', { kind: 'style', style, trial })))
+  async function compare(looks, trial, again) {
+    setError(''); setBusy(looks.length > 1 ? 'Drawing both versions of you… (up to a minute)' : 'Drawing you… (up to a minute)')
+    const made = await Promise.allSettled(looks.map((style) => post('render', { kind: 'style', style, trial, again })))
     const bad = made.find((m) => m.status === 'rejected')
     if (bad) setError(bad.reason.message)
     await load(); setBusy('')

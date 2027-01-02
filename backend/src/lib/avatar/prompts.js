@@ -20,7 +20,16 @@ const STYLES = {
   cartoon: 'a single 3D animated movie character in a Pixar-like stylized feature-film look: slightly larger expressive eyes, softly exaggerated friendly proportions, smooth stylized skin with a warm subsurface glow, soft cinematic studio lighting with a gentle rim light',
   real: 'a lifelike digital human, as realistic as a photograph, like the hero of a top-end video game: true-to-life face and body proportions, natural skin texture, real-looking hair, soft even studio lighting',
 }
-const KEEP = 'Keep his likeness clearly recognisable: face shape, eyes, nose, lips, hairline and curly hair, skin tone and rings. Copy his facial hair exactly as it is in the photos: if he only has stubble, draw stubble, never a fuller beard. Copy the black tribal tattoo exactly: it covers his own right shoulder, upper arm and upper chest, which is on the left side of the picture when he faces us. Never mirror it, and leave the other arm bare'
+const KEEP = [
+  'Someone who knows him must recognise him at once, so copy him from the photos and do not beautify, tidy or slim him',
+  'Face: the same face width, cheeks, jaw, eyes, nose, lips and skin tone',
+  'Hair: the same curl size and looseness, length, hairline and uneven outline as in the photos; do not round it into a neat ball or make the curls tighter',
+  'Facial hair: exactly as short and as sparse as in the photos; if he only has stubble, draw light stubble with the skin showing through, never a beard',
+  'Body hair: keep the hair on his chest, stomach, arms and legs as visible as in the photos; never smooth it away',
+  'Body: the same shoulder, chest, waist, arm and leg widths and the same softness as in the full-length photo',
+  'Tattoo: copy the black tribal tattoo exactly. It covers his own right shoulder, upper arm and upper chest, which is on the left side of the picture when he faces us. Never mirror it, and leave the other arm bare',
+  'Keep his rings',
+].join('. ')
 // The app cuts him off the flat background (frontend/src/lib/cutout.js) and stands him in the same place as the
 // built-in Jack, so the pose and the plain background matter.
 const FRAME = 'He wears dark grey boxer shorts, standing front-facing, relaxed and confident, arms straight and slightly away from his body, feet shoulder-width apart. Full body from head to feet, centred, filling the height of the picture, on one perfectly flat bright mid-green background (#5FC46B, like a green screen) with no green light on him, no shadow on the floor, no gradient, no text, no other people.'
