@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
-import { useLook } from '../../hooks/useJack'
+import { lookStyle, useLook } from '../../hooks/useJack'
 import { useCutout } from '../../lib/cutout'
 import { AR, PAD } from '../../lib/jack/shape'
 import { draw, figure, onFigure, outline, showPicture } from '../../lib/jack/figure'
@@ -10,7 +10,7 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 export function useFigure() {
   const own = useCutout(useLook()?.url), [, redraw] = useState({})
   useEffect(() => onFigure(() => redraw({})), [])
-  useEffect(() => { showPicture(own) }, [own])
+  useEffect(() => { showPicture(own, lookStyle()) }, [own])
   return figure()
 }
 

@@ -3,6 +3,8 @@ import { useDraftPersistence } from '../../hooks/useDraftPersistence'
 import Full from '../../components/Full'
 import Icon from '../../components/Icon'
 import Jack from '../../components/Jack'
+import { useFigure } from '../grow/JackFigure'
+import { place } from '../../lib/jack/figure'
 import { Mood, Energy, Weight, Moves, Ticks, Wins, Rate, Better } from './steps'
 
 const STEPS = {
@@ -56,7 +58,8 @@ export default function CheckinFlow({ kind, todos = [], lastWeight, onSave, onCl
   }
 
   const auto = id === 'mood' || id === 'energy' // tapping an answer moves on by itself
-  const [down, near] = LOOK[id]
+  const [look, near] = LOOK[id], down = place([0.5, look])[1]
+  useFigure()
   return (
     <Full label={kind === 'weigh' ? 'Log weight' : `${kind} check-in`} className="flex flex-col" onEscape={onClose}>
       <div className="relative z-10 flex items-center gap-2 pl-1 pr-4" style={{ paddingTop: 'calc(6px + env(safe-area-inset-top))' }}>

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react
 import JackFigure from '../grow/JackFigure'
 import { TurnBar, useTurn } from '../grow/Turn'
 import { PARTS } from './parts'
+import { place } from '../../lib/jack/figure'
 
 const PLAIN = { def: 0.2 }
 
@@ -24,16 +25,16 @@ export default function Stage({ look, pins, part, onPart, panel }) {
 
   const t = useTurn()
   useEffect(() => { if (part) t.spin(part === 'back' ? Math.PI : 0) }, [part]) // eslint-disable-line react-hooks/exhaustive-deps
-  const p = PARTS[part]
-  const fly = p && m ? `translate(${(0.5 - p.at[0]) * m.iw * p.z * 0.55}px,${m.H * 0.2 - m.H / 2 + (0.5 - p.at[1]) * m.ih * p.z}px) scale(${p.z})` : 'none'
+  const p = PARTS[part], eye = p && place(p.at)
+  const fly = p && m ? `translate(${(0.5 - eye[0]) * m.iw * p.z * 0.55}px,${m.H * 0.2 - m.H / 2 + (0.5 - eye[1]) * m.ih * p.z}px) scale(${p.z})` : 'none'
   const hide = part ? 'opacity-0 invisible' : ''
   return (
     <section ref={box} {...t.drag} aria-label="Jack" className="relative select-none -mx-3.5 mt-1 h-[calc(100dvh-232px)] min-h-[430px] max-h-[660px] overflow-hidden">
       <span className="absolute left-1/2 top-1/2 w-[300px] h-[90%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,#dce8cf2e,transparent)] hidden dark:block" aria-hidden="true" />
       {m && (
         <svg viewBox={`0 0 ${m.W} ${m.H}`} className={`absolute inset-0 w-full h-full z-[1] pointer-events-none transition-opacity duration-200 ${hide || (t.front ? '' : 'opacity-0')}`} aria-hidden="true">
-          {Object.entries(PARTS).map(([k, { at, side }]) => {
-            const b = m.pin[k]
+          {Object.entries(PARTS).map(([k, { at: spot, side }]) => {
+            const b = m.pin[k], at = place(spot)
             if (!b) return null
             const x = (m.W - m.iw) / 2 + at[0] * m.iw, y = (m.H - m.ih) / 2 + at[1] * m.ih, l = side === 'l', bx = l ? b.x + b.w + 2 : b.x - 2, by = b.y + 10, bend = Math.abs(y - by) * 0.5 + 4
             return <g key={k}><path d={`M${bx} ${by}H${l ? Math.max(bx, x - bend) : Math.min(bx, x + bend)}L${x} ${y}`} fill="none" className="stroke-zinc-50" strokeOpacity=".5" /><circle cx={x} cy={y} r="3.5" fill="#FF4A1C" stroke="#fff" strokeWidth="1.5" /></g>

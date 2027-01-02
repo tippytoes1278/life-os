@@ -2,6 +2,7 @@
 // round a rounded body while he turns. One hidden WebGL canvas does the work for every Jack on the screen.
 // look = { sh, ch, la, ar, fo, wa, be, hi, th, ca, fa, ne: how much wider each part is; def, abs, soft, vein: skin; heat: { chest: 0 to 1, … } }
 import { AR, CX, PAD, SPOT, bend, g, ss } from './shape'
+import { POSES, bendOwn, toOwn, toStand } from './pose'
 import { FS, VS, marks } from './shaders'
 import { build } from './round'
 
@@ -14,22 +15,26 @@ const NAMES = Object.keys(SPOT)
 let cv, gl, prog, flat, body, pics, ok = false, started = null
 const loc = {}, shapes = new Map(), watching = new Set()
 // bends: he can change shape. turns: there are pictures to turn him with.
-const info = { bends: false, turns: false }
+// pose: how his own picture is built, null for the built-in one.
+const info = { bends: false, turns: false, pose: null }
 export const figure = () => info
+// Where a spot set on the built-in picture sits on the one being shown
+export const place = (at) => toOwn(info.pose, at)
 export const onFigure = (fn) => { watching.add(fn); return () => watching.delete(fn) }
 const tell = () => watching.forEach((fn) => fn())
 
 const load = (src) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; i.src = src })
 
-// `own` is his cut-out picture, or null for the built-in man
+// `own` is his cut-out picture, or null for the built-in man; `style` says how it was drawn
 let wanted = null
-export async function showPicture(own = null) {
-  if (started && wanted === own) return started
-  wanted = own
+export async function showPicture(own = null, style = null) {
+  const key = own && `${style}|${own}`
+  if (started && wanted === key) return started
+  wanted = key
   started = (async () => {
     const [front, back, head] = await Promise.all([load(own || BUILT_IN[0]), load(BUILT_IN[1]), load(BUILT_IN[2])])
-    if (wanted !== own) return
-    pics = { front, back, head, own: !!own }
+    if (wanted !== key) return
+    pics = { front, back, head, own: !!own, pose: own ? POSES[style] || POSES.realistic : null }
     begin()
   })().catch(() => { started = null })
   return started
@@ -37,7 +42,8 @@ export async function showPicture(own = null) {
 
 function begin() {
   ok = false; shapes.clear()
-  const near = Math.abs(pics.front.width / pics.front.height / AR - 1) < 0.22 // stands like the built-in one, so the same map fits
+  const wide = pics.front.width / pics.front.height, near = wide > 0.26 && wide <= AR * 1.03 // standing straight, arms by his sides
+  info.pose = pics.pose
   try { if (near) setup() } catch (e) { console.error('[jack]', e) }
   info.bends = ok; info.turns = ok && !pics.own // his own picture needs its own side and back before it can turn
   tell()
@@ -49,7 +55,8 @@ const compile = (type, src) => {
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s))
   return s
 }
-const still = (w, h, img) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d'); k.imageSmoothingQuality = 'high'; k.drawImage(img, 0, 0, w, h); return c }
+// The picture at its true proportions. His own is set on the same middle line as the built-in one.
+const still = (w, h, img, own) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d'), iw = own ? (img.width / img.height) * h : w; k.imageSmoothingQuality = 'high'; k.drawImage(img, own ? CX * w - iw / 2 : 0, 0, iw, h); return c }
 
 function texture(unit, src) {
   gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
@@ -74,14 +81,15 @@ function setup() {
     for (const n of ['p', 'n', 't', 'e']) { loc[`a${n}`] = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(loc[`a${n}`]) }
   }
   gl.useProgram(prog)
-  const front = still(W0, H0, pics.front)
+  const front = still(W0, H0, pics.front, pics.own)
   ;[['im', front], ['bl', still(40, 109, front)], ['mk', marks()], ['bk', pics.back], ['hs', pics.head]].forEach(([n, src], i) => { texture(i, src); gl.uniform1i(loc[n], i) })
 
   const t = [], ix = []
   for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) t.push(i / NX, j / NY)
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + NX + 1; ix.push(a, a + 1, b, a + 1, b + 1, b) }
   const n = t.length / 2, none = new Float32Array(n * 4), EL = gl.ELEMENT_ARRAY_BUFFER
-  flat = { p: gl.createBuffer(), n: buf(none), t: buf(new Float32Array(t)), e: [buf(none), buf(none.map((_, i) => (i % 4 ? 0 : 1)))], ix: buf(new Uint16Array(ix), EL), count: ix.length }
+  flat = { p: gl.createBuffer(), n: buf(new Float32Array(Array.from({ length: n }, (_, i) => [...toStand(pics.pose, t[i * 2], t[i * 2 + 1]), 0]).flat())), t: buf(new Float32Array(t)), e: [ // n: the same spot on the built-in picture
+    buf(none), buf(none.map((_, i) => (i % 4 ? 0 : 1)))], ix: buf(new Uint16Array(ix), EL), count: ix.length }
   const B = build(front)
   body = { size: B.n, src: B.src, p: gl.createBuffer(), n: buf(new Float32Array(B.nn)), t: buf(new Float32Array(B.t)), e: [buf(new Float32Array(B.e))], ix: buf(new Uint16Array(B.ix), EL), count: B.ix.length }
   ok = true
@@ -106,7 +114,7 @@ function shapeOf(p, solid) {
   } else {
     a = new Float32Array((NX + 1) * (NY + 1) * 3)
     let n = 0
-    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const q = bend(i / NX, j / NY, p); a[n] = q[0]; a[n + 1] = q[1]; n += 3 }
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const q = bendOwn(pics.pose, i / NX, j / NY, p); a[n] = q[0]; a[n + 1] = q[1]; n += 3 }
   }
   if (shapes.size > 7) shapes.delete(shapes.keys().next().value)
   shapes.set(key, a)

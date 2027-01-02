@@ -54,9 +54,9 @@ async function status(req, res) {
 }
 
 async function list(req, res) {
-  const { data, error } = await supabase.from('avatar_renders').select('kind,muscle,fat,path').order('kind')
+  const [{ data, error }, style] = await Promise.all([supabase.from('avatar_renders').select('kind,muscle,fat,path').order('kind'), chosen()])
   if (error) return res.status(500).json({ error: error.message })
-  res.json({ renders: await signed(data || []) })
+  res.json({ renders: await signed(data || []), style }) // style: where his shoulders, waist and so on sit (frontend lib/jack/pose.js)
 }
 
 // The full-length photo, or a face photo: `face` is 0 straight on, 1 turned left, 2 turned right. Already resized by the app.

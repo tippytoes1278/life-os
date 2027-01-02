@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 
 let renders = null
+let style = null // how his picture was drawn: 'cartoon' or 'realistic'
 let loading = null
 const listeners = new Set()
 
 export function loadRenders() {
-  loading = api('avatar').then((d) => { renders = d?.renders || []; listeners.forEach((fn) => fn(renders)) }).catch(() => { loading = null })
+  loading = api('avatar').then((d) => { renders = d?.renders || []; style = d?.style || null; listeners.forEach((fn) => fn(renders)) }).catch(() => { loading = null })
   return loading
 }
 
@@ -20,6 +21,8 @@ export function useRenders() {
   }, [])
   return r || []
 }
+
+export const lookStyle = () => style
 
 // The render closest to Jack's current body; the master if there are no body renders yet
 export function useLook(p) {

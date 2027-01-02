@@ -5,6 +5,7 @@ import { useGrow } from '../grow/useGrow'
 import { Meter, Spark } from '../../components/Charts'
 import { MUSCLES, muscleOf } from '../body/model'
 import { SPOTS } from '../body/parts'
+import { place } from '../../lib/jack/figure'
 
 const H = 510 // Jack's height here, taller than the window so the view can travel up and down him
 const sum = (a) => a.reduce((s, n) => s + n, 0)
@@ -20,9 +21,9 @@ export default function TrainHero({ plan, name, range, history, sets, onMuscle }
   const top = Math.max(1, ...MUSCLES.map((m) => sum(sets[m.id])))
   return (
     <section {...t.drag} aria-label={plan.label} className="relative select-none -mx-3.5 h-[252px] overflow-hidden text-zinc-50">
-      <div className="absolute left-1/2 top-1 transition-transform duration-500 ease-[cubic-bezier(.3,.8,.2,1)]" style={{ height: H, transform: `translate(-50%,${-spot.look * H}px)` }}>
+      <div className="absolute left-1/2 top-1 transition-transform duration-500 ease-[cubic-bezier(.3,.8,.2,1)]" style={{ height: H, transform: `translate(-50%,${-place([0.5, spot.look])[1] * H}px)` }}>
         <JackFigure look={g?.look ? g.look(1) : PLAIN} turn={t.turn} className="relative h-full" />
-        {facing && spot.at.map(([x, y]) => <span key={`${on}${x}${y}`} className="absolute w-[26px] h-[26px] -m-[13px] rounded-full animate-hot bg-[radial-gradient(circle,#FF4A1C_0_5px,#ff4a1c66_6px_100%)]" style={{ left: `${x * 100}%`, top: `${y * 100}%` }} />)}
+        {facing && spot.at.map(place).map(([x, y]) => <span key={`${on}${x}${y}`} className="absolute w-[26px] h-[26px] -m-[13px] rounded-full animate-hot bg-[radial-gradient(circle,#FF4A1C_0_5px,#ff4a1c66_6px_100%)]" style={{ left: `${x * 100}%`, top: `${y * 100}%` }} />)}
       </div>
       <TurnBar t={t} small className="absolute left-3.5 bottom-1" />
       <div className="absolute left-3.5 top-2 w-[94px]">
